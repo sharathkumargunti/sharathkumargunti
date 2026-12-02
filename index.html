@@ -6,7 +6,7 @@
 <title>Sharath Kumar Gunti | UPSC Aspirant &amp; Tech Enthusiast</title>
 <meta name="description" content="Official website of Sharath Kumar Gunti. Exploring the intersections of Geopolitics, Indian Defense, Economics, and Artificial Intelligence while preparing for the UPSC Civil Services.">
 <link rel="canonical" href="https://sharathkumargunti.web.app/">
-<meta name="theme-color" content="#FFF7EE" id="theme-color-meta">
+<meta name="theme-color" content="#FAF9F6" id="theme-color-meta">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Sharath Kumar Gunti | UPSC Aspirant &amp; Tech Enthusiast">
 <meta property="og:description" content="Notes on geopolitics, Indian defense, economics and AI, written while preparing for the UPSC Civil Services.">
@@ -42,7 +42,7 @@
     if (dark) {
       document.documentElement.classList.add('dark-mode');
       var m = document.getElementById('theme-color-meta');
-      if (m) m.setAttribute('content', '#0E1428');
+      if (m) m.setAttribute('content', '#0A0A0B');
     }
     var s = parseInt(localStorage.getItem('readerStep'), 10);
     var steps = [0.9, 1, 1.12, 1.25, 1.4];
@@ -50,11 +50,11 @@
   } catch (e) {}
 })();
 </script>
-<style>html{background:#FFF7EE}html.dark-mode{background:#0E1428}</style>
+<style>html{background:#FAF9F6}html.dark-mode{background:#0A0A0B}</style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Young+Serif&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Serif+Telugu:wght@400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/base.css">
 <link rel="stylesheet" href="/assets/home.css">
@@ -67,35 +67,57 @@
 </head>
 <body class="home">
 <a class="skip-link" href="#main">Skip to content</a>
-<header class="site-header" id="main-nav"><a class="brand" href="/" aria-label="Sharath Kumar Gunti, home"><span class="brand-mark" aria-hidden="true">SK</span><span class="brand-name">Sharath Kumar Gunti</span></a><nav class="site-nav" aria-label="Main"><a href="/notes">Notes</a><a href="/#hello">Contact</a></nav><div class="header-tools"><button type="button" class="icon-btn theme-toggle" id="dark-mode-toggle" aria-label="Dark mode" aria-pressed="false" title="Toggle theme"><svg class="i i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg><svg class="i i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 14.3A8.6 8.6 0 1 1 9.7 3.5a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button></div></header>
+<header class="site-header" id="main-nav">
+  <a class="brand" href="/" aria-label="Sharath Kumar Gunti, home">
+    <span class="brand-mark" aria-hidden="true">SK</span>
+    <span class="brand-name">Sharath Kumar Gunti</span>
+  </a>
+  <nav class="site-nav" aria-label="Main">
+    <a href="/notes">Notes</a>
+    <a href="/#hello">Contact</a>
+  </nav>
+  <div class="header-tools">
+    <button type="button" class="icon-btn theme-toggle" id="dark-mode-toggle" aria-label="Dark mode" aria-pressed="false" title="Toggle theme">
+      <svg class="i i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+      <svg class="i i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 14.3A8.6 8.6 0 1 1 9.7 3.5a6.9 6.9 0 0 0 10.8 10.8z"/></svg>
+    </button>
+  </div>
+</header>
 
 <main id="main">
-  <div class="hero-section">
-    <section class="wrap hero" aria-labelledby="name">
+  <section class="hero-section" aria-labelledby="name">
+    <div class="wrap hero">
       <div class="hero-text">
-        <h1 class="name" id="name"><span>Sharath</span> <span>Kumar</span> <span>Gunti</span></h1>
-        <p class="lead">UPSC aspirant exploring the intersections of geopolitics, Indian defense, economics and artificial intelligence.</p>
-        <p class="lead-2">I write to make sense of how these fields shape our modern world.</p>
+        <p class="hero-eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>UPSC CSE &middot; Geopolitics &middot; Defense &middot; AI</p>
+        <h1 class="name" id="name">Sharath Kumar <em>Gunti</em></h1>
+        <p class="lead">UPSC aspirant exploring the intersections of geopolitics, Indian defense, economics, and artificial intelligence.</p>
+        <p class="lead-2">I write clear, structured notes to make sense of how these forces shape our modern world.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="/notes">Read my notes <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
           <a class="btn btn-ghost" href="#hello">Say hello</a>
         </div>
-        <!--SSR:SOCIALS--><ul class="social-row" id="social-row" aria-label="Find me online"><li><a class="social-link" href="https://www.instagram.com/sharathkumargunti" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7.03.084c-1.277.06-2.149.264-2.91.563a5.9 5.9 0 0 0-2.124 1.388 5.9 5.9 0 0 0-1.38 2.127C.321 4.926.12 5.8.064 7.076s-.069 1.688-.063 4.947.021 3.667.083 4.947c.061 1.277.264 2.149.563 2.911.308.789.72 1.457 1.388 2.123a5.9 5.9 0 0 0 2.129 1.38c.763.295 1.636.496 2.913.552 1.278.056 1.689.069 4.947.063s3.668-.021 4.947-.082c1.28-.06 2.147-.265 2.91-.563a5.9 5.9 0 0 0 2.123-1.388 5.9 5.9 0 0 0 1.38-2.129c.295-.763.496-1.636.551-2.912.056-1.28.07-1.69.063-4.948-.006-3.258-.02-3.667-.081-4.947-.06-1.28-.264-2.148-.564-2.911a5.9 5.9 0 0 0-1.387-2.123 5.86 5.86 0 0 0-2.128-1.38C19.074.322 18.202.12 16.924.066 15.647.009 15.236-.006 11.977 0S8.31.021 7.03.084m.14 21.693c-1.17-.05-1.805-.245-2.228-.408a3.7 3.7 0 0 1-1.382-.895 3.7 3.7 0 0 1-.9-1.378c-.165-.423-.363-1.058-.417-2.228-.06-1.264-.072-1.644-.08-4.848-.006-3.204.006-3.583.061-4.848.05-1.169.246-1.805.408-2.228.216-.561.477-.96.895-1.382a3.7 3.7 0 0 1 1.379-.9c.423-.165 1.057-.361 2.227-.417 1.265-.06 1.644-.072 4.848-.08 3.203-.006 3.583.006 4.85.062 1.168.05 1.804.244 2.227.408.56.216.96.475 1.382.895s.681.817.9 1.378c.165.422.362 1.056.417 2.227.06 1.265.074 1.645.08 4.848.005 3.203-.006 3.583-.061 4.848-.051 1.17-.245 1.805-.408 2.23-.216.56-.477.96-.896 1.38a3.7 3.7 0 0 1-1.378.9c-.422.165-1.058.362-2.226.418-1.266.06-1.645.072-4.85.079s-3.582-.006-4.848-.06m9.783-16.192a1.44 1.44 0 1 0 1.437-1.442 1.44 1.44 0 0 0-1.437 1.442M5.839 12.012a6.161 6.161 0 1 0 12.323-.024 6.162 6.162 0 0 0-12.323.024M8 12.008A4 4 0 1 1 12.008 16 4 4 0 0 1 8 12.008"/></svg></a></li><li><a class="social-link" href="https://youtube.com/@rightone01" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube"><svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M23.498 6.186a3.02 3.02 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.02 3.02 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.02 3.02 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.02 3.02 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814M9.545 15.568V8.432L15.818 12z"/></svg></a></li><li><a class="social-link" href="https://x.com/sharath_gunti" target="_blank" rel="noopener noreferrer" aria-label="X" title="X"><svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg></a></li><li><a class="social-link" href="https://www.snapchat.com/add/sharathkumar.g" target="_blank" rel="noopener noreferrer" aria-label="Snapchat" title="Snapchat"><svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.299 4.847l-.003.06c-.012.18-.022.345-.03.51.075.045.203.09.401.09.3-.016.659-.12 1.033-.301a1 1 0 0 1 .464-.104c.182 0 .359.029.509.09.45.149.734.479.734.838q.022.674-1.213 1.168c-.089.029-.209.075-.344.119-.45.135-1.139.36-1.333.81-.09.224-.061.524.12.868l.015.015c.06.136 1.526 3.475 4.791 4.014.255.044.435.27.42.509a.6.6 0 0 1-.045.225c-.24.569-1.273.988-3.146 1.271-.059.091-.12.375-.164.57-.029.179-.074.36-.134.553-.076.271-.27.405-.555.405h-.03a3 3 0 0 1-.538-.074 6 6 0 0 0-1.273-.135c-.3 0-.599.015-.913.074-.6.104-1.123.464-1.723.884-.853.599-1.826 1.288-3.294 1.288-.06 0-.119-.015-.18-.015h-.149c-1.468 0-2.427-.675-3.279-1.288-.599-.42-1.107-.779-1.707-.884a7 7 0 0 0-.928-.074c-.54 0-.958.089-1.272.149a3 3 0 0 1-.54.074c-.374 0-.523-.224-.583-.42-.061-.192-.09-.389-.135-.567-.046-.181-.105-.494-.166-.57-1.918-.222-2.95-.642-3.189-1.226a.6.6 0 0 1-.055-.225.496.496 0 0 1 .42-.509c3.264-.54 4.73-3.879 4.791-4.02l.016-.029c.18-.345.224-.645.119-.869-.195-.434-.884-.658-1.332-.809a2 2 0 0 1-.346-.119c-1.107-.435-1.257-.93-1.197-1.273.09-.479.674-.793 1.168-.793.146 0 .27.029.383.074.42.194.789.3 1.104.3.234 0 .384-.06.465-.105l-.046-.569c-.098-1.626-.225-3.651.307-4.837C7.392 1.077 10.739.807 11.727.807l.419-.015h.06z"/></svg></a></li><li><a class="social-link" href="https://www.pinterest.com/sharathkumargunti" target="_blank" rel="noopener noreferrer" aria-label="Pinterest" title="Pinterest"><svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.401.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.354-.629-2.758-1.379l-.749 2.848c-.269 1.045-1.004 2.352-1.498 3.146 1.123.345 2.306.535 3.55.535 6.607 0 11.985-5.365 11.985-11.987C23.97 5.39 18.592.026 11.985.026z"/></svg></a></li><li><a class="social-link" href="https://www.facebook.com/sharathkumargunti1" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook"><svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a9 9 0 0 1 1.141.195v3.325a9 9 0 0 0-.653-.036 27 27 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.7 1.7 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647"/></svg></a></li></ul><!--/SSR:SOCIALS-->
+        <div class="hero-social-wrap">
+          <!--SSR:SOCIALS--><ul class="social-row" id="social-row" aria-label="Find me online"><li><a class="social-link" href="https://www.instagram.com/sharathkumargunti" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7.03.084c-1.277.06-2.149.264-2.91.563a5.9 5.9 0 0 0-2.124 1.388 5.9 5.9 0 0 0-1.38 2.127C.321 4.926.12 5.8.064 7.076s-.069 1.688-.063 4.947.021 3.667.083 4.947c.061 1.277.264 2.149.563 2.911.308.789.72 1.457 1.388 2.123a5.9 5.9 0 0 0 2.129 1.38c.763.295 1.636.496 2.913.552 1.278.056 1.689.069 4.947.063s3.668-.021 4.947-.082c1.28-.06 2.147-.265 2.91-.563a5.9 5.9 0 0 0 2.123-1.388 5.9 5.9 0 0 0 1.38-2.129c.295-.763.496-1.636.551-2.912.056-1.28.07-1.69.063-4.948-.006-3.258-.02-3.667-.081-4.947-.06-1.28-.264-2.148-.564-2.911a5.9 5.9 0 0 0-1.387-2.123 5.86 5.86 0 0 0-2.128-1.38C19.074.322 18.202.12 16.924.066 15.647.009 15.236-.006 11.977 0S8.31.021 7.03.084m.14 21.693c-1.17-.05-1.805-.245-2.228-.408a3.7 3.7 0 0 1-1.382-.895 3.7 3.7 0 0 1-.9-1.378c-.165-.423-.363-1.058-.417-2.228-.06-1.264-.072-1.644-.08-4.848-.006-3.204.006-3.583.061-4.848.05-1.169.246-1.805.408-2.228.216-.561.477-.96.895-1.382a3.7 3.7 0 0 1 1.379-.9c.423-.165 1.057-.361 2.227-.417 1.265-.06 1.644-.072 4.848-.08 3.203-.006 3.583.006 4.85.062 1.168.05 1.804.244 2.227.408.56.216.96.475 1.382.895s.681.817.9 1.378c.165.422.362 1.056.417 2.227.06 1.265.074 1.645.08 4.848.005 3.203-.006 3.583-.061 4.848-.051 1.17-.245 1.805-.408 2.23-.216.56-.477.96-.896 1.38a3.7 3.7 0 0 1-1.378.9c-.422.165-1.058.362-2.226.418-1.266.06-1.645.072-4.85.079s-3.582-.006-4.848-.06m9.783-16.192a1.44 1.44 0 1 0 1.437-1.442 1.44 1.44 0 0 0-1.437 1.442M5.839 12.012a6.161 6.161 0 1 0 12.323-.024 6.162 6.162 0 0 0-12.323.024M8 12.008A4 4 0 1 1 12.008 16 4 4 0 0 1 8 12.008"/></svg></a></li><li><a class="social-link" href="https://youtube.com/@rightone01" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube"><svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M23.498 6.186a3.02 3.02 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.02 3.02 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.02 3.02 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.02 3.02 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814M9.545 15.568V8.432L15.818 12z"/></svg></a></li><li><a class="social-link" href="https://x.com/sharath_gunti" target="_blank" rel="noopener noreferrer" aria-label="X" title="X"><svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg></a></li><li><a class="social-link" href="https://www.snapchat.com/add/sharathkumar.g" target="_blank" rel="noopener noreferrer" aria-label="Snapchat" title="Snapchat"><svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.299 4.847l-.003.06c-.012.18-.022.345-.03.51.075.045.203.09.401.09.3-.016.659-.12 1.033-.301a1 1 0 0 1 .464-.104c.182 0 .359.029.509.09.45.149.734.479.734.838q.022.674-1.213 1.168c-.089.029-.209.075-.344.119-.45.135-1.139.36-1.333.81-.09.224-.061.524.12.868l.015.015c.06.136 1.526 3.475 4.791 4.014.255.044.435.27.42.509a.6.6 0 0 1-.045.225c-.24.569-1.273.988-3.146 1.271-.059.091-.12.375-.164.57-.029.179-.074.36-.134.553-.076.271-.27.405-.555.405h-.03a3 3 0 0 1-.538-.074 6 6 0 0 0-1.273-.135c-.3 0-.599.015-.913.074-.6.104-1.123.464-1.723.884-.853.599-1.826 1.288-3.294 1.288-.06 0-.119-.015-.18-.015h-.149c-1.468 0-2.427-.675-3.279-1.288-.599-.42-1.107-.779-1.707-.884a7 7 0 0 0-.928-.074c-.54 0-.958.089-1.272.149a3 3 0 0 1-.54.074c-.374 0-.523-.224-.583-.42-.061-.192-.09-.389-.135-.567-.046-.181-.105-.494-.166-.57-1.918-.222-2.95-.642-3.189-1.226a.6.6 0 0 1-.055-.225.496.496 0 0 1 .42-.509c3.264-.54 4.73-3.879 4.791-4.02l.016-.029c.18-.345.224-.645.119-.869-.195-.434-.884-.658-1.332-.809a2 2 0 0 1-.346-.119c-1.107-.435-1.257-.93-1.197-1.273.09-.479.674-.793 1.168-.793.146 0 .27.029.383.074.42.194.789.3 1.104.3.234 0 .384-.06.465-.105l-.046-.569c-.098-1.626-.225-3.651.307-4.837C7.392 1.077 10.739.807 11.727.807l.419-.015h.06z"/></svg></a></li><li><a class="social-link" href="https://www.pinterest.com/sharathkumargunti" target="_blank" rel="noopener noreferrer" aria-label="Pinterest" title="Pinterest"><svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.401.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.354-.629-2.758-1.379l-.749 2.848c-.269 1.045-1.004 2.352-1.498 3.146 1.123.345 2.306.535 3.55.535 6.607 0 11.985-5.365 11.985-11.987C23.97 5.39 18.592.026 11.985.026z"/></svg></a></li><li><a class="social-link" href="https://www.facebook.com/sharathkumargunti1" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook"><svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a9 9 0 0 1 1.141.195v3.325a9 9 0 0 0-.653-.036 27 27 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.7 1.7 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647"/></svg></a></li></ul><!--/SSR:SOCIALS-->
+        </div>
       </div>
+
       <figure class="portrait">
-        <div class="field-clip" aria-hidden="true"><div class="field"></div></div>
-        <img src="/profile_photo.jpg" alt="Sharath Kumar Gunti" width="400" height="400" fetchpriority="high" decoding="async">
+        <div class="portrait-frame">
+          <img src="/profile_photo.jpg" alt="Sharath Kumar Gunti" width="400" height="400" fetchpriority="high" decoding="async">
+        </div>
       </figure>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <section class="writing" aria-labelledby="writing-title">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="writing-title">Notes &amp; essays</h2>
+        <div>
+          <span class="section-eyebrow">Selected Writing</span>
+          <h2 id="writing-title">Notes &amp; essays</h2>
+        </div>
         <a class="more-link text-link" href="/notes" id="all-notes-link"><!--SSR:COUNT-->All notes<!--/SSR:COUNT--></a>
       </div>
-      <!-- The build writes the latest essay and the next few here. Before the first build this short line shows. -->
       <div id="writing-content"><!--SSR:LATEST--><p class="latest-empty">Read essays on geopolitics, defense, and economics.</p><!--/SSR:LATEST--></div>
       <div class="topics">
         <h3>Browse by topic</h3>
@@ -107,19 +129,20 @@
   <section class="hello" id="hello" aria-labelledby="hello-title">
     <div class="wrap hello-grid">
       <div class="hello-copy">
+        <span class="section-eyebrow">Correspondence</span>
         <h2 id="hello-title">Drop a message</h2>
-        <p>Questions, corrections or just a hello. There is no email field, so add a way to reach you if you would like a reply.</p>
+        <p>Questions, corrections, or just a hello. There is no email field, so add a way to reach you if you would like a reply.</p>
       </div>
-      <div>
+      <div class="hello-card">
         <form class="hello-form" id="contact-form" novalidate>
           <input type="text" id="website-url" class="hp-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
           <div class="field-group">
             <label class="field-label" for="visitor-name">Your name</label>
-            <input class="input" type="text" id="visitor-name" maxlength="100" autocomplete="name" required>
+            <input class="input" type="text" id="visitor-name" maxlength="100" autocomplete="name" placeholder="Name or handle" required>
           </div>
           <div class="field-group">
             <label class="field-label" for="visitor-message">Message <span class="field-hint counter" id="char-counter"></span></label>
-            <textarea class="textarea" id="visitor-message" maxlength="2000" rows="5" required></textarea>
+            <textarea class="textarea" id="visitor-message" maxlength="2000" rows="5" placeholder="Write your message here..." required></textarea>
           </div>
           <div class="form-actions">
             <button type="submit" class="btn btn-primary" id="submit-btn"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></svg> Send message</button>
