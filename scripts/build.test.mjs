@@ -7,13 +7,9 @@ import path from 'node:path';
 
 import {
   slugify, assignSlugs, addHeadingIds, tocMarkup, stripHtml, esc, makeExcerpt, jsonForScript, purifyHook,
-  highlightText, tagCounts, topicsMarkup, homeWritingMarkup, neighborsOf, pagerMarkup, bylineParts, bylineDate,
-  noteCardMarkup, siteHeaderMarkup, siteFooterMarkup, socialRowMarkup, articleMarkup, wrapTables,
 } from '../assets/util.js';
-import { icon, ICON_NAMES } from '../assets/icons.js';
-import { SITE } from '../assets/firebase-config.js';
 import {
-  decodeDocument, prepareNotes, buildSitemap, buildRss, absolutizeHtml, injectMarker, renderEssayPage, build, fetchCollection,
+  decodeDocument, prepareNotes, buildSitemap, buildRss, injectMarker, renderEssayPage, build, fetchCollection,
 } from './build.mjs';
 
 const fakeRender = (md) => md.split('\n\n')
@@ -83,12 +79,9 @@ test('essay page: metadata is present and hostile titles are escaped', () => {
   const page = renderEssayPage(notes[0], notes.map((n) => ({ ...n })));
   assert.match(page, /<link rel="canonical" href="https:\/\/sharathkumargunti\.web\.app\/essays\/a-quoted-b-title-b-and-more">/);
   assert.match(page, /property="og:title" content="A &#34;quoted&#34; &#60;b&#62;title&#60;\/b&#62; &#38; more"/);
-  assert.match(page, /<nav class="toc" id="toc"/);
+  assert.match(page, /<nav class="toc-card"/);
   assert.match(page, /<script type="module" src="\/assets\/essay\.js">/);
-  assert.match(page, /"@type":"BreadcrumbList"/);
-  assert.match(page, /<p class="print-source">Read online: https:\/\/sharathkumargunti\.web\.app\/essays\//);
   assert.ok(!page.includes('<b>title</b>'));
-  assert.ok(!page.includes('font-awesome'), 'no icon font any more');
 });
 
 test('injectMarker keeps markers and tolerates $ in content', () => {
@@ -105,19 +98,7 @@ test('sitemap and rss escape special characters and strip XML control chars', ()
   const rss = buildRss(notes);
   assert.match(rss, /<title>Tom &#38; Jerry<\/title>/);
   assert.match(rss, /<description>Hi there<\/description>/);
-  assert.match(rss, /<content:encoded><!\[CDATA\[<p>Hi there<\/p>\]\]><\/content:encoded>/);
   assert.ok(!/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(rss));
-});
-
-test('rss full content: links become absolute and ]]> cannot break out of CDATA', () => {
-  assert.equal(
-    absolutizeHtml('<a href="/notes">n</a><img src="/a.png"><a href="//cdn.x/y">c</a><a href="https://z/">z</a>', 'https://s.example'),
-    '<a href="https://s.example/notes">n</a><img src="https://s.example/a.png"><a href="//cdn.x/y">c</a><a href="https://z/">z</a>'
-  );
-  // Attribute values can hold a raw "]]>" even in sanitised HTML, so the feed must split the CDATA section there
-  const rss = buildRss([{ slug: 's', title: 'T', excerpt: 'e', tags: [], createdAt: '2026-01-02T03:04:05Z', bodyHtml: '<a title="]]>">x</a>' }]);
-  assert.ok(!rss.includes('title="]]>"'));
-  assert.match(rss, /title="\]\]\]\]><!\[CDATA\[>"/);
 });
 
 test('purifyHook: external links open in a new tab, images are lazy', () => {
@@ -156,8 +137,7 @@ test('fetchCollection pages through results and explains 403', async () => {
 test('build writes pages, indexes and fills the markers; refuses an empty site', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'site-'));
   await fs.writeFile(path.join(root, 'notes.html'), '<div id="notes-list" aria-busy="true"><!--SSR:NOTES-->x<!--/SSR:NOTES--></div><!--SSR:NOTESJSON--><script type="application/json" id="ssr-notes">[]</script><!--/SSR:NOTESJSON-->');
-  await fs.writeFile(path.join(root, 'index.html'), '<!--SSR:SOCIALS-->x<!--/SSR:SOCIALS--><!--SSR:COUNT-->x<!--/SSR:COUNT--><!--SSR:LATEST-->x<!--/SSR:LATEST--><!--SSR:TOPICS-->x<!--/SSR:TOPICS--><!--SSR:FOOTER-->x<!--/SSR:FOOTER--><!--SSR:HOME--><script type="application/json" id="ssr-home">null</script><!--/SSR:HOME-->');
-  await fs.writeFile(path.join(root, '404.html'), '<!--SSR:FOOTER-->x<!--/SSR:FOOTER-->');
+  await fs.writeFile(path.join(root, 'index.html'), '<!--SSR:LATEST-->x<!--/SSR:LATEST--><!--SSR:HOME--><script type="application/json" id="ssr-home">null</script><!--/SSR:HOME-->');
   const raw = [
     { id: 'n1', title: 'First essay', tags: ['AI'], createdAt: '2026-01-01T00:00:00Z', content: 'One.' },
     { id: 'n2', title: 'Second essay', slug: 'second', previousSlugs: ['old-second'], tags: ['AI'], createdAt: '2026-02-01T00:00:00Z', content: 'Two.' },
@@ -171,113 +151,10 @@ test('build writes pages, indexes and fills the markers; refuses an empty site',
   const home = await fs.readFile(path.join(root, 'index.html'), 'utf8');
   assert.match(home, /class="latest-link" href="\/essays\/second"/);
   assert.match(home, /<script type="application\/json" id="ssr-home">\{"builtAt":"[^"]+","ids":\["n2","n1"\]\}<\/script>/);
-  assert.match(home, /<!--SSR:COUNT-->All 2 essays<!--\/SSR:COUNT-->/);
-  assert.match(home, /<a class="topic" href="\/notes\?tag=AI">AI<span class="count">2<\/span><\/a>/);
-  assert.match(home, /id="social-row"[^>]*>(<li><a class="social-link" href="https:[^>]+>)/);
-  assert.match(home, /<footer class="site-footer">/);
-  assert.match(await fs.readFile(path.join(root, '404.html'), 'utf8'), /<footer class="site-footer">/);
-  const essay = await fs.readFile(path.join(root, 'essays', 'first-essay.html'), 'utf8');
-  assert.match(essay, /class="pager"/);
-  assert.match(essay, /class="next" href="\/essays\/second"/); // the newer essay is linked from the older one
-  const rss = await fs.readFile(path.join(root, 'rss.xml'), 'utf8');
-  assert.match(rss, /<content:encoded>/);
   const notesHtml = await fs.readFile(path.join(root, 'notes.html'), 'utf8');
   assert.match(notesHtml, /id="notes-list" aria-busy="false"/);
   assert.match(notesHtml, /id="ssr-notes">\[\{"id":"n2"/);
   assert.match(notesHtml, /class="note-card featured"/);
   await assert.rejects(build({ root, rawNotes: [], render: fakeRender }), /empty site/);
   await fs.rm(root, { recursive: true, force: true });
-});
-
-const sample = (over = {}) => ({
-  id: 'a', slug: 'a-slug', title: 'Alpha <one>', excerpt: 'About alpha & beta', tags: ['Defense', 'Economy'],
-  createdAt: '2026-11-24T10:00:00Z', updatedAt: '2026-11-26T10:00:00Z', mins: 6, ...over,
-});
-
-test('highlightText escapes first, then marks every term (case-insensitive)', () => {
-  assert.equal(highlightText('Alpha <b> & beta', ['alpha', 'BETA']), '<mark>Alpha</mark> &#60;b&#62; &#38; <mark>beta</mark>');
-  assert.equal(highlightText('a.b (c)', ['.', '(']), 'a<mark>.</mark>b <mark>(</mark>c)');
-  assert.equal(highlightText('<x>', []), '&#60;x&#62;');
-});
-
-test('noteCardMarkup: structured meta, escaped text, optional highlight', () => {
-  const html = noteCardMarkup(sample(), { featured: true, terms: ['alpha'] });
-  assert.match(html, /^<a href="\/essays\/a-slug" class="note-card featured" data-id="a">/);
-  assert.match(html, /<time class="note-date" datetime="2026-11-24">24 Nov 2026<\/time>/);
-  assert.match(html, /<span class="chip note-tag-badge">Defense<\/span>/);
-  assert.match(html, /<mark>Alpha<\/mark> &#60;one&#62;/);
-  assert.ok(!html.includes('&bull;'), 'no joined meta strings');
-});
-
-test('byline: structured parts and plain fallback', () => {
-  assert.deepEqual(bylineParts('2026-11-24T10:00:00Z', '2026-11-26T10:00:00Z', 6),
-    { published: '24 Nov 2026', publishedIso: '2026-11-24', updated: '26 Nov 2026', mins: 6 });
-  assert.equal(bylineParts('2026-11-24T10:00:00Z', '2026-11-24T18:00:00Z', 6).updated, '');
-  assert.equal(bylineDate('2026-11-24T10:00:00Z', '2026-11-26T10:00:00Z', 6), '24 Nov 2026 (Updated 26 Nov 2026), 6 min read');
-});
-
-test('tagCounts, topicsMarkup and homeWritingMarkup', () => {
-  const list = [sample(), sample({ id: 'b', slug: 'b', title: 'Beta', tags: ['Economy'], createdAt: '2026-11-01T00:00:00Z' })];
-  assert.deepEqual(tagCounts(list), [{ name: 'Economy', count: 2 }, { name: 'Defense', count: 1 }]);
-  const topics = topicsMarkup(list);
-  assert.match(topics, /href="\/notes\?tag=Economy">Economy<span class="count">2<\/span>/);
-  assert.ok(!topics.includes('UPSC CSE'), 'defaults with no essays are hidden once data exists');
-  assert.match(topics, /id="saved-topic-item" hidden/);
-  assert.match(topicsMarkup([]), /UPSC CSE/); // before the first build the defaults show
-  const w = homeWritingMarkup(list);
-  assert.match(w, /^<a class="latest-link" href="\/essays\/a-slug">/);
-  assert.match(w, /<ol class="ledger"><li><a href="\/essays\/b">/);
-  assert.match(homeWritingMarkup([]), /latest-empty/);
-});
-
-test('neighbours and pager link older and newer essays', () => {
-  const list = [sample({ id: '3', slug: 'c' }), sample({ id: '2', slug: 'b' }), sample({ id: '1', slug: 'a' })];
-  const mid = neighborsOf(list, '2');
-  assert.equal(mid.newer.slug, 'c');
-  assert.equal(mid.older.slug, 'a');
-  assert.equal(neighborsOf(list, '3').newer, null);
-  assert.deepEqual(neighborsOf(list, 'zzz'), { newer: null, older: null });
-  const html = pagerMarkup(mid);
-  assert.match(html, /class="prev" href="\/essays\/a"/);
-  assert.match(html, /class="next" href="\/essays\/c"/);
-  assert.equal(pagerMarkup({}), '');
-});
-
-test('site chrome: header marks the current page, footer lists the socials from the config', () => {
-  const h = siteHeaderMarkup({ current: 'notes', reader: true });
-  assert.match(h, /<a href="\/notes" aria-current="page">Notes<\/a>/);
-  assert.match(h, /id="text-size-btn"/);
-  assert.match(h, /id="reader-menu"/);
-  assert.ok(!/id="text-size-btn"[^>]*hidden/.test(h));
-  assert.match(siteHeaderMarkup({ reader: 'hidden' }), /id="text-size-btn"[^>]*hidden/);
-  assert.ok(!siteHeaderMarkup({}).includes('text-size-btn'));
-  const f = siteFooterMarkup({ socials: SITE.socials, year: 2031 });
-  assert.match(f, /<span class="year">2031<\/span>/);
-  for (const s of SITE.socials) assert.ok(f.includes(`href="${s.url}"`), s.name);
-  assert.equal((socialRowMarkup(SITE.socials).match(/class="social-link"/g) || []).length, SITE.socials.length);
-});
-
-test('article markup carries the controls the scripts rely on', () => {
-  const html = articleMarkup({ id: 'a', title: 'T', tags: ['x'], byline: bylineParts('2026-01-01T00:00:00Z', '', 3), bodyHtml: '<p>b</p>', url: 'https://u/' });
-  for (const id of ['article-title', 'article-body', 'bookmark-btn', 'copy-link-btn', 'share-x-btn', 'share-wa-btn', 'share-tg-btn', 'share-native-btn', 'back-link']) {
-    assert.ok(html.includes(`id="${id}"`), id);
-  }
-  assert.match(html, /<span>3 min read<\/span>/);
-  assert.match(html, /<a class="btn btn-primary" href="\/#hello">Write to me<\/a>/);
-});
-
-test('every social icon named in the config exists', () => {
-  for (const s of SITE.socials) assert.ok(ICON_NAMES.includes(s.icon), `${s.name}: unknown icon "${s.icon}"`);
-  assert.equal(icon('does-not-exist'), '');
-  assert.match(icon('sun', { cls: 'i-sun' }), /^<svg class="i i-sun"[^>]*aria-hidden="true"/);
-  assert.match(icon('check', { label: 'Done' }), /role="img" aria-label="Done"/);
-});
-
-test('tables are wrapped in a scroll box, once, and headings still get ids', () => {
-  assert.equal(wrapTables('<table><tr><td>x</td></tr></table>'), '<div class="table-wrap"><table><tr><td>x</td></tr></table></div>');
-  assert.equal(wrapTables('<p>no tables</p>'), '<p>no tables</p>');
-  assert.equal(wrapTables('<TABLE class="a"></TABLE>'), '<div class="table-wrap"><table class="a"></table></div>');
-  const { html, headings } = addHeadingIds('<h2>Data</h2><table><tr><td>1</td></tr></table>');
-  assert.match(html, /<h2 id="data">Data<\/h2><div class="table-wrap"><table>/);
-  assert.equal(headings.length, 1);
 });

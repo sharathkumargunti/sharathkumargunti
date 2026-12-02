@@ -9,7 +9,7 @@
 //   notes-index.json      list data for /notes and the home page
 //   search-index.json     plain text used by the search box (loaded on demand)
 //   sitemap.xml, rss.xml
-//   notes.html, index.html, 404.html   the SSR:... marker regions are filled in
+//   notes.html, index.html   the SSR:... marker regions are filled in
 //
 // If anything goes wrong it exits with an error, so the deploy step never runs and
 // the live site keeps its previous version.
@@ -20,12 +20,10 @@ import { fileURLToPath } from 'node:url';
 
 import { firebaseConfig, SITE } from '../assets/firebase-config.js';
 import {
-  ESSAY_PATH, esc, stripHtml, toMs, toIso, tagsOf, readingMinutes, makeExcerpt, bylineParts, slugify,
+  ESSAY_PATH, esc, stripHtml, toMs, toIso, tagsOf, readingMinutes, makeExcerpt, bylineDate, slugify,
   assignSlugs, addHeadingIds, tocMarkup, purifyHook, jsonForScript, noteCardMarkup,
-  homeWritingMarkup, topicsMarkup, relatedNotes, neighborsOf, articleMarkup,
-  siteHeaderMarkup, siteFooterMarkup, socialRowMarkup,
+  latestWidgetMarkup, relatedNotes, articleMarkup,
 } from '../assets/util.js';
-import { icon } from '../assets/icons.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -123,10 +121,7 @@ export const summaryOf = (n) => ({
 /* Page templates                                                      */
 /* ------------------------------------------------------------------ */
 
-const THEME_COLORS = { light: '#FFF7EE', dark: '#0E1428' };
-
-// Runs before first paint: picks the theme and the saved reading size so nothing flashes or jumps.
-export const THEME_INIT = `<script>
+const THEME_INIT = `<script>
 (function () {
   try {
     var t = localStorage.getItem('theme');
@@ -134,82 +129,48 @@ export const THEME_INIT = `<script>
     if (dark) {
       document.documentElement.classList.add('dark-mode');
       var m = document.getElementById('theme-color-meta');
-      if (m) m.setAttribute('content', '${THEME_COLORS.dark}');
+      if (m) m.setAttribute('content', '#121212');
     }
-    var s = parseInt(localStorage.getItem('readerStep'), 10);
-    var steps = [0.9, 1, 1.12, 1.25, 1.4];
-    if (s >= 0 && s < steps.length) document.documentElement.style.setProperty('--read-scale', steps[s]);
   } catch (e) {}
 })();
-</script>
-<style>html{background:${THEME_COLORS.light}}html.dark-mode{background:${THEME_COLORS.dark}}</style>`;
-
-// Two requests on purpose: if the optional Telugu fonts ever fail, the main fonts still load.
-export const FONT_LINKS = `<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Young+Serif&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Serif+Telugu:wght@400&display=swap" rel="stylesheet">`;
-
-export const LIGHTBOX_MARKUP =
-  `<div id="lightbox" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Image viewer" aria-hidden="true" tabindex="-1"><img id="lightbox-img" class="lightbox-img" alt=""></div>`;
-
-export const SCROLL_TOP_MARKUP =
-  `<button type="button" id="scroll-top" class="scroll-top-btn" aria-label="Scroll to top">${icon('arrow-up')}</button>`;
+</script>`;
 
 export function renderEssayPage(note, summaries, site = SITE) {
   const url = `${site.url}${ESSAY_PATH}/${note.slug}`;
   const desc = makeExcerpt(note.excerpt, 158);
   const modified = note.updatedAt || note.createdAt;
   const image = `${site.url}/og-default.png`;
-  const { older, newer } = neighborsOf(summaries, note.id);
   const article = articleMarkup({
     id: note.id,
     title: note.title,
     tags: note.tags,
-    byline: bylineParts(note.createdAt, note.updatedAt, note.mins),
+    dateLine: bylineDate(note.createdAt, note.updatedAt, note.mins),
     bodyHtml: note.bodyHtml,
     tocHtml: tocMarkup(note.headings),
     related: relatedNotes(summaries, note),
-    older,
-    newer,
-    url,
   });
-  const ld = [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'Article',
-      headline: note.title,
-      description: desc,
-      image: [image],
-      ...(note.createdAt ? { datePublished: note.createdAt } : {}),
-      ...(modified ? { dateModified: modified } : {}),
-      author: { '@type': 'Person', name: site.name, url: `${site.url}/` },
-      publisher: { '@type': 'Person', name: site.name, url: `${site.url}/` },
-      mainEntityOfPage: { '@type': 'WebPage', '@id': url },
-      inLanguage: 'en-IN',
-      wordCount: note.plain ? note.plain.split(/\s+/).filter(Boolean).length : undefined,
-      ...(note.tags.length ? { keywords: note.tags.join(', ') } : {}),
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.url}/` },
-        { '@type': 'ListItem', position: 2, name: 'Notes & Essays', item: `${site.url}/notes` },
-        { '@type': 'ListItem', position: 3, name: note.title, item: url },
-      ],
-    },
-  ];
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: note.title,
+    description: desc,
+    image: [image],
+    ...(note.createdAt ? { datePublished: note.createdAt } : {}),
+    ...(modified ? { dateModified: modified } : {}),
+    author: { '@type': 'Person', name: site.name, url: `${site.url}/` },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+    ...(note.tags.length ? { keywords: note.tags.join(', ') } : {}),
+  };
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(note.title)} | ${esc(site.name)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${esc(url)}">
-<meta name="theme-color" content="${THEME_COLORS.light}" id="theme-color-meta">
+<meta name="theme-color" content="#FCE5CD" id="theme-color-meta">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -233,32 +194,36 @@ ${note.tags.map((t) => `<meta property="article:tag" content="${esc(t)}">`).join
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${esc(image)}">
 <meta name="twitter:image:alt" content="${esc(site.name)}: notes on geopolitics, defense, economics and AI">
-${ld.map((o) => `<script type="application/ld+json">${jsonForScript(o)}</script>`).join('\n')}
+<script type="application/ld+json">${jsonForScript(ld)}</script>
 
 ${THEME_INIT}
 
-${FONT_LINKS}
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Lora:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="/assets/base.css">
-<link rel="stylesheet" href="/assets/article.css">
 <link rel="stylesheet" href="/assets/site.css">
 <link rel="modulepreload" href="/assets/essay.js">
 <link rel="modulepreload" href="/assets/article.js">
 <link rel="modulepreload" href="/assets/site.js">
-<link rel="modulepreload" href="/assets/icons.js">
 <link rel="modulepreload" href="/assets/firebase-config.js">
 </head>
-<body class="page-essay">
+<body>
 <a class="skip-link" href="#main">Skip to content</a>
 <div id="progress-container" aria-hidden="true"><div id="progress-bar"></div></div>
-${siteHeaderMarkup({ current: 'notes', reader: true })}
-${LIGHTBOX_MARKUP}
-${SCROLL_TOP_MARKUP}
+<nav class="top-nav" id="main-nav" aria-label="Site">
+  <a href="/notes" class="back-link" id="back-link"><i class="fas fa-arrow-left" aria-hidden="true"></i> <span id="back-text">All Notes</span></a>
+  <button type="button" class="theme-toggle" id="dark-mode-toggle" aria-label="Dark mode" aria-pressed="false" title="Toggle theme"><i class="fas fa-sun" aria-hidden="true"></i><i class="fas fa-moon" aria-hidden="true"></i></button>
+</nav>
+<div id="lightbox" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Image viewer" aria-hidden="true" tabindex="-1"><img id="lightbox-img" class="lightbox-img" alt=""></div>
+<button type="button" id="scroll-top" class="scroll-top-btn" aria-label="Scroll to top"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
 <main id="main">
 <div class="reading-wrapper">
 ${article}
 </div>
 </main>
-${siteFooterMarkup({ socials: site.socials || [], year: new Date().getFullYear() })}
 <div id="toast-container" role="status" aria-live="polite"></div>
 <script type="module" src="/assets/essay.js"></script>
 </body>
@@ -298,19 +263,9 @@ export function buildSitemap(notes, site = SITE) {
 
 const xmlEsc = (s) => esc(String(s ?? '').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, ''));
 
-/** Makes root-relative links and images absolute, so feed readers can follow them. */
-export function absolutizeHtml(html, siteUrl) {
-  return String(html ?? '').replace(/(\s(?:href|src)=")\/(?!\/)/g, `$1${siteUrl}/`);
-}
-
 export function buildRss(notes, site = SITE, now = new Date()) {
   const items = notes.slice(0, 30).map((n) => {
     const link = `${site.url}${ESSAY_PATH}/${n.slug}`;
-    const full = n.bodyHtml
-      ? absolutizeHtml(n.bodyHtml, site.url)
-        .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
-        .replace(/\]\]>/g, ']]]]><![CDATA[>')
-      : '';
     return [
       '    <item>',
       `      <title>${xmlEsc(n.title)}</title>`,
@@ -318,13 +273,12 @@ export function buildRss(notes, site = SITE, now = new Date()) {
       `      <guid isPermaLink="true">${esc(link)}</guid>`,
       n.createdAt ? `      <pubDate>${new Date(n.createdAt).toUTCString()}</pubDate>` : null,
       `      <description>${xmlEsc(n.excerpt)}</description>`,
-      full ? `      <content:encoded><![CDATA[${full}]]></content:encoded>` : null,
       ...n.tags.map((t) => `      <category>${xmlEsc(t)}</category>`),
       '    </item>',
     ].filter(Boolean).join('\n');
   });
   return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Notes &amp; Essays | ${xmlEsc(site.name)}</title>
     <link>${esc(site.url)}/notes</link>
@@ -338,16 +292,10 @@ ${items.join('\n')}
 `;
 }
 
-/**
- * Replaces what sits between <!--SSR:NAME--> and <!--/SSR:NAME--> (markers are kept).
- * `optional` markers are skipped when a page does not have them.
- */
-export function injectMarker(html, name, content, { optional = false } = {}) {
+/** Replaces what sits between <!--SSR:NAME--> and <!--/SSR:NAME--> (markers are kept). */
+export function injectMarker(html, name, content) {
   const re = new RegExp(`(<!--SSR:${name}-->)[\\s\\S]*?(<!--\\/SSR:${name}-->)`);
-  if (!re.test(html)) {
-    if (optional) return html;
-    throw new Error(`Marker <!--SSR:${name}--> was not found. Was it removed from the page?`);
-  }
+  if (!re.test(html)) throw new Error(`Marker <!--SSR:${name}--> was not found. Was it removed from the page?`);
   return html.replace(re, (_m, open, close) => open + content + close);
 }
 
@@ -392,39 +340,23 @@ export async function build({ root = ROOT, rawNotes, render, site = SITE, now = 
   await fs.writeFile(path.join(root, 'sitemap.xml'), buildSitemap(notes, site));
   await fs.writeFile(path.join(root, 'rss.xml'), buildRss(notes, site, now));
 
-  // Fill the marker regions in the pages that list essays (and the footer everywhere)
-  const year = now.getFullYear();
-  const footer = siteFooterMarkup({ socials: site.socials || [], year });
-  const socialRow = socialRowMarkup(site.socials || []);
-
+  // Fill the marker regions in the two pages that list essays
   const notesPage = path.join(root, 'notes.html');
   let html = await fs.readFile(notesPage, 'utf8');
-  html = injectMarker(html, 'NOTES', summaries.map((n, i) => noteCardMarkup(n, { featured: i === 0 })).join(''));
+  html = injectMarker(html, 'NOTES', summaries
+    .map((n, i) => noteCardMarkup(n, { featured: i === 0, delay: 0, animate: false })).join(''));
   html = html.replace('id="notes-list" aria-busy="true"', 'id="notes-list" aria-busy="false"');
   html = injectMarker(html, 'NOTESJSON', `<script type="application/json" id="ssr-notes">${jsonForScript(summaries)}</script>`);
-  html = injectMarker(html, 'FOOTER', footer, { optional: true });
   await fs.writeFile(notesPage, html);
 
   const homePage = path.join(root, 'index.html');
   html = await fs.readFile(homePage, 'utf8');
   if (summaries.length) {
-    html = injectMarker(html, 'LATEST', homeWritingMarkup(summaries));
-    html = injectMarker(html, 'COUNT', `All ${summaries.length} ${summaries.length === 1 ? 'essay' : 'essays'}`, { optional: true });
+    html = injectMarker(html, 'LATEST',
+      `<div id="latest-note-widget" class="clickable">${latestWidgetMarkup(summaries[0])}</div>`);
   }
-  html = injectMarker(html, 'TOPICS', topicsMarkup(summaries), { optional: true });
-  html = injectMarker(html, 'SOCIALS', socialRow, { optional: true });
-  html = injectMarker(html, 'FOOTER', footer, { optional: true });
   html = injectMarker(html, 'HOME', `<script type="application/json" id="ssr-home">${jsonForScript({ builtAt, ids: summaries.map((n) => n.id) })}</script>`);
   await fs.writeFile(homePage, html);
-
-  // The 404 page only needs the footer
-  try {
-    const nf = path.join(root, '404.html');
-    const nfHtml = await fs.readFile(nf, 'utf8');
-    await fs.writeFile(nf, injectMarker(nfHtml, 'FOOTER', footer, { optional: true }));
-  } catch (err) {
-    if (err.code !== 'ENOENT') throw err;
-  }
 
   return { count: notes.length, redirects, builtAt, slugs: notes.map((n) => n.slug) };
 }

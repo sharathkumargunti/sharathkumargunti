@@ -27,16 +27,5 @@ export const SITE = {
   // send Do Not Track or Global Privacy Control are skipped. Set to false to turn off.
   analytics: true,
   // One version for every dynamic Firebase import on the site.
-  firebaseVersion: "12.10.0",
-  // Your profiles. The icon row on the home page and the "Elsewhere" list in every footer are
-  // written from this list on each build, so this is the only place to edit a link.
-  // `icon` is one of: instagram, youtube, x-twitter, snapchat, pinterest, facebook, whatsapp, telegram.
-  socials: [
-    { id: "instagram", name: "Instagram", handle: "@sharathkumargunti", url: "https://www.instagram.com/sharathkumargunti", icon: "instagram" },
-    { id: "youtube", name: "YouTube", handle: "@rightone01", url: "https://youtube.com/@rightone01", icon: "youtube" },
-    { id: "x", name: "X", handle: "@sharath_gunti", url: "https://x.com/sharath_gunti", icon: "x-twitter" },
-    { id: "snapchat", name: "Snapchat", handle: "sharathkumar.g", url: "https://www.snapchat.com/add/sharathkumar.g", icon: "snapchat" },
-    { id: "pinterest", name: "Pinterest", handle: "sharathkumargunti", url: "https://www.pinterest.com/sharathkumargunti", icon: "pinterest" },
-    { id: "facebook", name: "Facebook", handle: "sharathkumargunti1", url: "https://www.facebook.com/sharathkumargunti1", icon: "facebook" }
-  ]
+  firebaseVersion: "12.10.0"
 };

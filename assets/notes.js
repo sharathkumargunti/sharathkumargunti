@@ -1,28 +1,26 @@
 // Entry point for /notes: the essay list (pre-rendered by the build, enhanced here)
 // and a fallback reader for essays that have not been built into /essays/<slug> yet.
-import { initTheme, initHeader, setYear, startAnalytics, readSaved, loadScript, LIBS } from "/assets/site.js";
+import { initTheme, startAnalytics, readSaved, loadScript, LIBS } from "/assets/site.js";
 import { SITE } from "/assets/firebase-config.js";
 import { getFirebase } from "/assets/firebase.js";
 import {
-  ESSAY_PATH, esc, tagsOf, toIso, bylineParts, readingMinutes, makeExcerpt, roughPlainFromMarkdown, stripHtml,
-  baseSlug, assignSlugs, noteCardMarkup, articleMarkup, addHeadingIds, tocMarkup, purifyHook, relatedNotes, neighborsOf,
+  ESSAY_PATH, esc, tagsOf, toIso, bylineDate, readingMinutes, makeExcerpt, roughPlainFromMarkdown, stripHtml,
+  baseSlug, assignSlugs, noteCardMarkup, articleMarkup, addHeadingIds, tocMarkup, purifyHook, relatedNotes,
 } from "/assets/util.js";
-import { enhanceArticle, initArticleUi, initArticleExtras, syncBookmark } from "/assets/article.js";
-import { icon } from "/assets/icons.js";
+import { enhanceArticle, initArticleUi, syncBookmark } from "/assets/article.js";
 
 const $ = (id) => document.getElementById(id);
+const gridView = $("grid-view");
 const singleNote = $("single-note");
 const listEl = $("notes-list");
 const filterBar = $("filter-bar");
 const searchInput = $("note-search");
-const searchWrap = searchInput.closest(".search-wrap");
-const searchClear = $("search-clear");
 const resultsMeta = $("results-meta");
+const backLink = $("back-link");
+const backText = $("back-text");
 const progressBox = $("progress-container");
 
 initTheme();
-initHeader();
-setYear();
 initArticleUi({ progress: true });
 startAnalytics();
 
@@ -46,8 +44,8 @@ let searchIndex = null;
 let searchIndexPromise = null;
 let saved = readSaved();
 
-function emptyState(title, text) {
-  return `<div class="empty-state"><strong>${esc(title)}</strong>${esc(text)}</div>`;
+function emptyState(icon, text) {
+  return `<div class="empty-state"><i class="fas ${icon}" aria-hidden="true"></i><p>${esc(text)}</p></div>`;
 }
 
 function toSummary(n, slug, plain) {
@@ -79,7 +77,7 @@ function loadSearchIndex() {
     searchIndexPromise = fetch("/search-index.json")
       .then((r) => (r.ok ? r.json() : {}))
       .catch(() => ({}))
-      .then((j) => { searchIndex = j || {}; applyFilters(); });
+      .then((j) => { searchIndex = j || {}; applyFilters(false); });
   }
   return searchIndexPromise;
 }
@@ -91,11 +89,14 @@ function buildFilters() {
   const savedCount = notes.filter((n) => saved.includes(n.id)).length;
 
   let html =
-    `<button type="button" class="filter-tag" data-filter="all">All <span class="pill-count">${notes.length}</span></button>` +
-    `<button type="button" class="filter-tag" data-filter="saved">${icon("bookmark")} Saved <span class="pill-count" id="saved-pill-count">${savedCount}</span></button>`;
+    `<div class="filter-group">` +
+    `<button type="button" class="filter-tag" data-filter="all">All Topics <span class="pill-count">${notes.length}</span></button>` +
+    `<button type="button" class="filter-tag" data-filter="saved"><i class="fas fa-bookmark" aria-hidden="true"></i> Saved <span class="pill-count" id="saved-pill-count">${savedCount}</span></button>` +
+    `</div>`;
   if (tags.length) {
-    html += `<span class="filter-sep" aria-hidden="true"></span>` +
-      tags.map((t) => `<button type="button" class="filter-tag" data-filter="${esc(t)}">${esc(t)} <span class="pill-count">${counts[t]}</span></button>`).join("");
+    html += `<div class="filter-divider"></div><div class="filter-group">` +
+      tags.map((t) => `<button type="button" class="filter-tag" data-filter="${esc(t)}">${esc(t)} <span class="pill-count">${counts[t]}</span></button>`).join("") +
+      `</div>`;
   }
   filterBar.innerHTML = html;
   syncFilterPills();
@@ -129,9 +130,9 @@ function matches(n, terms) {
   return terms.every((t) => hay.includes(t));
 }
 
-function applyFilters() {
+function applyFilters(animate = true) {
   if (!notes.length) {
-    listEl.innerHTML = emptyState("No essays yet.", "Check back soon.");
+    listEl.innerHTML = emptyState("fa-pen-nib", "No essays published yet.");
     listEl.setAttribute("aria-busy", "false");
     return;
   }
@@ -139,33 +140,23 @@ function applyFilters() {
   const filtered = notes.filter((n) => matches(n, terms));
 
   if (!filtered.length) {
-    if (activeFilter === "saved" && !searchText) listEl.innerHTML = emptyState("Nothing saved yet.", "Use the bookmark button under an essay to keep it here.");
-    else if (searchText) listEl.innerHTML = emptyState("No matches.", `Nothing found for \u201c${searchText}\u201d. Try fewer or different words.`);
-    else listEl.innerHTML = emptyState("Nothing in this topic yet.", "Try another topic.");
+    const msg = activeFilter === "saved" && !searchText
+      ? "You have not saved any essays yet."
+      : searchText ? `No essays match "${searchText}".` : "No essays in this topic yet.";
+    listEl.innerHTML = emptyState(activeFilter === "saved" ? "fa-bookmark" : "fa-search", msg);
   } else {
     const featuredOn = activeFilter === "all" && !searchText;
     listEl.innerHTML = filtered
-      .map((n, i) => noteCardMarkup(n, { featured: featuredOn && i === 0, terms }))
+      .map((n, i) => noteCardMarkup(n, { featured: featuredOn && i === 0, delay: Math.min(i, 8) * 0.06, animate }))
       .join("");
   }
   listEl.setAttribute("aria-busy", "false");
 
   if (resultsMeta) {
-    const filtering = activeFilter !== "all" || !!searchText;
-    resultsMeta.innerHTML = filtering
-      ? `${filtered.length} of ${notes.length} ${notes.length === 1 ? "essay" : "essays"}<button type="button" id="clear-filters">Clear</button>`
-      : "";
+    resultsMeta.textContent = activeFilter === "all" && !searchText
+      ? ""
+      : `${filtered.length} of ${notes.length} ${notes.length === 1 ? "essay" : "essays"}`;
   }
-  searchWrap.classList.toggle("has-text", !!searchInput.value);
-}
-
-function clearAll() {
-  searchInput.value = "";
-  searchText = "";
-  activeFilter = "all";
-  syncFilterPills();
-  applyFilters();
-  history.replaceState(null, "", "/notes");
 }
 
 async function openList() {
@@ -174,36 +165,35 @@ async function openList() {
     notes = ssr || (await loadLiveSummaries());
   } catch (err) {
     console.error("Could not load notes:", err);
-    listEl.innerHTML = emptyState("Could not load notes.", "Please refresh the page.");
+    listEl.innerHTML = emptyState("fa-exclamation-triangle", "Could not load notes. Please refresh the page.");
     listEl.setAttribute("aria-busy", "false");
     return;
   }
   buildFilters();
-  applyFilters();
+  applyFilters(!ssr); // pre-rendered cards are already visible: do not replay the entrance animation
 
   filterBar.addEventListener("click", (e) => {
     const btn = e.target.closest(".filter-tag");
     if (!btn) return;
     activeFilter = (btn.dataset.filter || "all").trim().toLowerCase();
     syncFilterPills();
-    applyFilters();
+    applyFilters(true);
     history.replaceState(null, "", activeFilter !== "all" ? `/notes?tag=${encodeURIComponent(activeFilter)}` : "/notes");
   });
 
   searchInput.addEventListener("input", () => {
     searchText = searchInput.value.trim().toLowerCase();
     if (searchText) loadSearchIndex();
-    applyFilters();
+    applyFilters(false);
   });
-  searchClear.addEventListener("click", () => { searchInput.value = ""; searchText = ""; applyFilters(); searchInput.focus(); });
-  resultsMeta.addEventListener("click", (e) => { if (e.target.closest("#clear-filters")) clearAll(); });
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && document.activeElement === searchInput && searchInput.value) {
       searchInput.value = "";
       searchText = "";
-      applyFilters();
-    } else if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+      applyFilters(false);
+      searchInput.blur();
+    } else if (e.key === "/" && document.activeElement !== searchInput && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
       e.preventDefault();
       searchInput.focus();
     }
@@ -213,10 +203,10 @@ async function openList() {
 /* ======================================================================
    FALLBACK READER (essays published since the last build)
    ====================================================================== */
-function readerMessage(title, text) {
+function readerMessage(icon, text) {
   singleNote.innerHTML =
-    `<div class="empty-state"><strong>${esc(title)}</strong>${esc(text)}</div>` +
-    `<p><a class="btn btn-ghost" href="/notes">Browse all essays</a></p>`;
+    `<div class="reader-status"><i class="fas ${icon}" aria-hidden="true"></i><p>${esc(text)}</p>` +
+    `<p><a href="/notes">Browse all essays</a></p></div>`;
 }
 
 async function fetchNote(id, slug) {
@@ -245,20 +235,17 @@ async function renderReader(note) {
   const tags = tagsOf(note);
   const title = note.title || "Untitled";
   const slug = note.slug || baseSlug(note);
-  const { older, newer } = ssr ? neighborsOf(ssr, note.id) : { older: null, newer: null };
 
   singleNote.innerHTML = articleMarkup({
     id: note.id, title, tags,
-    byline: bylineParts(note.createdAt, note.updatedAt, mins),
+    dateLine: bylineDate(note.createdAt, note.updatedAt, mins),
     bodyHtml, tocHtml: tocMarkup(headings),
     related: ssr ? relatedNotes(ssr, { id: note.id, tags }) : [],
-    older, newer,
   });
   const canon = document.querySelector('link[rel="canonical"]');
   if (canon) canon.href = `${SITE.url}${ESSAY_PATH}/${encodeURIComponent(slug)}`;
   document.title = `${title} | Sharath Kumar Gunti`;
   enhanceArticle($("article-body"));
-  initArticleExtras();
   syncBookmark();
 
   const h1 = $("article-title");
@@ -272,24 +259,25 @@ async function openReader(id, slug) {
   const hit = ssr && ssr.find((n) => (id && n.id === id) || (slug && n.slug === slug));
   if (hit) { location.replace(`${ESSAY_PATH}/${hit.slug}${location.hash}`); return; }
 
-  document.body.classList.add("reading");
+  gridView.style.display = "none";
+  singleNote.style.display = "block";
   progressBox.style.display = "";
-  const sizeBtn = $("text-size-btn");
-  if (sizeBtn) sizeBtn.hidden = false;
+  backLink.href = "/notes";
+  backText.textContent = "All Notes";
   document.title = "Loading essay | Sharath Kumar Gunti";
   const robots = document.createElement("meta");
   robots.name = "robots";
   robots.content = "noindex"; // the pre-rendered page is the one to index
   document.head.appendChild(robots);
-  singleNote.innerHTML = `<div class="reader-loading" role="status"><div class="spinner"></div><p>Loading essay...</p></div>`;
+  singleNote.innerHTML = `<div class="reader-status" role="status"><div class="spin"></div><p>Loading essay...</p></div>`;
 
   try {
     const note = await fetchNote(id, slug);
-    if (!note) { document.title = "Essay not found | Sharath Kumar Gunti"; readerMessage("Essay not found.", "This essay could not be found."); return; }
+    if (!note) { document.title = "Essay not found | Sharath Kumar Gunti"; readerMessage("fa-exclamation-triangle", "This essay could not be found."); return; }
     await renderReader(note);
   } catch (err) {
     console.error("Could not load essay:", err);
-    readerMessage("Could not load this essay.", "Please try again in a moment.");
+    readerMessage("fa-exclamation-triangle", "Could not load this essay. Please try again.");
   }
 }
 

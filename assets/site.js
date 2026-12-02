@@ -1,99 +1,43 @@
 // Small DOM helpers shared by the public pages.
 import { firebaseConfig, SITE } from "/assets/firebase-config.js";
-import { icon } from "/assets/icons.js";
-
-const THEME_COLORS = { light: "#FFF7EE", dark: "#0E1428" };
 
 /* ---------- theme ---------- */
 export function initTheme() {
+  const btn = document.getElementById("dark-mode-toggle");
+  if (!btn) return;
   const root = document.documentElement;
   const meta = document.getElementById("theme-color-meta");
-  const btn = document.getElementById("dark-mode-toggle");
-  const sync = () => {
-    const dark = root.classList.contains("dark-mode");
-    if (btn) btn.setAttribute("aria-pressed", String(dark));
-    if (meta) meta.setAttribute("content", dark ? THEME_COLORS.dark : THEME_COLORS.light);
-  };
+  const sync = () => btn.setAttribute("aria-pressed", String(root.classList.contains("dark-mode")));
   sync();
-  if (btn) {
-    btn.addEventListener("click", () => {
-      const dark = root.classList.toggle("dark-mode");
-      try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* private mode */ }
-      sync();
-    });
-  }
-  // Follow the system setting until the visitor makes their own choice
-  try {
-    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
-      if (localStorage.getItem("theme")) return;
-      root.classList.toggle("dark-mode", e.matches);
-      sync();
-    });
-  } catch { /* old browsers */ }
-}
-
-/* ---------- header: glass background once the page scrolls ---------- */
-export function initHeader() {
-  const header = document.getElementById("main-nav");
-  if (!header) return;
-  let ticking = false;
-  const update = () => {
-    ticking = false;
-    header.classList.toggle("scrolled", window.scrollY > 8);
-  };
-  update();
-  window.addEventListener("scroll", () => {
-    if (!ticking) { ticking = true; requestAnimationFrame(update); }
-  }, { passive: true });
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("smooth");
-}
-
-/** Keeps the footer year current without waiting for the next build. */
-export function setYear() {
-  const y = String(new Date().getFullYear());
-  document.querySelectorAll(".year").forEach((el) => { el.textContent = y; });
+  btn.addEventListener("click", () => {
+    const dark = root.classList.toggle("dark-mode");
+    try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* private mode */ }
+    if (meta) meta.setAttribute("content", dark ? "#121212" : "#FCE5CD");
+    sync();
+  });
 }
 
 /* ---------- toast ---------- */
 const TOAST_ICONS = {
-  success: "check-circle",
-  error: "x-circle",
-  warning: "alert",
-  info: "info",
+  success: "fa-check-circle",
+  error: "fa-times-circle",
+  warning: "fa-exclamation-triangle",
+  info: "fa-check-circle",
 };
 
-export function showToast(message, type = "info", ms = 3200) {
+export function showToast(message, type = "info", ms = 3000) {
   const box = document.getElementById("toast-container");
   if (!box) return;
   const t = document.createElement("div");
   t.className = `toast ${type}`;
-  t.insertAdjacentHTML("afterbegin", icon(TOAST_ICONS[type] || TOAST_ICONS.info));
+  const icon = document.createElement("i");
+  icon.className = `fas ${TOAST_ICONS[type] || TOAST_ICONS.info}`;
+  icon.setAttribute("aria-hidden", "true");
   const text = document.createElement("span");
   text.textContent = message;
-  t.append(text);
+  t.append(icon, " ", text);
   box.appendChild(t);
   setTimeout(() => t.remove(), ms);
-}
-
-/* ---------- clipboard (with a fallback for older / embedded browsers) ---------- */
-export async function copyText(text) {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch { /* fall through */ }
-  try {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "");
-    ta.style.cssText = "position:fixed;top:-1000px;opacity:0";
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand("copy");
-    ta.remove();
-    return ok;
-  } catch { return false; }
 }
 
 /* ---------- saved essays (ids in localStorage, shared by every page) ---------- */

@@ -1,10 +1,26 @@
 // Behaviour shared by the generated essay pages and the in-browser reader:
-// image lightbox, copy-code buttons, code highlighting, heading links, scroll progress,
-// contents scroll-spy, reading settings (text size, print), bookmark and share buttons.
-import { showToast, readSaved, writeSaved, loadScript, loadStyle, LIBS, copyText } from "/assets/site.js";
-import { icon } from "/assets/icons.js";
+// image lightbox, copy-code buttons, code highlighting, scroll progress,
+// bookmark and share buttons.
+import { showToast, readSaved, writeSaved, loadScript, loadStyle, LIBS } from "/assets/site.js";
 
-export { copyText };
+/** Clipboard write with a fallback for in-app browsers that block the Clipboard API. */
+export async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { /* ignore */ }
+    ta.remove();
+    return ok;
+  }
+}
 
 /* ---------------- lightbox ---------------- */
 let lastFocus = null;
@@ -43,36 +59,21 @@ export function enhanceArticle(body) {
     });
   });
 
-  // A small link beside each heading that copies a direct address to that section
-  body.querySelectorAll("h2[id], h3[id], h4[id]").forEach((h) => {
-    if (h.querySelector(".anchor")) return;
-    const a = document.createElement("a");
-    a.className = "anchor";
-    a.href = `#${h.id}`;
-    a.textContent = "#";
-    a.setAttribute("aria-label", "Link to this section");
-    a.addEventListener("click", () => {
-      const base = (document.querySelector('link[rel="canonical"]') || {}).href || location.href.split("#")[0];
-      copyText(`${base.split("#")[0]}#${h.id}`).then((ok) => { if (ok) showToast("Section link copied"); });
-    });
-    h.append(a);
-  });
-
   body.querySelectorAll("pre").forEach((pre) => {
     if (pre.querySelector(".copy-code-btn")) return;
     const btn = document.createElement("button");
     btn.className = "copy-code-btn";
     btn.type = "button";
-    const label = (ico, text) => { btn.innerHTML = `${icon(ico)} ${text}`; };
-    label("copy", "Copy");
+    const label = (icon, text) => { btn.innerHTML = `<i class="${icon}" aria-hidden="true"></i> ${text}`; };
+    label("far fa-copy", "Copy");
     btn.addEventListener("click", async () => {
       const code = pre.querySelector("code");
       const raw = code
         ? code.innerText
         : Array.from(pre.childNodes).filter((n) => n !== btn).map((n) => n.textContent).join("");
       if (await copyText(raw)) {
-        label("check", "Copied");
-        setTimeout(() => label("copy", "Copy"), 2000);
+        label("fas fa-check", "Copied");
+        setTimeout(() => label("far fa-copy", "Copy"), 2000);
       } else {
         showToast("Could not copy. Select the code and copy it manually.", "error");
       }
@@ -110,6 +111,7 @@ export function syncBookmark() {
   btn.setAttribute("aria-pressed", String(on));
   btn.setAttribute("aria-label", on ? "Remove from saved" : "Save for later");
   btn.title = on ? "Remove from saved" : "Save for later";
+  btn.innerHTML = `<i class="${on ? "fas" : "far"} fa-bookmark" aria-hidden="true"></i>`;
   const nativeBtn = document.getElementById("share-native-btn");
   if (nativeBtn && navigator.share) nativeBtn.hidden = false;
 }
@@ -123,13 +125,13 @@ function onShareClick(e) {
       if (!id) return;
       let list = readSaved();
       if (list.includes(id)) { list = list.filter((x) => x !== id); showToast("Removed from saved notes"); }
-      else { list.push(id); showToast("Saved for later", "success"); }
+      else { list.push(id); showToast("Saved for later!"); }
       writeSaved(list);
       syncBookmark();
       break;
     }
     case "copy-link-btn":
-      copyText(url).then((ok) => showToast(ok ? "Link copied" : "Could not copy the link", ok ? "success" : "error"));
+      copyText(url).then((ok) => showToast(ok ? "Link copied to clipboard!" : "Could not copy the link", ok ? "info" : "error"));
       break;
     case "share-wa-btn":
       window.open(`https://wa.me/?text=${encodeURIComponent(title + " " + url)}`, "_blank", "noopener");
@@ -146,103 +148,21 @@ function onShareClick(e) {
   }
 }
 
-/* ---------------- reading settings: text size + print ---------------- */
-const SIZE_STEPS = [0.9, 1, 1.12, 1.25, 1.4];
-const DEFAULT_STEP = 1;
-
-function readStep() {
-  try {
-    const v = parseInt(localStorage.getItem("readerStep"), 10);
-    return Number.isInteger(v) && v >= 0 && v < SIZE_STEPS.length ? v : DEFAULT_STEP;
-  } catch { return DEFAULT_STEP; }
-}
-
-function initReaderMenu() {
-  const btn = document.getElementById("text-size-btn");
-  const menu = document.getElementById("reader-menu");
-  if (!btn || !menu || btn.dataset.ready) return;
-  btn.dataset.ready = "1";
-  const down = document.getElementById("size-down");
-  const up = document.getElementById("size-up");
-  const value = document.getElementById("size-value");
-  const print = document.getElementById("print-btn");
-  let step = readStep();
-
-  const apply = () => {
-    document.documentElement.style.setProperty("--read-scale", String(SIZE_STEPS[step]));
-    value.textContent = `${Math.round(SIZE_STEPS[step] * 100)}%`;
-    down.disabled = step === 0;
-    up.disabled = step === SIZE_STEPS.length - 1;
-    try { localStorage.setItem("readerStep", String(step)); } catch { /* private mode */ }
-  };
-  apply();
-
-  const setOpen = (open, { restoreFocus = true } = {}) => {
-    menu.hidden = !open;
-    btn.setAttribute("aria-expanded", String(open));
-    if (open) (up.disabled ? down : up).focus();
-    else if (restoreFocus) btn.focus();
-  };
-  btn.addEventListener("click", () => setOpen(menu.hidden));
-  down.addEventListener("click", () => { if (step > 0) { step -= 1; apply(); } });
-  up.addEventListener("click", () => { if (step < SIZE_STEPS.length - 1) { step += 1; apply(); } });
-  print.addEventListener("click", () => { setOpen(false, { restoreFocus: false }); setTimeout(() => window.print(), 60); });
-  document.addEventListener("click", (e) => {
-    if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) setOpen(false, { restoreFocus: false });
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !menu.hidden) { e.preventDefault(); setOpen(false); }
-  });
-}
-
-/* ---------------- contents list: collapsible on phones, scroll-spy everywhere ---------------- */
-function initToc() {
-  const toc = document.getElementById("toc");
-  if (!toc || toc.dataset.ready) return;
-  toc.dataset.ready = "1";
-  const details = toc.querySelector("details");
-  const wide = matchMedia("(min-width: 1100px)");
-  const fit = () => { details.open = wide.matches; };
-  fit();
-  wide.addEventListener("change", fit);
-  details.addEventListener("toggle", () => { if (wide.matches && !details.open) details.open = true; });
-
-  const links = [...toc.querySelectorAll("a[href^='#']")];
-  const targets = links
-    .map((a) => document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1))))
-    .map((el, i) => (el ? { el, link: links[i] } : null))
-    .filter(Boolean);
-  if (!targets.length) return;
-
-  let ticking = false;
-  const spy = () => {
-    ticking = false;
-    const line = window.innerHeight * 0.28;
-    let current = null;
-    for (const t of targets) {
-      if (t.el.getBoundingClientRect().top <= line) current = t; else break;
-    }
-    links.forEach((a) => a.removeAttribute("aria-current"));
-    if (current) current.link.setAttribute("aria-current", "location");
-  };
-  window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(spy); } }, { passive: true });
-  window.addEventListener("hashchange", spy);
-  spy();
-}
-
-/* ---------------- page chrome: progress bar, scroll-to-top, lightbox close ---------------- */
+/* ---------------- page chrome: progress bar, sticky nav, scroll-to-top, lightbox close ---------------- */
 let started = false;
 export function initArticleUi({ progress = true } = {}) {
   if (started) return;
   started = true;
   const bar = document.getElementById("progress-bar");
   const barBox = document.getElementById("progress-container");
+  const nav = document.getElementById("main-nav");
   const top = document.getElementById("scroll-top");
 
   function update() {
     const y = window.scrollY || document.documentElement.scrollTop;
     const h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
     if (bar) bar.style.width = (progress && h > 0 ? Math.min(100, Math.max(0, (y / h) * 100)) : 0) + "%";
+    if (nav) nav.classList.toggle("scrolled", y > 50);
     if (top) top.classList.toggle("visible", y > 500);
   }
   if (barBox) barBox.style.display = progress ? "" : "none";
@@ -258,10 +178,4 @@ export function initArticleUi({ progress = true } = {}) {
 
   document.addEventListener("click", onShareClick);
   return update;
-}
-
-/** Call once an article is in the page (static essay page, or after the reader renders one). */
-export function initArticleExtras() {
-  initReaderMenu();
-  initToc();
 }
