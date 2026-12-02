@@ -15,6 +15,7 @@ Essays are written in the browser, stored in Firestore, and turned into real sta
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Tech stack](#tech-stack)
+- [Design](#design)
 - [Project structure](#project-structure)
 - [Run it locally](#run-it-locally)
 - [Set up your own copy](#set-up-your-own-copy)
@@ -27,12 +28,27 @@ Essays are written in the browser, stored in Firestore, and turned into real sta
 
 ## Features
 
+**For readers**
+
 - **Notes and essays.** One real HTML page per essay, with its own title, description and social card. Links look right on WhatsApp, X, Telegram and Google.
-- **Search.** A search box on the notes page. The search index is loaded only when it is used.
-- **RSS and sitemap.** `rss.xml` and `sitemap.xml` are generated on every deploy.
-- **Admin panel.** Write in Markdown, preview, autosave drafts, edit slug and summary, publish, unpublish, and read messages from visitors.
+- **A reading page made for long text.** A contents list that follows you down the page, links to every heading, text size controls, a reading progress bar, older and newer essay links, and a print layout (`Print or save as PDF` in the reading settings).
+- **Search.** A search box on the notes page that highlights what it found. The search index is loaded only when it is used.
+- **Save for later.** A bookmark on every essay. Saved essays collect under a **Saved** filter and on the home page.
+- **RSS and sitemap.** `rss.xml` (full text of the latest 30 essays) and `sitemap.xml` are generated on every deploy.
 - **Contact messages.** Visitors can leave a message. Only admins can read it.
-- **Light and dark themes**, a web app manifest and icons for home-screen install.
+- **Light and dark themes**, a web app manifest and icons for home-screen install. Pages move into each other with a short cross-fade in browsers that support it.
+- **Fast.** No icon font, no framework and no bundler. Icons are inline SVG and only the fonts and libraries a page needs are loaded.
+
+**For the writer (the studio, `adminwithpassword.html`)**
+
+- **Studio overview.** Counts, the draft to continue, the latest messages and quick actions.
+- **Editor.** Markdown with a toolbar, smart paste (paste a URL over selected text to make a link), list continuation, a heading outline, a live split preview that uses the same typography as the public pages, Zen mode, import and export of `.md` files, and autosave on the device.
+- **Link preview.** See the title, summary and address as they will appear when the essay is shared.
+- **Safe publishing.** Drafts, publish, update, unpublish (keeps the address and date), duplicate, delete with undo, and old links keep working when a slug changes.
+- **Inbox.** Search, unread filter, mark read, copy, delete and CSV export.
+- **Backup.** One click downloads every essay, draft and message as a single JSON file.
+- **Deploy.** The **Deploy site** button, an automatic deploy after publishing, and a status chip that shows whether the last deploy is running, live or failed.
+- **Search and commands.** `Ctrl+K` (or `Cmd+K`) opens a palette to jump to any essay or action. Press `?` for the keyboard shortcuts.
 - **Privacy-friendly analytics.** Firebase Analytics on public pages only, skipped for visitors who send Do Not Track or Global Privacy Control, and easy to switch off.
 - **Safe deploys.** If the build fails, the workflow turns red and the live site keeps its previous version.
 
@@ -48,7 +64,7 @@ flowchart LR
 ```
 
 1. You write and publish in the admin panel. Everything is saved in Firestore (`notes`, `drafts`, `messages`).
-2. A deploy runs `scripts/build.mjs`. It reads the published essays and writes `essays/<slug>.html`, `notes-index.json`, `search-index.json`, `sitemap.xml` and `rss.xml`. It also fills the essay list into `notes.html` and the latest essay into `index.html`.
+2. A deploy runs `scripts/build.mjs`. It reads the published essays and writes `essays/<slug>.html`, `notes-index.json`, `search-index.json`, `sitemap.xml` and `rss.xml`. It also fills the essay list into `notes.html`, and the latest essay, the topic counts, your social links and the footer into `index.html` (the footer also goes into `notes.html` and `404.html`).
 3. The result is uploaded to Firebase Hosting.
 
 A deploy starts when you:
@@ -69,17 +85,31 @@ The generated files are listed in `.gitignore` and are never committed.
 | Hosting | Firebase Hosting |
 | Build | Node 20 or newer (CI uses 22) with `marked`, `DOMPurify` and `jsdom` |
 | CI/CD | GitHub Actions |
+| Fonts | Young Serif and Instrument Sans (Google Fonts), with Noto Telugu as a fallback for Telugu text |
+| Icons | Inline SVG from `assets/icons.js`. Brand marks are from [Simple Icons](https://simpleicons.org) (CC0) |
+
+## Design
+
+The look is a student's desk: peach paper, deep blue-black ink, a blue pen for links and focus, and a yellow highlighter for search matches and selection. Dark mode swaps the roles (ink-blue paper, peach text).
+
+- **Colours and sizes** are variables at the top of `assets/base.css`. Change them there and every page follows, including the studio.
+- **Fonts** are loaded from Google Fonts in the `<head>` of each page (written by `scripts/build.mjs` for essay pages, by hand in the static pages).
+- **The contour map** behind the portrait is `assets/field.svg`, drawn in the page colour with a CSS mask. Replace the file to change the terrain. Keep it at 1144 x 720 with the summit at 600, 215, because the CSS centres that point on the portrait.
+- **Motion** is one short moment when the home page loads, plus small hover states. It is switched off for visitors who ask their device for less motion.
 
 ## Project structure
 
 | Path | What it is |
 | --- | --- |
-| `index.html`, `notes.html`, `404.html` | The public pages |
-| `adminwithpassword.html` | Admin panel. Protected by Firebase sign-in and `firestore.rules`, not by being hidden |
-| `assets/firebase-config.js` | **The one place for Firebase settings and site-wide switches** |
-| `assets/util.js` | Slugs, excerpts and page markup shared by the browser, the admin panel and the build |
-| `assets/site.css`, `assets/base.css` | Styles, including shared accessibility rules |
-| `assets/home.js`, `notes.js`, `essay.js`, `article.js`, `site.js`, `firebase.js` | Page scripts. Firebase is loaded only when needed |
+| `index.html`, `notes.html`, `404.html` | The public pages. The `<!--SSR:...-->` comments mark regions the build fills in, so leave them in place |
+| `adminwithpassword.html` | The studio markup. Protected by Firebase sign-in and `firestore.rules`, not by being hidden |
+| `assets/firebase-config.js` | **The one place for Firebase settings, site-wide switches and your social links** |
+| `assets/util.js` | Slugs, excerpts and page markup (header, footer, cards, article) shared by the browser, the studio and the build |
+| `assets/icons.js` | Every icon on the site as inline SVG |
+| `assets/base.css` | Colours, type, header, footer, buttons and forms for every page |
+| `assets/home.css`, `site.css`, `article.css`, `admin.css` | Home page, notes and essay layout (and print), essay typography, and the studio |
+| `assets/field.svg` | The contour map artwork |
+| `assets/home.js`, `notes.js`, `essay.js`, `article.js`, `site.js`, `firebase.js`, `admin.js` | Page scripts. Firebase is loaded only when needed |
 | `scripts/build.mjs`, `scripts/build.test.mjs` | The pre-render build and its tests |
 | `firestore.rules` | Security rules. Paste them into the Firebase console (not deployed automatically) |
 | `firebase.json`, `.firebaserc` | Hosting settings, security headers, clean URLs and cache rules |
@@ -142,9 +172,10 @@ You need your own Firebase project and your own GitHub repository. Nothing here 
 
 Replace everything that is personal to me:
 
-- Images: `profile_photo.jpg`, `og-default.png`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon.svg`.
-- Text and links: the bio, social profiles and structured data in `index.html`, and the names in `site.webmanifest`.
-- Site address: `https://sharathkumargunti.web.app` is also written by hand in the `<head>` of `index.html` and `notes.html`, and in `robots.txt`. Change it there and in `assets/firebase-config.js`. Do the same if you add a custom domain.
+- Images: `profile_photo.jpg`, `og-default.png` (1200 x 630), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon.svg`.
+- Social links: the `socials` list in `assets/firebase-config.js`. The icon row on the home page and the footer on every page are written from it on each build.
+- Text: the bio and headings in `index.html`, the footer line in `assets/util.js`, and the names in `site.webmanifest`.
+- Site address: `https://sharathkumargunti.web.app` is also written by hand in the `<head>` of `index.html` and `notes.html`, and in `robots.txt`. Change it there and in `assets/firebase-config.js`. The generated essay pages take it from the config. Do the same if you add a custom domain.
 - Delete `googlefee425d75b6a786f.html`. It verifies my site with Google Search Console and does nothing for yours.
 - Analytics: set `analytics: false` in `assets/firebase-config.js` to switch it off completely.
 
@@ -155,6 +186,9 @@ Replace everything that is personal to me:
 - Unpublishing and publishing again keeps the same address and original date.
 - After publishing, wait about 2 minutes for the deploy, then share the link (`Copy Link` in the essay menu). Before the deploy finishes, the link opens the essay but link previews are generic, and WhatsApp remembers what it saw first.
 - Unpublishing or deleting an essay takes effect at the next deploy.
+- Open **How this link looks when shared** under the summary to check the title, description and address before you publish.
+- Use **Back up** on the Notes tab (or in the Studio) now and then. Everything lives in Firestore, so a downloaded copy is your safety net.
+- With one-click deploy set up, the status chip at the top of the studio shows when the site has finished updating.
 
 ## Security
 
@@ -173,6 +207,19 @@ Replace everything that is personal to me:
 | Scheduled deploys stopped | On public repositories GitHub disables scheduled workflows after 60 days without repository activity. Re-enable it on the Actions tab, or push any commit |
 | A new essay is missing | Wait for the deploy to finish. A failed build keeps the previous version live, so check the Actions tab |
 | Link preview looks generic | The deploy has not finished yet. WhatsApp caches what it saw first, so wait and share a new link |
+
+## Keyboard shortcuts in the studio
+
+| Keys | Action |
+| --- | --- |
+| `Ctrl`+`S` | Save draft (updates a published essay) |
+| `Ctrl`+`Enter` | Publish |
+| `Ctrl`+`B`, `I`, `K` | Bold, italic, link |
+| `Ctrl`+`K` | Search and commands (outside the editor) |
+| `?` | Show the list |
+| `Esc` | Leave Zen mode or close a window |
+
+On a Mac, use `Cmd` in place of `Ctrl`.
 
 ## Contributing
 

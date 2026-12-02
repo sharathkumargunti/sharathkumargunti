@@ -1,75 +1,80 @@
 // Entry point for the home page.
-import { initTheme, showToast, startAnalytics, readSaved } from "/assets/site.js";
+import { initTheme, initHeader, setYear, showToast, startAnalytics, readSaved } from "/assets/site.js";
 import { SITE } from "/assets/firebase-config.js";
 import { getFirebase } from "/assets/firebase.js";
-import { latestWidgetMarkup } from "/assets/util.js";
+import { homeWritingMarkup, topicsMarkup } from "/assets/util.js";
+import { icon } from "/assets/icons.js";
 
 initTheme();
+initHeader();
+setYear();
 startAnalytics();
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// bfcache fix: coming back with the Back button must not show a faded-out page
-window.addEventListener("pageshow", () => document.body.classList.remove("fade-out"));
-
-function navigateWithFade(url) {
-  if (reducedMotion) { window.location.href = url; return; }
-  document.body.classList.add("fade-out");
-  setTimeout(() => { window.location.href = url; }, 180);
+/* ---------- the contour map follows the pointer a little (desktop only) ---------- */
+const field = document.querySelector(".field");
+if (field && !reducedMotion && matchMedia("(hover: hover) and (pointer: fine)").matches) {
+  let raf = 0;
+  window.addEventListener("pointermove", (e) => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const x = e.clientX / innerWidth - 0.5;
+      const y = e.clientY / innerHeight - 0.5;
+      field.style.transform = `translate3d(${(-x * 22).toFixed(1)}px, ${(-y * 16).toFixed(1)}px, 0)`;
+    });
+  }, { passive: true });
 }
 
-// Smooth fade for internal links (delegated so dynamically injected links work too)
-document.addEventListener("click", (e) => {
-  const a = e.target.closest("a");
-  if (!a) return;
-  if (a.target === "_blank" || a.hasAttribute("download") || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
-  if (!a.href || a.protocol === "mailto:" || a.hostname !== location.hostname) return;
-  const u = new URL(a.href);
-  if (u.pathname === location.pathname && u.search === location.search && u.hash) return;
-  e.preventDefault();
-  navigateWithFade(a.href);
-});
-
-// Optional contact email icon driven by SITE.contactEmail
+/* ---------- optional contact email icon driven by SITE.contactEmail ---------- */
 if (SITE.contactEmail && SITE.contactEmail.trim()) {
-  const icons = document.querySelector(".social-icons");
-  if (icons) {
+  const row = document.getElementById("social-row");
+  if (row) {
+    const li = document.createElement("li");
     const a = document.createElement("a");
+    a.className = "social-link";
     a.href = `mailto:${SITE.contactEmail.trim()}`;
     a.setAttribute("aria-label", "Email");
     a.title = "Email";
-    a.innerHTML = '<i aria-hidden="true" class="fas fa-envelope"></i>';
-    icons.appendChild(a);
+    a.innerHTML = icon("mail");
+    li.append(a);
+    row.append(li);
   }
 }
 
-/* ---------- build-time data (essay ids, latest essay) ---------- */
+/* ---------- build-time data (essay ids) ---------- */
 let ssrHome = null;
 try { ssrHome = JSON.parse(document.getElementById("ssr-home").textContent); } catch { /* not built yet */ }
 
-// Saved pill: only count essays that still exist
-try {
-  const ids = ssrHome && Array.isArray(ssrHome.ids) ? new Set(ssrHome.ids) : null;
-  const saved = readSaved().filter((id) => !ids || ids.has(id));
-  const pill = document.getElementById("saved-topic-pill");
-  const text = document.getElementById("saved-count-text");
-  if (saved.length && pill && text) {
-    text.textContent = `Saved (${saved.length})`;
-    pill.hidden = false;
-  }
-} catch { /* ignore */ }
+function showSavedPill() {
+  try {
+    const ids = ssrHome && Array.isArray(ssrHome.ids) ? new Set(ssrHome.ids) : null;
+    const saved = readSaved().filter((id) => !ids || ids.has(id));
+    const item = document.getElementById("saved-topic-item");
+    const text = document.getElementById("saved-count-text");
+    if (saved.length && item && text) {
+      text.textContent = `Saved (${saved.length})`;
+      item.hidden = false;
+    }
+  } catch { /* ignore */ }
+}
+showSavedPill();
 
-// Latest essay: normally written into the page by the build. Fallback for local previews.
+/* ---------- notes block: normally written into the page by the build; fallback for local previews ---------- */
 try { localStorage.removeItem("cachedLatestEssay"); } catch { /* ignore */ }
-const widget = document.getElementById("latest-note-widget");
-if (widget && !widget.querySelector(".latest-link")) {
+const writing = document.getElementById("writing-content");
+if (writing && !writing.querySelector(".latest-link")) {
   fetch("/notes-index.json")
     .then((r) => (r.ok ? r.json() : null))
     .then((j) => {
-      const n = j && j.notes && j.notes[0];
-      if (!n) return;
-      widget.classList.add("clickable");
-      widget.innerHTML = latestWidgetMarkup(n);
+      const list = j && Array.isArray(j.notes) ? j.notes : [];
+      if (!list.length) return;
+      writing.innerHTML = homeWritingMarkup(list);
+      const topics = document.getElementById("topic-list");
+      if (topics) { topics.outerHTML = topicsMarkup(list); showSavedPill(); }
+      const all = document.getElementById("all-notes-link");
+      if (all) all.textContent = `All ${list.length} ${list.length === 1 ? "essay" : "essays"}`;
     })
     .catch(() => { /* keep the static text */ });
 }
@@ -81,6 +86,16 @@ const nameInput = document.getElementById("visitor-name");
 const messageInput = document.getElementById("visitor-message");
 const honeypotInput = document.getElementById("website-url");
 const charCounter = document.getElementById("char-counter");
+const done = document.getElementById("hello-done");
+const again = document.getElementById("send-another");
+
+const SEND_LABEL = `${icon("send")} Send message`;
+
+function showDone() {
+  contactForm.hidden = true;
+  done.hidden = false;
+  done.querySelector("h3").focus();
+}
 
 // Start loading the database library as soon as someone touches the form
 contactForm.addEventListener("focusin", () => { getFirebase().catch(() => {}); }, { once: true });
@@ -90,22 +105,27 @@ nameInput.addEventListener("input", () => nameInput.classList.remove("error"));
 messageInput.addEventListener("input", () => {
   messageInput.classList.remove("error");
   const len = messageInput.value.length;
-  if (len > 0) { charCounter.hidden = false; charCounter.textContent = `${len} / 2000`; }
-  else charCounter.hidden = true;
+  charCounter.textContent = len > 0 ? `${len} / 2000` : "";
 });
 
 messageInput.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); contactForm.requestSubmit(); }
 });
 
+again.addEventListener("click", () => {
+  done.hidden = true;
+  contactForm.hidden = false;
+  nameInput.focus();
+});
+
 contactForm.addEventListener("submit", async (e) => {
   e.preventDefault();
 
-  // Silent honeypot check
+  // Silent honeypot check: bots see a success screen and nothing is saved
   if (honeypotInput && honeypotInput.value.trim() !== "") {
-    showToast("Message sent successfully! 🎉", "success");
     contactForm.reset();
-    charCounter.hidden = true;
+    charCounter.textContent = "";
+    showDone();
     return;
   }
 
@@ -116,7 +136,11 @@ contactForm.addEventListener("submit", async (e) => {
   messageInput.classList.remove("error");
   if (!name) { nameInput.classList.add("error"); hasError = true; }
   if (!message) { messageInput.classList.add("error"); hasError = true; }
-  if (hasError) { showToast("Please fill out the highlighted fields!", "warning"); return; }
+  if (hasError) {
+    showToast("Please fill out the highlighted fields.", "warning");
+    (name ? messageInput : nameInput).focus();
+    return;
+  }
 
   let lastMsgAt = 0;
   try { lastMsgAt = parseInt(localStorage.getItem("lastMsgAt") || "0", 10); } catch { /* ignore */ }
@@ -125,21 +149,21 @@ contactForm.addEventListener("submit", async (e) => {
     return;
   }
 
-  submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Sending...';
+  submitBtn.textContent = "Sending...";
   submitBtn.disabled = true;
 
   try {
     const { db, collection, addDoc, serverTimestamp } = await getFirebase();
     await addDoc(collection(db, "messages"), { name, message, timestamp: serverTimestamp() });
-    showToast("Message sent successfully! 🎉", "success");
     try { localStorage.setItem("lastMsgAt", Date.now().toString()); } catch { /* ignore */ }
     contactForm.reset();
-    charCounter.hidden = true;
+    charCounter.textContent = "";
+    showDone();
   } catch (error) {
     console.error("Error adding document:", error);
-    showToast("Oops! Something went wrong connecting to the database.", "error");
+    showToast("Something went wrong connecting to the database. Please try again.", "error");
   } finally {
-    submitBtn.innerHTML = '<i class="fas fa-paper-plane" aria-hidden="true"></i> Send Message';
+    submitBtn.innerHTML = SEND_LABEL;
     submitBtn.disabled = false;
   }
 });
