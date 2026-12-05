@@ -1,19 +1,13 @@
 // Pure helpers shared by the public pages, the admin panel and scripts/build.mjs.
 // Nothing in this file touches the DOM or browser globals, so it also runs in Node.
-// Keeping slug, excerpt and markup logic in ONE place means the admin panel, the
-// static build and the browser can never disagree about a note's URL or card.
 
 import { icon } from './icons.js';
 
 export const SITE_TZ = 'Asia/Kolkata';
-
-// Where the generated essay pages live: /essays/<slug>. (Not under /notes/, because /notes is the
-// list page and a folder with the same name as a page can confuse static hosting.)
 export const ESSAY_PATH = '/essays';
 
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
-/** Escape for HTML text AND attribute values (quotes included). */
 export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 }
@@ -30,7 +24,6 @@ export function decodeEntities(s) {
   });
 }
 
-/** Plain text from (already sanitised) HTML. */
 export function stripHtml(html) {
   return decodeEntities(
     String(html ?? '')
@@ -39,7 +32,6 @@ export function stripHtml(html) {
   ).replace(/\s+/g, ' ').trim();
 }
 
-/** Rough plain text from Markdown (cheap fallback; the build uses real HTML). */
 export function roughPlainFromMarkdown(md) {
   return String(md ?? '')
     .replace(/```[\s\S]*?```/g, ' ')
@@ -65,7 +57,6 @@ export function slugify(s) {
     .replace(/-+$/g, '');
 }
 
-/** Milliseconds from an ISO string, Date, number or Firestore Timestamp. */
 export function toMs(t) {
   if (!t) return 0;
   if (typeof t.toDate === 'function') return t.toDate().getTime();
@@ -109,7 +100,6 @@ export function isoDay(t) {
   return iso ? iso.slice(0, 10) : '';
 }
 
-/** Structured byline: {published, publishedIso, updated, mins}. `updated` is '' when it equals the publish day. */
 export function bylineParts(createdAt, updatedAt, mins) {
   const c = formatDate(createdAt);
   const u = formatDate(updatedAt);
@@ -121,7 +111,6 @@ export function bylineParts(createdAt, updatedAt, mins) {
   };
 }
 
-/** One-line byline (plain text), e.g. for places that cannot take structured data. */
 export function bylineDate(createdAt, updatedAt, mins) {
   const b = bylineParts(createdAt, updatedAt, mins);
   const date = b.updated ? `${b.published} (Updated ${b.updated})` : b.published;
@@ -129,10 +118,8 @@ export function bylineDate(createdAt, updatedAt, mins) {
 }
 
 /* ---------------- slugs ---------------- */
-
 const RESERVED_SLUGS = new Set(['index']);
 
-/** Slug for one note: its own `slug` field, else the title, else a short id. */
 export function baseSlug(note) {
   const own = slugify(note.slug);
   if (own) return own;
@@ -141,10 +128,6 @@ export function baseSlug(note) {
   return 'note-' + String(note.id || '').slice(0, 6).toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-/**
- * Unique slug per note (Map id -> slug). Deterministic: the oldest note keeps the
- * clean slug, later duplicates get -2, -3 ...
- */
 export function assignSlugs(notes) {
   const order = [...notes].sort(
     (a, b) => (toMs(a.createdAt) - toMs(b.createdAt)) || String(a.id).localeCompare(String(b.id))
@@ -162,18 +145,16 @@ export function assignSlugs(notes) {
   return map;
 }
 
-/* ---------------- article HTML helpers (string based, no DOM) ---------------- */
-
+/* ---------------- article HTML helpers ---------------- */
 const RESERVED_IDS = new Set([
   'main', 'article-title', 'article-body', 'lightbox', 'lightbox-img', 'toast-container',
   'progress-bar', 'progress-container', 'main-nav', 'back-link', 'notes-list', 'read-next-grid',
   'rn-title', 'toc-title', 'bookmark-btn', 'scroll-top', 'dark-mode-toggle', 'toc', 'hello', 'year',
-  'text-size-btn', 'reader-menu', 'print-btn', 'size-down', 'size-up', 'size-value', 'copy-link-btn',
-  'share-x-btn', 'share-wa-btn', 'share-tg-btn', 'share-native-btn', 'site-header', 'grid-view', 'single-note',
-  'filter-bar', 'note-search', 'results-meta', 'cta-title',
+  'text-size-btn', 'reader-menu', 'print-btn', 'size-down', 'size-up', 'size-value', 'font-serif', 'font-sans',
+  'copy-link-btn', 'share-x-btn', 'share-wa-btn', 'share-tg-btn', 'share-native-btn', 'site-header',
+  'grid-view', 'single-note', 'filter-bar', 'note-search', 'results-meta', 'cta-title',
 ]);
 
-/** Adds stable, readable ids to h2/h3 and returns them for a table of contents. */
 export function addHeadingIds(html) {
   const used = new Set();
   const headings = [];
@@ -197,7 +178,6 @@ export function addHeadingIds(html) {
   return { html: wrapTables(out), headings };
 }
 
-/** Puts every table in a scroll box, so a wide table scrolls by itself and a narrow one still fills the column. */
 export function wrapTables(html) {
   return String(html ?? '')
     .replace(/<table(?=[\s>])/gi, '<div class="table-wrap"><table')
@@ -215,10 +195,6 @@ export function tocMarkup(headings) {
   );
 }
 
-/**
- * DOMPurify `afterSanitizeAttributes` hook: external links open in a new tab and
- * every image loads lazily. Works on browser and jsdom nodes (no globals used).
- */
 export function purifyHook(node, siteHost = '') {
   const name = String(node && node.nodeName || '').toUpperCase();
   if (name === 'A') {
@@ -237,7 +213,6 @@ export function purifyHook(node, siteHost = '') {
   }
 }
 
-/** JSON that is safe to place inside <script type="application/json">. */
 export function jsonForScript(value) {
   return JSON.stringify(value)
     .replace(/</g, '\\u003c')
@@ -246,10 +221,8 @@ export function jsonForScript(value) {
 }
 
 /* ---------------- text helpers ---------------- */
-
 const escapeRegExp = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Escapes `text` and wraps every case-insensitive match of any term in <mark>. */
 export function highlightText(text, terms = []) {
   const t = String(text ?? '');
   const list = [...new Set((terms || []).map((x) => String(x ?? '').trim()).filter(Boolean))];
@@ -258,7 +231,6 @@ export function highlightText(text, terms = []) {
   return t.split(re).map((part, i) => (i % 2 ? `<mark>${esc(part)}</mark>` : esc(part))).join('');
 }
 
-/** [{name, count}] for every tag used by the given note summaries, most used first. */
 export function tagCounts(list) {
   const counts = new Map();
   for (const n of list || []) for (const t of n.tags || []) counts.set(t, (counts.get(t) || 0) + 1);
@@ -266,15 +238,9 @@ export function tagCounts(list) {
 }
 
 /* ---------------- shared markup ---------------- */
-
 const hrefOf = (n) => n.href || `${ESSAY_PATH}/${n.slug}`;
 const dayOf = (n) => isoDay(n.createdAt || n.updatedAt);
 
-/**
- * One row of the notes archive. Summary shape used everywhere:
- * {id, slug, href?, title, excerpt, tags, createdAt, updatedAt, mins}
- * `terms` highlights search words in the title and excerpt.
- */
 export function noteCardMarkup(n, { featured = false, terms = [] } = {}) {
   const tag = (n.tags && n.tags[0]) || '';
   const date = formatDate(n.createdAt || n.updatedAt);
@@ -289,7 +255,6 @@ export function noteCardMarkup(n, { featured = false, terms = [] } = {}) {
   );
 }
 
-/** The big "Latest essay" link on the home page. */
 export function latestWidgetMarkup(n) {
   const tag = (n.tags && n.tags[0]) || '';
   const date = formatDate(n.createdAt || n.updatedAt);
@@ -317,7 +282,6 @@ function ledgerRowMarkup(n) {
   );
 }
 
-/** Home page notes block: the latest essay in full, then a short ledger of the next ones. */
 export function homeWritingMarkup(list, { max = 5 } = {}) {
   if (!list || !list.length) return '<p class="latest-empty">Read essays on geopolitics, defense, and economics.</p>';
   const [first, ...rest] = list;
@@ -327,7 +291,6 @@ export function homeWritingMarkup(list, { max = 5 } = {}) {
 
 export const DEFAULT_TOPICS = ['UPSC CSE', 'Geopolitics', 'AI & Tech', 'Defense', 'Economy'];
 
-/** Topic chips for the home page. Counts come from the build; before the first build only the defaults show. */
 export function topicsMarkup(list, defaults = DEFAULT_TOPICS) {
   const counts = new Map(tagCounts(list).map((t) => [t.name, t.count]));
   const built = counts.size > 0;
@@ -358,7 +321,6 @@ export function relatedNotes(all, current, count = 2) {
     .slice(0, count);
 }
 
-/** Older / newer neighbours of one note in a newest-first list. */
 export function neighborsOf(sortedNewestFirst, id) {
   const i = sortedNewestFirst.findIndex((n) => n.id === id);
   if (i < 0) return { newer: null, older: null };
@@ -378,7 +340,6 @@ export function pagerMarkup({ older = null, newer = null } = {}) {
 }
 
 /* ---------------- site chrome (header / footer) ---------------- */
-
 export function readerMenuMarkup() {
   return (
     `<div class="reader-menu" id="reader-menu" role="dialog" aria-label="Reading settings" hidden>` +
@@ -387,15 +348,15 @@ export function readerMenuMarkup() {
     `<button type="button" class="btn btn-ghost btn-sm" id="size-down" aria-label="Smaller text">A&minus;</button>` +
     `<span class="rm-value" id="size-value" aria-live="polite">100%</span>` +
     `<button type="button" class="btn btn-ghost btn-sm" id="size-up" aria-label="Larger text">A+</button></div>` +
+    `<p class="rm-label rm-gap" id="rm-font-label">Reading font</p>` +
+    `<div class="rm-fonts" role="group" aria-labelledby="rm-font-label">` +
+    `<button type="button" class="btn btn-ghost btn-sm" id="font-serif" aria-pressed="true">Serif</button>` +
+    `<button type="button" class="btn btn-ghost btn-sm" id="font-sans" aria-pressed="false">Sans</button></div>` +
     `<button type="button" class="btn btn-ghost btn-sm rm-print" id="print-btn">${icon('printer')} Print or save as PDF</button>` +
     `</div>`
   );
 }
 
-/**
- * Top bar. `current`: 'notes' marks that link. `reader`: true = reading controls shown,
- * 'hidden' = present but hidden (notes.html shows them only while reading), false = none.
- */
 export function siteHeaderMarkup({ current = '', reader = false } = {}) {
   const readerBtn = reader
     ? `<button type="button" class="icon-btn" id="text-size-btn" aria-label="Reading settings" aria-expanded="false" aria-controls="reader-menu" title="Reading settings"${reader === 'hidden' ? ' hidden' : ''}>${icon('text-size')}</button>`
@@ -407,18 +368,17 @@ export function siteHeaderMarkup({ current = '', reader = false } = {}) {
     `<a href="/notes"${current === 'notes' ? ' aria-current="page"' : ''}>Notes</a>` +
     `<a href="/#hello">Contact</a></nav>` +
     `<div class="header-tools">${readerBtn}` +
-    `<button type="button" class="icon-btn theme-toggle" id="dark-mode-toggle" aria-label="Dark mode" aria-pressed="false" title="Toggle theme">` +
+    `<button type="button" class="icon-btn theme-toggle" id="dark-mode-toggle" aria-label="Dark mode" aria-pressed="false" title="Toggle theme (D)">` +
     `${icon('sun', { cls: 'i-sun' })}${icon('moon', { cls: 'i-moon' })}</button></div>` +
     (reader ? readerMenuMarkup() : '') +
     `</header>`
   );
 }
 
-/** Hero row of icon links. `socials`: [{id, name, handle, url, icon}] from SITE.socials. */
 export function socialRowMarkup(socials = []) {
   const items = socials
     .map((s) =>
-      `<li><a class="social-link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.name)}" title="${esc(s.name)}">${icon(s.icon || s.id)}</a></li>`)
+      `<li><a class="social-link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.name)}" title="${esc(s.name)}">${icon(s.icon || s.id)}<span>${esc(s.name)}</span></a></li>`)
     .join('');
   return `<ul class="social-row" id="social-row" aria-label="Find me online">${items}</ul>`;
 }
@@ -445,8 +405,6 @@ export function siteFooterMarkup({ socials = [], year = new Date().getFullYear()
 }
 
 /* ---------------- the article block ---------------- */
-
-/** Share and save buttons under every essay. */
 function shareMarkup() {
   const btn = (id, label, ico, extra = '') =>
     `<button type="button" class="share-btn" id="${id}" aria-label="${label}" title="${label}"${extra}>${icon(ico)}</button>`;
@@ -462,10 +420,6 @@ function shareMarkup() {
   );
 }
 
-/**
- * The article block used by the static essay pages and the in-browser reader.
- * `byline` = bylineParts(...). `dateLine` is a plain-text fallback.
- */
 export function articleMarkup({ id, title, tags = [], byline = null, dateLine = '', bodyHtml, tocHtml = '', related = [], older = null, newer = null, url = '' }) {
   const tagRow = tags.length
     ? `<div class="article-tags-row">${tags
@@ -487,7 +441,7 @@ export function articleMarkup({ id, title, tags = [], byline = null, dateLine = 
     `<a class="back-link" id="back-link" href="/notes">${icon('arrow-left')}<span>All notes</span></a>` +
     tagRow +
     `<h1 class="article-title" id="article-title" tabindex="-1">${esc(title)}</h1>` +
-    `<div class="author-byline"><img src="/profile_photo.jpg" alt="Sharath Kumar Gunti" class="author-pic" width="48" height="48" loading="lazy" decoding="async">` +
+    `<div class="author-byline"><img src="/profile_photo.jpg" alt="Sharath Kumar Gunti" class="author-pic" width="46" height="46" loading="lazy" decoding="async">` +
     `<div class="author-info"><p class="author-name">Sharath Kumar Gunti</p><p class="author-date">${when}</p></div></div>` +
     tocHtml +
     `<div class="note-body" id="article-body">${bodyHtml}</div>` +
