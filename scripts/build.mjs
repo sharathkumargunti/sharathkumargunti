@@ -123,9 +123,8 @@ export const summaryOf = (n) => ({
 /* Page templates                                                      */
 /* ------------------------------------------------------------------ */
 
-const THEME_COLORS = { light: '#FFF7EE', dark: '#0E1428' };
+const THEME_COLORS = { light: '#FBF7F2', dark: '#0C0D10' };
 
-// Runs before first paint: picks the theme and the saved reading size so nothing flashes or jumps.
 export const THEME_INIT = `<script>
 (function () {
   try {
@@ -139,16 +138,17 @@ export const THEME_INIT = `<script>
     var s = parseInt(localStorage.getItem('readerStep'), 10);
     var steps = [0.9, 1, 1.12, 1.25, 1.4];
     if (s >= 0 && s < steps.length) document.documentElement.style.setProperty('--read-scale', steps[s]);
+    if (localStorage.getItem('readerFont') === 'sans') document.documentElement.setAttribute('data-reading-font', 'sans');
   } catch (e) {}
 })();
 </script>
 <style>html{background:${THEME_COLORS.light}}html.dark-mode{background:${THEME_COLORS.dark}}</style>`;
 
-// Two requests on purpose: if the optional Telugu fonts ever fail, the main fonts still load.
 export const FONT_LINKS = `<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Young+Serif&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Serif+Telugu:wght@400&display=swap" rel="stylesheet">`;
+
 
 export const LIGHTBOX_MARKUP =
   `<div id="lightbox" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Image viewer" aria-hidden="true" tabindex="-1"><img id="lightbox-img" class="lightbox-img" alt=""></div>`;
