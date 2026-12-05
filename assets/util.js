@@ -3,6 +3,8 @@
 // Keeping slug, excerpt and markup logic in ONE place means the admin panel, the
 // static build and the browser can never disagree about a note's URL or card.
 
+import { icon } from './icons.js';
+
 export const SITE_TZ = 'Asia/Kolkata';
 
 // Where the generated essay pages live: /essays/<slug>. (Not under /notes/, because /notes is the
@@ -102,12 +104,28 @@ export function formatDate(t) {
   });
 }
 
-export function bylineDate(createdAt, updatedAt, mins) {
+export function isoDay(t) {
+  const iso = toIso(t);
+  return iso ? iso.slice(0, 10) : '';
+}
+
+/** Structured byline: {published, publishedIso, updated, mins}. `updated` is '' when it equals the publish day. */
+export function bylineParts(createdAt, updatedAt, mins) {
   const c = formatDate(createdAt);
   const u = formatDate(updatedAt);
-  let part = c || u || '';
-  if (c && u && c !== u) part = `${c} (Updated ${u})`;
-  return part ? `${part} \u2022 ${mins} min read` : `${mins} min read`;
+  return {
+    published: c || u || '',
+    publishedIso: isoDay(createdAt || updatedAt),
+    updated: c && u && c !== u ? u : '',
+    mins,
+  };
+}
+
+/** One-line byline (plain text), e.g. for places that cannot take structured data. */
+export function bylineDate(createdAt, updatedAt, mins) {
+  const b = bylineParts(createdAt, updatedAt, mins);
+  const date = b.updated ? `${b.published} (Updated ${b.updated})` : b.published;
+  return date ? `${date}, ${mins} min read` : `${mins} min read`;
 }
 
 /* ---------------- slugs ---------------- */
@@ -149,7 +167,10 @@ export function assignSlugs(notes) {
 const RESERVED_IDS = new Set([
   'main', 'article-title', 'article-body', 'lightbox', 'lightbox-img', 'toast-container',
   'progress-bar', 'progress-container', 'main-nav', 'back-link', 'notes-list', 'read-next-grid',
-  'rn-title', 'toc-title', 'bookmark-btn', 'scroll-top', 'dark-mode-toggle',
+  'rn-title', 'toc-title', 'bookmark-btn', 'scroll-top', 'dark-mode-toggle', 'toc', 'hello', 'year',
+  'text-size-btn', 'reader-menu', 'print-btn', 'size-down', 'size-up', 'size-value', 'copy-link-btn',
+  'share-x-btn', 'share-wa-btn', 'share-tg-btn', 'share-native-btn', 'site-header', 'grid-view', 'single-note',
+  'filter-bar', 'note-search', 'results-meta', 'cta-title',
 ]);
 
 /** Adds stable, readable ids to h2/h3 and returns them for a table of contents. */
@@ -173,7 +194,14 @@ export function addHeadingIds(html) {
       return `<h${lvl}${clean} id="${id}">${inner}</h${lvl}>`;
     }
   );
-  return { html: out, headings };
+  return { html: wrapTables(out), headings };
+}
+
+/** Puts every table in a scroll box, so a wide table scrolls by itself and a narrow one still fills the column. */
+export function wrapTables(html) {
+  return String(html ?? '')
+    .replace(/<table(?=[\s>])/gi, '<div class="table-wrap"><table')
+    .replace(/<\/table>/gi, '</table></div>');
 }
 
 export function tocMarkup(headings) {
@@ -181,7 +209,10 @@ export function tocMarkup(headings) {
   const items = headings
     .map((h) => `<li${h.level === 3 ? ' class="toc-h3"' : ''}><a href="#${esc(h.id)}">${esc(h.text)}</a></li>`)
     .join('');
-  return `<nav class="toc-card" aria-labelledby="toc-title"><div class="toc-title" id="toc-title">Table of contents</div><ul>${items}</ul></nav>`;
+  return (
+    `<nav class="toc" id="toc" aria-label="On this page"><details open>` +
+    `<summary><span>On this page</span>${icon('chevron-down')}</summary><ol>${items}</ol></details></nav>`
+  );
 }
 
 /**
@@ -214,32 +245,108 @@ export function jsonForScript(value) {
     .replace(/\u2029/g, '\\u2029');
 }
 
+/* ---------------- text helpers ---------------- */
+
+const escapeRegExp = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Escapes `text` and wraps every case-insensitive match of any term in <mark>. */
+export function highlightText(text, terms = []) {
+  const t = String(text ?? '');
+  const list = [...new Set((terms || []).map((x) => String(x ?? '').trim()).filter(Boolean))];
+  if (!list.length) return esc(t);
+  const re = new RegExp('(' + list.sort((a, b) => b.length - a.length).map(escapeRegExp).join('|') + ')', 'gi');
+  return t.split(re).map((part, i) => (i % 2 ? `<mark>${esc(part)}</mark>` : esc(part))).join('');
+}
+
+/** [{name, count}] for every tag used by the given note summaries, most used first. */
+export function tagCounts(list) {
+  const counts = new Map();
+  for (const n of list || []) for (const t of n.tags || []) counts.set(t, (counts.get(t) || 0) + 1);
+  return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
 /* ---------------- shared markup ---------------- */
 
-/** Note summary shape used everywhere: {id, slug, href?, title, excerpt, tags, createdAt, updatedAt, mins} */
-export function noteCardMarkup(n, { featured = false, delay = 0, animate = true } = {}) {
-  const href = n.href || `${ESSAY_PATH}/${n.slug}`;
+const hrefOf = (n) => n.href || `${ESSAY_PATH}/${n.slug}`;
+const dayOf = (n) => isoDay(n.createdAt || n.updatedAt);
+
+/**
+ * One row of the notes archive. Summary shape used everywhere:
+ * {id, slug, href?, title, excerpt, tags, createdAt, updatedAt, mins}
+ * `terms` highlights search words in the title and excerpt.
+ */
+export function noteCardMarkup(n, { featured = false, terms = [] } = {}) {
   const tag = (n.tags && n.tags[0]) || '';
   const date = formatDate(n.createdAt || n.updatedAt);
-  const style = animate ? ` style="animation-delay:${delay}s"` : ' style="animation:none;opacity:1"';
   return (
-    `<a href="${esc(href)}" class="note-card${featured ? ' featured' : ''}" data-id="${esc(n.id)}"${style}>` +
-    `<div><div class="note-meta"><span class="note-date">${date ? esc(date) + ' &bull; ' : ''}${esc(n.mins)} min read</span>` +
-    `${tag ? `<span class="note-tag-badge">${esc(tag)}</span>` : ''}</div>` +
-    `<h3>${esc(n.title || 'Untitled')}</h3></div>` +
-    `<p class="note-preview">${esc(n.excerpt || '')}</p></a>`
+    `<a href="${esc(hrefOf(n))}" class="note-card${featured ? ' featured' : ''}" data-id="${esc(n.id)}">` +
+    `<div class="note-meta">` +
+    (date ? `<time class="note-date" datetime="${esc(dayOf(n))}">${esc(date)}</time>` : '') +
+    (tag ? `<span class="chip note-tag-badge">${esc(tag)}</span>` : '') +
+    `<span class="note-read">${esc(n.mins)} min read</span></div>` +
+    `<h3 class="note-title">${highlightText(n.title || 'Untitled', terms)}</h3>` +
+    `<p class="note-preview">${highlightText(n.excerpt || '', terms)}</p></a>`
   );
 }
 
-/** Link used inside the home page "Latest essay" widget. */
+/** The big "Latest essay" link on the home page. */
 export function latestWidgetMarkup(n) {
   const tag = (n.tags && n.tags[0]) || '';
+  const date = formatDate(n.createdAt || n.updatedAt);
   return (
-    `<a class="latest-link" href="${esc(n.href || ESSAY_PATH + '/' + n.slug)}">` +
-    `<span class="latest-header"><span class="latest-label">Latest essay</span>` +
-    `<span class="latest-meta">${tag ? esc(tag) + ' &bull; ' : ''}${esc(n.mins)} min read</span></span>` +
-    `<span class="latest-title">${esc(n.title || 'Untitled')}</span></a>`
+    `<a class="latest-link" href="${esc(hrefOf(n))}">` +
+    `<span class="latest-kicker">Latest essay</span>` +
+    `<span class="latest-title">${esc(n.title || 'Untitled')}</span>` +
+    (n.excerpt ? `<span class="latest-excerpt">${esc(n.excerpt)}</span>` : '') +
+    `<span class="latest-meta">${tag ? `<span class="chip">${esc(tag)}</span>` : ''}` +
+    `<span>${esc(n.mins)} min read</span>` +
+    (date ? `<time datetime="${esc(dayOf(n))}">${esc(date)}</time>` : '') +
+    `</span></a>`
   );
+}
+
+function ledgerRowMarkup(n) {
+  const tag = (n.tags && n.tags[0]) || '';
+  const date = formatDate(n.createdAt || n.updatedAt);
+  return (
+    `<li><a href="${esc(hrefOf(n))}">` +
+    `<time class="ledger-date" datetime="${esc(dayOf(n))}">${esc(date)}</time>` +
+    `<span class="ledger-title">${esc(n.title || 'Untitled')}</span>` +
+    (tag ? `<span class="chip ledger-tag">${esc(tag)}</span>` : '') +
+    `</a></li>`
+  );
+}
+
+/** Home page notes block: the latest essay in full, then a short ledger of the next ones. */
+export function homeWritingMarkup(list, { max = 5 } = {}) {
+  if (!list || !list.length) return '<p class="latest-empty">Read essays on geopolitics, defense, and economics.</p>';
+  const [first, ...rest] = list;
+  const rows = rest.slice(0, Math.max(0, max - 1)).map(ledgerRowMarkup).join('');
+  return latestWidgetMarkup(first) + (rows ? `<ol class="ledger">${rows}</ol>` : '');
+}
+
+export const DEFAULT_TOPICS = ['UPSC CSE', 'Geopolitics', 'AI & Tech', 'Defense', 'Economy'];
+
+/** Topic chips for the home page. Counts come from the build; before the first build only the defaults show. */
+export function topicsMarkup(list, defaults = DEFAULT_TOPICS) {
+  const counts = new Map(tagCounts(list).map((t) => [t.name, t.count]));
+  const built = counts.size > 0;
+  const names = built
+    ? [...defaults.filter((d) => counts.has(d)), ...[...counts.keys()].filter((k) => !defaults.includes(k))]
+    : defaults;
+  const items = names.map((name) => {
+    const c = counts.get(name);
+    return (
+      `<li><a class="topic" href="/notes?tag=${encodeURIComponent(name)}">${esc(name)}` +
+      (c ? `<span class="count">${c}</span>` : '') +
+      `</a></li>`
+    );
+  });
+  items.push(
+    `<li id="saved-topic-item" hidden><a class="topic saved" href="/notes?tag=saved" id="saved-topic-pill">` +
+    `${icon('bookmark')}<span id="saved-count-text">Saved</span></a></li>`
+  );
+  return `<ul class="topic-list" id="topic-list">${items.join('')}</ul>`;
 }
 
 export function relatedNotes(all, current, count = 2) {
@@ -251,38 +358,145 @@ export function relatedNotes(all, current, count = 2) {
     .slice(0, count);
 }
 
-/** The article block used by the static essay pages and the in-browser reader. */
-export function articleMarkup({ id, title, tags = [], dateLine, bodyHtml, tocHtml = '', related = [] }) {
+/** Older / newer neighbours of one note in a newest-first list. */
+export function neighborsOf(sortedNewestFirst, id) {
+  const i = sortedNewestFirst.findIndex((n) => n.id === id);
+  if (i < 0) return { newer: null, older: null };
+  return { newer: sortedNewestFirst[i - 1] || null, older: sortedNewestFirst[i + 1] || null };
+}
+
+export function pagerMarkup({ older = null, newer = null } = {}) {
+  if (!older && !newer) return '';
+  const link = (n, cls, dir) =>
+    `<a class="${cls}" href="${esc(hrefOf(n))}"><span class="dir">${dir}</span><span class="t">${esc(n.title || 'Untitled')}</span></a>`;
+  return (
+    `<nav class="pager" aria-label="More essays">` +
+    (older ? link(older, 'prev', `${icon('arrow-left')} Older essay`) : '') +
+    (newer ? link(newer, 'next', `Newer essay ${icon('arrow-right')}`) : '') +
+    `</nav>`
+  );
+}
+
+/* ---------------- site chrome (header / footer) ---------------- */
+
+export function readerMenuMarkup() {
+  return (
+    `<div class="reader-menu" id="reader-menu" role="dialog" aria-label="Reading settings" hidden>` +
+    `<p class="rm-label" id="rm-size-label">Text size</p>` +
+    `<div class="rm-sizes" role="group" aria-labelledby="rm-size-label">` +
+    `<button type="button" class="btn btn-ghost btn-sm" id="size-down" aria-label="Smaller text">A&minus;</button>` +
+    `<span class="rm-value" id="size-value" aria-live="polite">100%</span>` +
+    `<button type="button" class="btn btn-ghost btn-sm" id="size-up" aria-label="Larger text">A+</button></div>` +
+    `<button type="button" class="btn btn-ghost btn-sm rm-print" id="print-btn">${icon('printer')} Print or save as PDF</button>` +
+    `</div>`
+  );
+}
+
+/**
+ * Top bar. `current`: 'notes' marks that link. `reader`: true = reading controls shown,
+ * 'hidden' = present but hidden (notes.html shows them only while reading), false = none.
+ */
+export function siteHeaderMarkup({ current = '', reader = false } = {}) {
+  const readerBtn = reader
+    ? `<button type="button" class="icon-btn" id="text-size-btn" aria-label="Reading settings" aria-expanded="false" aria-controls="reader-menu" title="Reading settings"${reader === 'hidden' ? ' hidden' : ''}>${icon('text-size')}</button>`
+    : '';
+  return (
+    `<header class="site-header" id="main-nav">` +
+    `<a class="brand" href="/" aria-label="Sharath Kumar Gunti, home"><span class="brand-mark" aria-hidden="true">SK</span><span class="brand-name">Sharath Kumar Gunti</span></a>` +
+    `<nav class="site-nav" aria-label="Main">` +
+    `<a href="/notes"${current === 'notes' ? ' aria-current="page"' : ''}>Notes</a>` +
+    `<a href="/#hello">Contact</a></nav>` +
+    `<div class="header-tools">${readerBtn}` +
+    `<button type="button" class="icon-btn theme-toggle" id="dark-mode-toggle" aria-label="Dark mode" aria-pressed="false" title="Toggle theme">` +
+    `${icon('sun', { cls: 'i-sun' })}${icon('moon', { cls: 'i-moon' })}</button></div>` +
+    (reader ? readerMenuMarkup() : '') +
+    `</header>`
+  );
+}
+
+/** Hero row of icon links. `socials`: [{id, name, handle, url, icon}] from SITE.socials. */
+export function socialRowMarkup(socials = []) {
+  const items = socials
+    .map((s) =>
+      `<li><a class="social-link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.name)}" title="${esc(s.name)}">${icon(s.icon || s.id)}</a></li>`)
+    .join('');
+  return `<ul class="social-row" id="social-row" aria-label="Find me online">${items}</ul>`;
+}
+
+export function siteFooterMarkup({ socials = [], year = new Date().getFullYear() } = {}) {
+  const elsewhere = socials
+    .map((s) =>
+      `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${icon(s.icon || s.id)}<span>${esc(s.name)}</span>` +
+      (s.handle ? `<span class="footer-handle">${esc(s.handle)}</span>` : '') + `</a></li>`)
+    .join('');
+  return (
+    `<footer class="site-footer"><div class="wrap">` +
+    `<div class="footer-grid">` +
+    `<div class="footer-about"><span class="brand-mark" aria-hidden="true">SK</span>` +
+    `<p>UPSC aspirant. Notes on geopolitics, Indian defense, economics and AI.</p></div>` +
+    `<div class="footer-col"><h2>On this site</h2><ul>` +
+    `<li><a href="/">Home</a></li><li><a href="/notes">Notes &amp; essays</a></li>` +
+    `<li><a href="/rss.xml">RSS feed</a></li><li><a href="/#hello">Write to me</a></li></ul></div>` +
+    `<div class="footer-col"><h2>Elsewhere</h2><ul>${elsewhere}</ul></div></div>` +
+    `<div class="footer-base"><span>&copy; <span class="year">${esc(year)}</span> Sharath Kumar Gunti</span>` +
+    `<a href="#main" class="to-top">Back to top</a></div>` +
+    `</div></footer>`
+  );
+}
+
+/* ---------------- the article block ---------------- */
+
+/** Share and save buttons under every essay. */
+function shareMarkup() {
+  const btn = (id, label, ico, extra = '') =>
+    `<button type="button" class="share-btn" id="${id}" aria-label="${label}" title="${label}"${extra}>${icon(ico)}</button>`;
+  return (
+    `<div class="share-section"><span class="share-title">Enjoyed this essay?</span><div class="share-buttons">` +
+    `<button type="button" class="share-btn" id="bookmark-btn" aria-pressed="false" aria-label="Save for later" title="Save for later">${icon('bookmark')}</button>` +
+    btn('copy-link-btn', 'Copy link', 'link') +
+    btn('share-x-btn', 'Share on X', 'x-twitter') +
+    btn('share-wa-btn', 'Share on WhatsApp', 'whatsapp') +
+    btn('share-tg-btn', 'Share on Telegram', 'telegram') +
+    btn('share-native-btn', 'Share', 'share', ' hidden') +
+    `</div></div>`
+  );
+}
+
+/**
+ * The article block used by the static essay pages and the in-browser reader.
+ * `byline` = bylineParts(...). `dateLine` is a plain-text fallback.
+ */
+export function articleMarkup({ id, title, tags = [], byline = null, dateLine = '', bodyHtml, tocHtml = '', related = [], older = null, newer = null, url = '' }) {
   const tagRow = tags.length
     ? `<div class="article-tags-row">${tags
         .map((t) => `<a class="article-tag" href="/notes?tag=${encodeURIComponent(t)}" title="All essays tagged ${esc(t)}">${esc(t)}</a>`)
         .join('')}</div>`
     : '';
+  const when = byline
+    ? (byline.published ? `<span><time datetime="${esc(byline.publishedIso)}">${esc(byline.published)}</time></span>` : '') +
+      (byline.updated ? `<span>Updated ${esc(byline.updated)}</span>` : '') +
+      `<span>${esc(byline.mins)} min read</span>`
+    : `<span>${esc(dateLine)}</span>`;
   const rel = related.length
     ? `<section class="read-next-section" aria-labelledby="rn-title">` +
-      `<h2 class="read-next-title" id="rn-title"><i class="fas fa-layer-group" aria-hidden="true"></i> Keep reading</h2>` +
-      `<div class="notes-grid" id="read-next-grid">${related
-        .map((n, i) => noteCardMarkup(n, { delay: i * 0.08 }))
-        .join('')}</div></section>`
+      `<h2 id="rn-title">Keep reading</h2>` +
+      `<div class="notes-list" id="read-next-grid">${related.map((n) => noteCardMarkup(n)).join('')}</div></section>`
     : '';
   return (
     `<article class="article" data-note-id="${esc(id)}" data-title="${esc(title)}">` +
+    `<a class="back-link" id="back-link" href="/notes">${icon('arrow-left')}<span>All notes</span></a>` +
     tagRow +
     `<h1 class="article-title" id="article-title" tabindex="-1">${esc(title)}</h1>` +
-    `<div class="author-byline"><img src="/profile_photo.jpg" alt="Sharath Kumar Gunti" class="author-pic" width="52" height="52" loading="lazy" decoding="async">` +
-    `<div class="author-info"><p class="author-name">Sharath Kumar Gunti</p><p class="author-date">${esc(dateLine)}</p></div></div>` +
+    `<div class="author-byline"><img src="/profile_photo.jpg" alt="Sharath Kumar Gunti" class="author-pic" width="48" height="48" loading="lazy" decoding="async">` +
+    `<div class="author-info"><p class="author-name">Sharath Kumar Gunti</p><p class="author-date">${when}</p></div></div>` +
     tocHtml +
     `<div class="note-body" id="article-body">${bodyHtml}</div>` +
-    `<div class="share-section"><span class="share-title">Enjoyed this essay?</span><div class="share-buttons">` +
-    `<button type="button" class="share-btn" id="bookmark-btn" aria-pressed="false" aria-label="Save for later" title="Save for later"><i class="far fa-bookmark" aria-hidden="true"></i></button>` +
-    `<div class="share-divider" aria-hidden="true"></div>` +
-    `<button type="button" class="share-btn" id="copy-link-btn" aria-label="Copy link" title="Copy link"><i class="fas fa-link" aria-hidden="true"></i></button>` +
-    `<button type="button" class="share-btn" id="share-x-btn" aria-label="Share on X" title="Share on X"><i class="fa-brands fa-x-twitter" aria-hidden="true"></i></button>` +
-    `<button type="button" class="share-btn" id="share-wa-btn" aria-label="Share on WhatsApp" title="Share on WhatsApp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></button>` +
-    `<button type="button" class="share-btn" id="share-tg-btn" aria-label="Share on Telegram" title="Share on Telegram"><i class="fa-brands fa-telegram" aria-hidden="true"></i></button>` +
-    `<button type="button" class="share-btn" id="share-native-btn" aria-label="Share" title="Share" hidden><i class="fas fa-share-nodes" aria-hidden="true"></i></button>` +
-    `</div></div>` +
+    shareMarkup() +
+    pagerMarkup({ older, newer }) +
     rel +
+    `<aside class="article-cta" aria-labelledby="cta-title"><p id="cta-title">A question, or a mistake you spotted? I would like to hear it.</p>` +
+    `<a class="btn btn-primary" href="/#hello">Write to me</a></aside>` +
+    (url ? `<p class="print-source">Read online: ${esc(url)}</p>` : '') +
     `</article>`
   );
 }
