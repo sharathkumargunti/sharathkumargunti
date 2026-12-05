@@ -161,7 +161,7 @@ const paintTheme = () => {
   const dark = root.classList.contains('dark-mode');
   themeBtn.setAttribute('aria-pressed', String(dark));
   const meta = $('theme-color-meta');
-  if (meta) meta.setAttribute('content', dark ? '#0E1428' : '#FFF7EE');
+  if (meta) meta.setAttribute('content', dark ? '#0C0D10' : '#FBF7F2');
 };
 themeBtn.onclick = () => {
   const dark = root.classList.toggle('dark-mode');
