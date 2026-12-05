@@ -85,17 +85,18 @@ The generated files are listed in `.gitignore` and are never committed.
 | Hosting | Firebase Hosting |
 | Build | Node 20 or newer (CI uses 22) with `marked`, `DOMPurify` and `jsdom` |
 | CI/CD | GitHub Actions |
-| Fonts | Young Serif and Instrument Sans (Google Fonts), with Noto Telugu as a fallback for Telugu text |
+| Fonts | Inter and Lora (Google Fonts), with Noto Telugu as a fallback for Telugu text |
 | Icons | Inline SVG from `assets/icons.js`. Brand marks are from [Simple Icons](https://simpleicons.org) (CC0) |
 
 ## Design
 
-The look is a student's desk: peach paper, deep blue-black ink, a blue pen for links and focus, and a yellow highlighter for search matches and selection. Dark mode swaps the roles (ink-blue paper, peach text).
+A calm grid of white cards on a soft peach page, with plenty of room inside each card. Inter is used for headings and the interface, and Lora for reading. Dark mode is a neutral graphite with white text.
 
-- **Colours and sizes** are variables at the top of `assets/base.css`. Change them there and every page follows, including the studio.
+- **Colours, sizes and corners** are variables at the top of `assets/base.css` (`:root` for light, `html.dark-mode` for dark). Change them there and every page follows, including the studio. To try another dark tone, edit the four `--bg`, `--card`, `--card-2` and `--card-3` lines in the dark block.
 - **Fonts** are loaded from Google Fonts in the `<head>` of each page (written by `scripts/build.mjs` for essay pages, by hand in the static pages).
-- **The contour map** behind the portrait is `assets/field.svg`, drawn in the page colour with a CSS mask. Replace the file to change the terrain. Keep it at 1144 x 720 with the summit at 600, 215, because the CSS centres that point on the portrait.
-- **Motion** is one short moment when the home page loads, plus small hover states. It is switched off for visitors who ask their device for less motion.
+- **The home page** is two columns on wide screens and one column on phones. The order on a phone is: you, the latest essay, recent notes, topics, social links, then the message form.
+- **The 404 page** keeps a small contour-map drawing (`assets/field.svg`) with a "You are here" pin.
+- **Motion** is limited to small hover states and page cross-fades, and it is switched off for visitors who ask their device for less motion.
 
 ## Project structure
 
@@ -108,7 +109,7 @@ The look is a student's desk: peach paper, deep blue-black ink, a blue pen for l
 | `assets/icons.js` | Every icon on the site as inline SVG |
 | `assets/base.css` | Colours, type, header, footer, buttons and forms for every page |
 | `assets/home.css`, `site.css`, `article.css`, `admin.css` | Home page, notes and essay layout (and print), essay typography, and the studio |
-| `assets/field.svg` | The contour map artwork |
+| `assets/field.svg` | The contour map drawing used on the 404 page |
 | `assets/home.js`, `notes.js`, `essay.js`, `article.js`, `site.js`, `firebase.js`, `admin.js` | Page scripts. Firebase is loaded only when needed |
 | `scripts/build.mjs`, `scripts/build.test.mjs` | The pre-render build and its tests |
 | `firestore.rules` | Security rules. Paste them into the Firebase console (not deployed automatically) |

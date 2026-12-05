@@ -161,7 +161,7 @@ const paintTheme = () => {
   const dark = root.classList.contains('dark-mode');
   themeBtn.setAttribute('aria-pressed', String(dark));
   const meta = $('theme-color-meta');
-  if (meta) meta.setAttribute('content', dark ? '#0C0D10' : '#FBF7F2');
+  if (meta) meta.setAttribute('content', dark ? '#111113' : '#FCE5CD');
 };
 themeBtn.onclick = () => {
   const dark = root.classList.toggle('dark-mode');
@@ -287,6 +287,23 @@ function updateOutlineMenu() {
     `<button type="button" class="${it.level === 3 ? 'h3-item' : ''}" data-jump="${it.index}">${esc(it.text)}</button>`
   ).join('');
 }
+
+// The menu floats above the toolbar's scroll area, so place it by hand: under its button,
+// or above it when there is more room there (the toolbar can sit low on a short screen)
+$('outline-dropdown').addEventListener('toggle', () => {
+  const dd = $('outline-dropdown');
+  if (!dd.open) return;
+  const r = dd.querySelector('summary').getBoundingClientRect();
+  const m = $('outline-menu');
+  const below = window.innerHeight - r.bottom - 16;
+  const above = r.top - 16;
+  const placeBelow = below >= Math.min(240, above);
+  const room = Math.max(120, (placeBelow ? below : above) - 8);
+  m.style.maxHeight = `${Math.min(room, window.innerHeight * 0.6)}px`;
+  const height = m.offsetHeight;
+  m.style.top = `${Math.round(placeBelow ? r.bottom + 8 : Math.max(8, r.top - 8 - height))}px`;
+  m.style.left = `${Math.round(Math.max(16, Math.min(r.left, window.innerWidth - m.offsetWidth - 16)))}px`;
+});
 
 $('outline-menu').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-jump]');

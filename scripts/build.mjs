@@ -22,8 +22,8 @@ import { firebaseConfig, SITE } from '../assets/firebase-config.js';
 import {
   ESSAY_PATH, esc, stripHtml, toMs, toIso, tagsOf, readingMinutes, makeExcerpt, bylineParts, slugify,
   assignSlugs, addHeadingIds, tocMarkup, purifyHook, jsonForScript, noteCardMarkup,
-  homeWritingMarkup, topicsMarkup, relatedNotes, neighborsOf, articleMarkup,
-  siteHeaderMarkup, siteFooterMarkup, socialRowMarkup,
+  latestWidgetMarkup, recentListMarkup, topicsMarkup, relatedNotes, neighborsOf, articleMarkup,
+  siteHeaderMarkup, siteFooterMarkup, socialGridMarkup,
 } from '../assets/util.js';
 import { icon } from '../assets/icons.js';
 
@@ -123,8 +123,9 @@ export const summaryOf = (n) => ({
 /* Page templates                                                      */
 /* ------------------------------------------------------------------ */
 
-const THEME_COLORS = { light: '#FBF7F2', dark: '#0C0D10' };
+const THEME_COLORS = { light: '#FCE5CD', dark: '#111113' };
 
+// Runs before first paint: picks the theme and the saved reading size so nothing flashes or jumps.
 export const THEME_INIT = `<script>
 (function () {
   try {
@@ -138,17 +139,16 @@ export const THEME_INIT = `<script>
     var s = parseInt(localStorage.getItem('readerStep'), 10);
     var steps = [0.9, 1, 1.12, 1.25, 1.4];
     if (s >= 0 && s < steps.length) document.documentElement.style.setProperty('--read-scale', steps[s]);
-    if (localStorage.getItem('readerFont') === 'sans') document.documentElement.setAttribute('data-reading-font', 'sans');
   } catch (e) {}
 })();
 </script>
 <style>html{background:${THEME_COLORS.light}}html.dark-mode{background:${THEME_COLORS.dark}}</style>`;
 
+// Two requests on purpose: if the optional Telugu fonts ever fail, the main fonts still load.
 export const FONT_LINKS = `<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Lora:ital,wght@0,400..600;1,400..600&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Serif+Telugu:wght@400&display=swap" rel="stylesheet">`;
-
 
 export const LIGHTBOX_MARKUP =
   `<div id="lightbox" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Image viewer" aria-hidden="true" tabindex="-1"><img id="lightbox-img" class="lightbox-img" alt=""></div>`;
@@ -258,7 +258,7 @@ ${SCROLL_TOP_MARKUP}
 ${article}
 </div>
 </main>
-${siteFooterMarkup({ socials: site.socials || [], year: new Date().getFullYear() })}
+${siteFooterMarkup({ year: new Date().getFullYear() })}
 <div id="toast-container" role="status" aria-live="polite"></div>
 <script type="module" src="/assets/essay.js"></script>
 </body>
@@ -394,8 +394,8 @@ export async function build({ root = ROOT, rawNotes, render, site = SITE, now = 
 
   // Fill the marker regions in the pages that list essays (and the footer everywhere)
   const year = now.getFullYear();
-  const footer = siteFooterMarkup({ socials: site.socials || [], year });
-  const socialRow = socialRowMarkup(site.socials || []);
+  const footer = siteFooterMarkup({ year });
+  const socialGrid = socialGridMarkup(site.socials || []);
 
   const notesPage = path.join(root, 'notes.html');
   let html = await fs.readFile(notesPage, 'utf8');
@@ -408,11 +408,12 @@ export async function build({ root = ROOT, rawNotes, render, site = SITE, now = 
   const homePage = path.join(root, 'index.html');
   html = await fs.readFile(homePage, 'utf8');
   if (summaries.length) {
-    html = injectMarker(html, 'LATEST', homeWritingMarkup(summaries));
+    html = injectMarker(html, 'LATEST', latestWidgetMarkup(summaries[0]));
+    html = injectMarker(html, 'RECENT', recentListMarkup(summaries.slice(1)), { optional: true });
     html = injectMarker(html, 'COUNT', `All ${summaries.length} ${summaries.length === 1 ? 'essay' : 'essays'}`, { optional: true });
   }
   html = injectMarker(html, 'TOPICS', topicsMarkup(summaries), { optional: true });
-  html = injectMarker(html, 'SOCIALS', socialRow, { optional: true });
+  html = injectMarker(html, 'SOCIALS', socialGrid, { optional: true });
   html = injectMarker(html, 'FOOTER', footer, { optional: true });
   html = injectMarker(html, 'HOME', `<script type="application/json" id="ssr-home">${jsonForScript({ builtAt, ids: summaries.map((n) => n.id) })}</script>`);
   await fs.writeFile(homePage, html);

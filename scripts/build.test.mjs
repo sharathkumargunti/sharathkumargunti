@@ -8,7 +8,7 @@ import path from 'node:path';
 import {
   slugify, assignSlugs, addHeadingIds, tocMarkup, stripHtml, esc, makeExcerpt, jsonForScript, purifyHook,
   highlightText, tagCounts, topicsMarkup, homeWritingMarkup, neighborsOf, pagerMarkup, bylineParts, bylineDate,
-  noteCardMarkup, siteHeaderMarkup, siteFooterMarkup, socialRowMarkup, articleMarkup, wrapTables,
+  noteCardMarkup, siteHeaderMarkup, siteFooterMarkup, socialGridMarkup, recentListMarkup, latestWidgetMarkup, articleMarkup, wrapTables,
 } from '../assets/util.js';
 import { icon, ICON_NAMES } from '../assets/icons.js';
 import { SITE } from '../assets/firebase-config.js';
@@ -156,7 +156,7 @@ test('fetchCollection pages through results and explains 403', async () => {
 test('build writes pages, indexes and fills the markers; refuses an empty site', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'site-'));
   await fs.writeFile(path.join(root, 'notes.html'), '<div id="notes-list" aria-busy="true"><!--SSR:NOTES-->x<!--/SSR:NOTES--></div><!--SSR:NOTESJSON--><script type="application/json" id="ssr-notes">[]</script><!--/SSR:NOTESJSON-->');
-  await fs.writeFile(path.join(root, 'index.html'), '<!--SSR:SOCIALS-->x<!--/SSR:SOCIALS--><!--SSR:COUNT-->x<!--/SSR:COUNT--><!--SSR:LATEST-->x<!--/SSR:LATEST--><!--SSR:TOPICS-->x<!--/SSR:TOPICS--><!--SSR:FOOTER-->x<!--/SSR:FOOTER--><!--SSR:HOME--><script type="application/json" id="ssr-home">null</script><!--/SSR:HOME-->');
+  await fs.writeFile(path.join(root, 'index.html'), '<!--SSR:SOCIALS-->x<!--/SSR:SOCIALS--><!--SSR:COUNT-->x<!--/SSR:COUNT--><!--SSR:LATEST-->x<!--/SSR:LATEST--><!--SSR:RECENT-->x<!--/SSR:RECENT--><!--SSR:TOPICS-->x<!--/SSR:TOPICS--><!--SSR:FOOTER-->x<!--/SSR:FOOTER--><!--SSR:HOME--><script type="application/json" id="ssr-home">null</script><!--/SSR:HOME-->');
   await fs.writeFile(path.join(root, '404.html'), '<!--SSR:FOOTER-->x<!--/SSR:FOOTER-->');
   const raw = [
     { id: 'n1', title: 'First essay', tags: ['AI'], createdAt: '2026-01-01T00:00:00Z', content: 'One.' },
@@ -173,7 +173,8 @@ test('build writes pages, indexes and fills the markers; refuses an empty site',
   assert.match(home, /<script type="application\/json" id="ssr-home">\{"builtAt":"[^"]+","ids":\["n2","n1"\]\}<\/script>/);
   assert.match(home, /<!--SSR:COUNT-->All 2 essays<!--\/SSR:COUNT-->/);
   assert.match(home, /<a class="topic" href="\/notes\?tag=AI">AI<span class="count">2<\/span><\/a>/);
-  assert.match(home, /id="social-row"[^>]*>(<li><a class="social-link" href="https:[^>]+>)/);
+  assert.match(home, /<!--SSR:RECENT--><ol class="ledger"><li><a href="\/essays\/first-essay">/); // the older essay; the newest is in the latest card
+  assert.match(home, /id="social-row"[^>]*>(<li><a class="social-btn" href="https:[^>]+>)/);
   assert.match(home, /<footer class="site-footer">/);
   assert.match(await fs.readFile(path.join(root, '404.html'), 'utf8'), /<footer class="site-footer">/);
   const essay = await fs.readFile(path.join(root, 'essays', 'first-essay.html'), 'utf8');
@@ -243,7 +244,7 @@ test('neighbours and pager link older and newer essays', () => {
   assert.equal(pagerMarkup({}), '');
 });
 
-test('site chrome: header marks the current page, footer lists the socials from the config', () => {
+test('site chrome: header marks the current page, footer and social buttons come from the config', () => {
   const h = siteHeaderMarkup({ current: 'notes', reader: true });
   assert.match(h, /<a href="\/notes" aria-current="page">Notes<\/a>/);
   assert.match(h, /id="text-size-btn"/);
@@ -251,10 +252,12 @@ test('site chrome: header marks the current page, footer lists the socials from 
   assert.ok(!/id="text-size-btn"[^>]*hidden/.test(h));
   assert.match(siteHeaderMarkup({ reader: 'hidden' }), /id="text-size-btn"[^>]*hidden/);
   assert.ok(!siteHeaderMarkup({}).includes('text-size-btn'));
-  const f = siteFooterMarkup({ socials: SITE.socials, year: 2031 });
+  const f = siteFooterMarkup({ year: 2031 });
   assert.match(f, /<span class="year">2031<\/span>/);
-  for (const s of SITE.socials) assert.ok(f.includes(`href="${s.url}"`), s.name);
-  assert.equal((socialRowMarkup(SITE.socials).match(/class="social-link"/g) || []).length, SITE.socials.length);
+  assert.match(f, /href="\/rss\.xml"/);
+  const grid = socialGridMarkup(SITE.socials);
+  for (const s of SITE.socials) assert.ok(grid.includes(`href="${s.url}"`), s.name);
+  assert.equal((grid.match(/class="social-btn"/g) || []).length, SITE.socials.length);
 });
 
 test('article markup carries the controls the scripts rely on', () => {
@@ -280,4 +283,11 @@ test('tables are wrapped in a scroll box, once, and headings still get ids', () 
   const { html, headings } = addHeadingIds('<h2>Data</h2><table><tr><td>1</td></tr></table>');
   assert.match(html, /<h2 id="data">Data<\/h2><div class="table-wrap"><table>/);
   assert.equal(headings.length, 1);
+});
+
+test('recent list shows up to four essays and a friendly line when there are none', () => {
+  const list = Array.from({ length: 6 }, (_, i) => sample({ id: String(i), slug: `s${i}`, title: `T${i}` }));
+  assert.equal((recentListMarkup(list).match(/<li>/g) || []).length, 4);
+  assert.match(recentListMarkup([]), /class="quiet"/);
+  assert.match(latestWidgetMarkup(list[0]), /^<a class="latest-link" href="\/essays\/s0">/);
 });

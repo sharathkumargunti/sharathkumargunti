@@ -1,6 +1,6 @@
-// Behaviour shared by generated essay pages and the fallback reader:
-// image lightbox, copy-code, highlight.js, heading links, scroll progress,
-// TOC scroll-spy, reading settings (text size, serif/sans font, print), bookmark & share.
+// Behaviour shared by the generated essay pages and the in-browser reader:
+// image lightbox, copy-code buttons, code highlighting, heading links, scroll progress,
+// contents scroll-spy, reading settings (text size, print), bookmark and share buttons.
 import { showToast, readSaved, writeSaved, loadScript, loadStyle, LIBS, copyText } from "/assets/site.js";
 import { icon } from "/assets/icons.js";
 
@@ -43,6 +43,7 @@ export function enhanceArticle(body) {
     });
   });
 
+  // A small link beside each heading that copies a direct address to that section
   body.querySelectorAll("h2[id], h3[id], h4[id]").forEach((h) => {
     if (h.querySelector(".anchor")) return;
     const a = document.createElement("a");
@@ -79,6 +80,7 @@ export function enhanceArticle(body) {
     pre.appendChild(btn);
   });
 
+  // Only download the highlighter when an essay actually contains code.
   if (body.querySelector("pre code")) {
     loadStyle(LIBS.hljsCss);
     loadScript(LIBS.hljs)
@@ -87,7 +89,7 @@ export function enhanceArticle(body) {
   }
 }
 
-/* ---------------- bookmark + share ---------------- */
+/* ---------------- bookmark + share (event delegation: survives re-renders) ---------------- */
 function article() { return document.querySelector(".article"); }
 function noteInfo() {
   const a = article();
@@ -144,7 +146,7 @@ function onShareClick(e) {
   }
 }
 
-/* ---------------- reading settings: text size + serif/sans + print ---------------- */
+/* ---------------- reading settings: text size + print ---------------- */
 const SIZE_STEPS = [0.9, 1, 1.12, 1.25, 1.4];
 const DEFAULT_STEP = 1;
 
@@ -155,45 +157,25 @@ function readStep() {
   } catch { return DEFAULT_STEP; }
 }
 
-function readFont() {
-  try { return localStorage.getItem("readerFont") === "sans" ? "sans" : "serif"; }
-  catch { return "serif"; }
-}
-
 function initReaderMenu() {
   const btn = document.getElementById("text-size-btn");
   const menu = document.getElementById("reader-menu");
   if (!btn || !menu || btn.dataset.ready) return;
   btn.dataset.ready = "1";
-
   const down = document.getElementById("size-down");
   const up = document.getElementById("size-up");
   const value = document.getElementById("size-value");
-  const fontSerif = document.getElementById("font-serif");
-  const fontSans = document.getElementById("font-sans");
   const print = document.getElementById("print-btn");
-
   let step = readStep();
-  let font = readFont();
 
-  const applySize = () => {
+  const apply = () => {
     document.documentElement.style.setProperty("--read-scale", String(SIZE_STEPS[step]));
     value.textContent = `${Math.round(SIZE_STEPS[step] * 100)}%`;
     down.disabled = step === 0;
     up.disabled = step === SIZE_STEPS.length - 1;
     try { localStorage.setItem("readerStep", String(step)); } catch { /* private mode */ }
   };
-
-  const applyFont = () => {
-    if (font === "sans") document.documentElement.setAttribute("data-reading-font", "sans");
-    else document.documentElement.removeAttribute("data-reading-font");
-    if (fontSerif) fontSerif.setAttribute("aria-pressed", String(font === "serif"));
-    if (fontSans) fontSans.setAttribute("aria-pressed", String(font === "sans"));
-    try { localStorage.setItem("readerFont", font); } catch { /* private mode */ }
-  };
-
-  applySize();
-  applyFont();
+  apply();
 
   const setOpen = (open, { restoreFocus = true } = {}) => {
     menu.hidden = !open;
@@ -201,14 +183,10 @@ function initReaderMenu() {
     if (open) (up.disabled ? down : up).focus();
     else if (restoreFocus) btn.focus();
   };
-
   btn.addEventListener("click", () => setOpen(menu.hidden));
-  down.addEventListener("click", () => { if (step > 0) { step -= 1; applySize(); } });
-  up.addEventListener("click", () => { if (step < SIZE_STEPS.length - 1) { step += 1; applySize(); } });
-  if (fontSerif) fontSerif.addEventListener("click", () => { font = "serif"; applyFont(); });
-  if (fontSans) fontSans.addEventListener("click", () => { font = "sans"; applyFont(); });
+  down.addEventListener("click", () => { if (step > 0) { step -= 1; apply(); } });
+  up.addEventListener("click", () => { if (step < SIZE_STEPS.length - 1) { step += 1; apply(); } });
   print.addEventListener("click", () => { setOpen(false, { restoreFocus: false }); setTimeout(() => window.print(), 60); });
-
   document.addEventListener("click", (e) => {
     if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) setOpen(false, { restoreFocus: false });
   });
@@ -223,7 +201,7 @@ function initToc() {
   if (!toc || toc.dataset.ready) return;
   toc.dataset.ready = "1";
   const details = toc.querySelector("details");
-  const wide = matchMedia("(min-width: 1120px)");
+  const wide = matchMedia("(min-width: 1100px)");
   const fit = () => { details.open = wide.matches; };
   fit();
   wide.addEventListener("change", fit);
@@ -252,7 +230,7 @@ function initToc() {
   spy();
 }
 
-/* ---------------- page chrome ---------------- */
+/* ---------------- page chrome: progress bar, scroll-to-top, lightbox close ---------------- */
 let started = false;
 export function initArticleUi({ progress = true } = {}) {
   if (started) return;
@@ -282,6 +260,7 @@ export function initArticleUi({ progress = true } = {}) {
   return update;
 }
 
+/** Call once an article is in the page (static essay page, or after the reader renders one). */
 export function initArticleExtras() {
   initReaderMenu();
   initToc();

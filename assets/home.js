@@ -2,7 +2,7 @@
 import { initTheme, initHeader, setYear, showToast, startAnalytics, readSaved } from "/assets/site.js";
 import { SITE } from "/assets/firebase-config.js";
 import { getFirebase } from "/assets/firebase.js";
-import { homeWritingMarkup, topicsMarkup } from "/assets/util.js";
+import { latestWidgetMarkup, recentListMarkup, topicsMarkup } from "/assets/util.js";
 import { icon } from "/assets/icons.js";
 
 initTheme();
@@ -10,16 +10,14 @@ initHeader();
 setYear();
 startAnalytics();
 
-/* ---------- optional contact email pill driven by SITE.contactEmail ---------- */
+/* ---------- optional contact email icon driven by SITE.contactEmail ---------- */
 if (SITE.contactEmail && SITE.contactEmail.trim()) {
   const row = document.getElementById("social-row");
   if (row) {
     const li = document.createElement("li");
     const a = document.createElement("a");
-    a.className = "social-link";
+    a.className = "social-btn";
     a.href = `mailto:${SITE.contactEmail.trim()}`;
-    a.setAttribute("aria-label", "Email");
-    a.title = "Email";
     a.innerHTML = `${icon("mail")}<span>Email</span>`;
     li.append(a);
     row.append(li);
@@ -44,22 +42,24 @@ function showSavedPill() {
 }
 showSavedPill();
 
-/* ---------- notes block fallback for local previews ---------- */
+/* ---------- latest + recent essays: normally written into the page by the build; fallback for local previews ---------- */
 try { localStorage.removeItem("cachedLatestEssay"); } catch { /* ignore */ }
-const writing = document.getElementById("writing-content");
-if (writing && !writing.querySelector(".latest-link")) {
+const latestBox = document.getElementById("latest-content");
+if (latestBox && !latestBox.querySelector(".latest-link")) {
   fetch("/notes-index.json")
     .then((r) => (r.ok ? r.json() : null))
     .then((j) => {
       const list = j && Array.isArray(j.notes) ? j.notes : [];
       if (!list.length) return;
-      writing.innerHTML = homeWritingMarkup(list);
+      latestBox.innerHTML = latestWidgetMarkup(list[0]);
+      const recent = document.getElementById("recent-content");
+      if (recent) recent.innerHTML = recentListMarkup(list.slice(1));
       const topics = document.getElementById("topic-list");
       if (topics) { topics.outerHTML = topicsMarkup(list); showSavedPill(); }
       const all = document.getElementById("all-notes-link");
       if (all) all.textContent = `All ${list.length} ${list.length === 1 ? "essay" : "essays"}`;
     })
-    .catch(() => { /* keep static fallback */ });
+    .catch(() => { /* keep the static text */ });
 }
 
 /* ---------- contact form ---------- */
@@ -80,7 +80,9 @@ function showDone() {
   done.querySelector("h3").focus();
 }
 
+// Start loading the database library as soon as someone touches the form
 contactForm.addEventListener("focusin", () => { getFirebase().catch(() => {}); }, { once: true });
+
 nameInput.addEventListener("input", () => nameInput.classList.remove("error"));
 
 messageInput.addEventListener("input", () => {
@@ -102,6 +104,7 @@ again.addEventListener("click", () => {
 contactForm.addEventListener("submit", async (e) => {
   e.preventDefault();
 
+  // Silent honeypot check: bots see a success screen and nothing is saved
   if (honeypotInput && honeypotInput.value.trim() !== "") {
     contactForm.reset();
     charCounter.textContent = "";

@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FBF7F2" id="theme-color-meta">
+<meta name="theme-color" content="#FCE5CD" id="theme-color-meta">
 <title>Page not found | Sharath Kumar Gunti</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script>
+// An essay published since the last site build has no static page yet: open it in the live reader instead.
 (function () {
   var m = location.pathname.match(/^\/essays\/([^\/]+?)\/?$/);
   if (m) {
@@ -19,6 +20,7 @@
   }
 })();
 </script>
+
 <script>
 (function () {
   try {
@@ -27,54 +29,57 @@
     if (dark) {
       document.documentElement.classList.add('dark-mode');
       var m = document.getElementById('theme-color-meta');
-      if (m) m.setAttribute('content', '#0C0D10');
+      if (m) m.setAttribute('content', '#111113');
     }
+    var s = parseInt(localStorage.getItem('readerStep'), 10);
+    var steps = [0.9, 1, 1.12, 1.25, 1.4];
+    if (s >= 0 && s < steps.length) document.documentElement.style.setProperty('--read-scale', steps[s]);
   } catch (e) {}
 })();
 </script>
-<style>html{background:#FBF7F2}html.dark-mode{background:#0C0D10}</style>
+<style>html{background:#FCE5CD}html.dark-mode{background:#111113}</style>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Lora:ital,wght@0,400..600;1,400..600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Serif+Telugu:wght@400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/base.css">
 <style>
-.lost { display: grid; place-items: center; padding: 48px var(--gutter); }
-.lost-card {
-  width: 100%; max-width: 480px; text-align: center;
-  padding: clamp(32px, 5vw, 48px);
-  background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-lg);
-  box-shadow: var(--shadow-sm);
+.lost { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; margin-top: calc(var(--header-h) * -1); padding: calc(var(--header-h) + 120px) var(--gutter) 72px; min-height: 100vh; min-height: 100dvh; }
+.lost-card { position: relative; z-index: 2; width: 100%; max-width: 560px; text-align: center; padding: clamp(28px, 5vw, 48px); }
+.lost-card h1 { font-size: clamp(1.9rem, 1.4rem + 2vw, 2.6rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.15; }
+.lost-card p { margin: 14px auto 0; max-width: 34ch; font-family: var(--font-reading); font-size: var(--fs-lg); line-height: 1.7; color: var(--text-2); }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
+.lost-anchor { position: absolute; z-index: 1; left: 50%; top: 218px; width: 0; height: 0; pointer-events: none; }
+.field-clip {
+  position: absolute; left: 50%; top: 50%; width: 1144px; height: 720px; margin: -215px 0 0 -600px;
+  -webkit-mask-image: radial-gradient(480px 400px at 600px 215px, #000 18%, rgba(0, 0, 0, 0.4) 58%, transparent 100%);
+  mask-image: radial-gradient(480px 400px at 600px 215px, #000 18%, rgba(0, 0, 0, 0.4) 58%, transparent 100%);
 }
-.lost-code { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--blue); margin-bottom: 10px; }
-.lost-card h1 { font-size: clamp(1.7rem, 1.4rem + 1vw, 2.2rem); margin-bottom: 10px; }
-.lost-card p { font-family: var(--font-reading); color: var(--ink-soft); margin-bottom: 26px; }
-.lost-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.field { position: absolute; inset: 0; }
+@supports ((-webkit-mask-image: url(x)) or (mask-image: url(x))) {
+  .field { background: var(--line-strong); -webkit-mask: url(/assets/field.svg) center / 100% 100% no-repeat; mask: url(/assets/field.svg) center / 100% 100% no-repeat; }
+}
+.pin { position: absolute; left: 600px; top: 215px; width: 0; height: 0; }
+.pin::before { content: ''; position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--btn-bg); box-shadow: 0 0 0 6px var(--line-strong); }
+.pin span { position: absolute; left: 20px; top: -16px; white-space: nowrap; padding: 5px 12px; border-radius: 10px; background: var(--btn-bg); color: var(--btn-ink); font-size: var(--fs-xs); font-weight: 700; }
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
-<header class="site-header" id="main-nav">
-  <a class="brand" href="/" aria-label="Sharath Kumar Gunti, home"><span class="brand-mark" aria-hidden="true">SK</span><span class="brand-name">Sharath Kumar Gunti</span></a>
-  <nav class="site-nav" aria-label="Main"><a href="/notes">Notes</a><a href="/#hello">Contact</a></nav>
-  <div class="header-tools">
-    <button type="button" class="icon-btn theme-toggle" id="dark-mode-toggle" aria-label="Dark mode" aria-pressed="false" title="Toggle theme (D)">
-      <svg class="i i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
-      <svg class="i i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 14.3A8.6 8.6 0 1 1 9.7 3.5a6.9 6.9 0 0 0 10.8 10.8z"/></svg>
-    </button>
-  </div>
-</header>
+<header class="site-header" id="main-nav"><a class="brand" href="/" aria-label="Sharath Kumar Gunti, home"><img class="brand-avatar" src="/profile_photo.jpg" alt="" width="40" height="40"><span class="brand-name">Sharath Kumar Gunti</span></a><div class="header-end"><nav class="site-nav" aria-label="Main"><a href="/notes">Notes</a></nav><div class="header-tools"><button type="button" class="icon-btn theme-toggle" id="dark-mode-toggle" aria-label="Dark mode" aria-pressed="false" title="Toggle theme"><svg class="i i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg><svg class="i i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.5 14.3A8.6 8.6 0 1 1 9.7 3.5a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button></div></div></header>
 <main id="main" class="lost">
-  <div class="lost-card">
-    <p class="lost-code">404</p>
-    <h1>This page doesn&rsquo;t exist</h1>
-    <p>The link may be broken, or the essay may have been moved or removed.</p>
-    <div class="lost-actions">
+  <div class="lost-anchor" aria-hidden="true"><div class="field-clip"><div class="field"></div><div class="pin"><span>You are here</span></div></div></div>
+  <section class="card lost-card">
+    <h1>This spot isn&rsquo;t on the map.</h1>
+    <p>The link may be broken, or the note may have been removed.</p>
+    <div class="actions">
       <a class="btn btn-primary" href="/">Go home</a>
       <a class="btn btn-ghost" href="/notes">Read notes</a>
     </div>
-  </div>
+  </section>
 </main>
-<!--SSR:FOOTER--><footer class="site-footer"><div class="wrap"><div class="footer-base"><span>&copy; <span class="year">2026</span> Sharath Kumar Gunti</span><a href="#main" class="to-top">Back to top</a></div></div></footer><!--/SSR:FOOTER-->
+<!--SSR:FOOTER--><footer class="site-footer"><div class="wrap"><div class="footer-row"><span>&copy; <span class="year">2026</span> Sharath Kumar Gunti</span><nav class="footer-links" aria-label="Footer"><a href="/">Home</a><a href="/notes">Notes</a><a href="/rss.xml">RSS</a><a href="#main">Back to top</a></nav></div></div></footer><!--/SSR:FOOTER-->
 <script type="module">
   import { initTheme, initHeader, setYear } from '/assets/site.js';
   initTheme(); initHeader(); setYear();
