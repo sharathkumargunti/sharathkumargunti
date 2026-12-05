@@ -2,9 +2,9 @@
 import { firebaseConfig, SITE } from "/assets/firebase-config.js";
 import { icon } from "/assets/icons.js";
 
-const THEME_COLORS = { light: "#FFF7EE", dark: "#0E1428" };
+const THEME_COLORS = { light: "#FBF7F2", dark: "#0C0D10" };
 
-/* ---------- theme ---------- */
+/* ---------- theme + 'd' keyboard shortcut ---------- */
 export function initTheme() {
   const root = document.documentElement;
   const meta = document.getElementById("theme-color-meta");
@@ -14,14 +14,20 @@ export function initTheme() {
     if (btn) btn.setAttribute("aria-pressed", String(dark));
     if (meta) meta.setAttribute("content", dark ? THEME_COLORS.dark : THEME_COLORS.light);
   };
+  const toggle = () => {
+    const dark = root.classList.toggle("dark-mode");
+    try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* private mode */ }
+    sync();
+  };
   sync();
-  if (btn) {
-    btn.addEventListener("click", () => {
-      const dark = root.classList.toggle("dark-mode");
-      try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* private mode */ }
-      sync();
-    });
-  }
+  if (btn) btn.addEventListener("click", toggle);
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "d" && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+      toggle();
+    }
+  });
+
   // Follow the system setting until the visitor makes their own choice
   try {
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
