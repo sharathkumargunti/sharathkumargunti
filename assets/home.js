@@ -10,24 +10,7 @@ initHeader();
 setYear();
 startAnalytics();
 
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/* ---------- the contour map follows the pointer a little (desktop only) ---------- */
-const field = document.querySelector(".field");
-if (field && !reducedMotion && matchMedia("(hover: hover) and (pointer: fine)").matches) {
-  let raf = 0;
-  window.addEventListener("pointermove", (e) => {
-    if (raf) return;
-    raf = requestAnimationFrame(() => {
-      raf = 0;
-      const x = e.clientX / innerWidth - 0.5;
-      const y = e.clientY / innerHeight - 0.5;
-      field.style.transform = `translate3d(${(-x * 22).toFixed(1)}px, ${(-y * 16).toFixed(1)}px, 0)`;
-    });
-  }, { passive: true });
-}
-
-/* ---------- optional contact email icon driven by SITE.contactEmail ---------- */
+/* ---------- optional contact email pill driven by SITE.contactEmail ---------- */
 if (SITE.contactEmail && SITE.contactEmail.trim()) {
   const row = document.getElementById("social-row");
   if (row) {
@@ -37,7 +20,7 @@ if (SITE.contactEmail && SITE.contactEmail.trim()) {
     a.href = `mailto:${SITE.contactEmail.trim()}`;
     a.setAttribute("aria-label", "Email");
     a.title = "Email";
-    a.innerHTML = icon("mail");
+    a.innerHTML = `${icon("mail")}<span>Email</span>`;
     li.append(a);
     row.append(li);
   }
@@ -61,7 +44,7 @@ function showSavedPill() {
 }
 showSavedPill();
 
-/* ---------- notes block: normally written into the page by the build; fallback for local previews ---------- */
+/* ---------- notes block fallback for local previews ---------- */
 try { localStorage.removeItem("cachedLatestEssay"); } catch { /* ignore */ }
 const writing = document.getElementById("writing-content");
 if (writing && !writing.querySelector(".latest-link")) {
@@ -76,7 +59,7 @@ if (writing && !writing.querySelector(".latest-link")) {
       const all = document.getElementById("all-notes-link");
       if (all) all.textContent = `All ${list.length} ${list.length === 1 ? "essay" : "essays"}`;
     })
-    .catch(() => { /* keep the static text */ });
+    .catch(() => { /* keep static fallback */ });
 }
 
 /* ---------- contact form ---------- */
@@ -97,9 +80,7 @@ function showDone() {
   done.querySelector("h3").focus();
 }
 
-// Start loading the database library as soon as someone touches the form
 contactForm.addEventListener("focusin", () => { getFirebase().catch(() => {}); }, { once: true });
-
 nameInput.addEventListener("input", () => nameInput.classList.remove("error"));
 
 messageInput.addEventListener("input", () => {
@@ -121,7 +102,6 @@ again.addEventListener("click", () => {
 contactForm.addEventListener("submit", async (e) => {
   e.preventDefault();
 
-  // Silent honeypot check: bots see a success screen and nothing is saved
   if (honeypotInput && honeypotInput.value.trim() !== "") {
     contactForm.reset();
     charCounter.textContent = "";
