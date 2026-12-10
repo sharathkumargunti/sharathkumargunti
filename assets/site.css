@@ -64,21 +64,24 @@
   .note-card.featured, .empty-state { grid-column: 1 / -1; }
 }
 .note-card {
+  position: relative; isolation: isolate;
   display: flex; flex-direction: column; gap: 14px;
   padding: clamp(24px, 3vw, 32px);
   background: var(--card); border: 1px solid var(--line); border-radius: 24px;
   box-shadow: var(--shadow);
-  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
 }
-.note-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
-.note-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: var(--fs-xs); color: var(--muted); }
+.note-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+.note-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: var(--fs-xs); color: var(--muted); }
 .note-date { font-variant-numeric: tabular-nums; }
-.note-title { font-size: 1.375rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.02em; transition: color 0.15s; }
+.note-title { font-size: 1.375rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.028em; transition: color 0.2s; }
 .note-card:hover .note-title { color: var(--link); }
 .note-preview {
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
   font-family: var(--font-reading); line-height: 1.7; color: var(--text-2);
 }
+.note-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 12px; font-size: var(--fs-xs); color: var(--muted); }
+.note-card:hover .go { background: var(--btn-bg); color: var(--btn-ink); border-color: var(--btn-bg); transform: translate(3px, -3px); }
 .note-card.featured { padding: clamp(28px, 4.4vw, 48px); gap: 18px; }
 .note-card.featured .note-title { max-width: 28ch; font-size: clamp(1.7rem, 1.25rem + 1.8vw, 2.5rem); font-weight: 800; line-height: 1.18; letter-spacing: -0.03em; }
 .note-card.featured .note-preview { max-width: 64ch; font-size: var(--fs-lg); -webkit-line-clamp: 4; }
@@ -108,7 +111,8 @@ body.reading #grid-view { display: none; }
 .article {
   display: grid; grid-template-columns: minmax(0, 46rem); justify-content: center;
   padding: clamp(24px, 5.5vw, 56px) clamp(20px, 5vw, 56px) clamp(28px, 5vw, 56px);
-  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow);
+  background: radial-gradient(760px 300px at 0% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%), var(--card);
+  border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow);
 }
 .article > * { min-width: 0; }
 
@@ -152,15 +156,15 @@ body.reading #grid-view { display: none; }
 .share-btn .i { width: 1.15rem; height: 1.15rem; vertical-align: 0; }
 .share-btn.bookmarked { background: var(--mark); color: var(--on-mark); border-color: var(--mark); }
 .share-btn.bookmarked .i { fill: currentColor; }
-@media (hover: none) { .share-btn:hover:not(.bookmarked) { background: var(--card-2); border-color: var(--line); } }
+@media (hover: none) { .note-card:hover .go { transform: none; } .share-btn:hover:not(.bookmarked) { background: var(--card-2); border-color: var(--line); } }
 
 .print-source { display: none; }
 
 /* after the essay: older/newer, keep reading, a note to the author */
 .after-article { display: grid; gap: 24px; margin-top: 24px; }
 .pager { display: grid; gap: 16px; }
-.pager a { display: block; padding: 22px 26px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease); }
-.pager a:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+.pager a { position: relative; isolation: isolate; display: block; padding: 22px 26px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease); }
+.pager a:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
 .pager .dir { display: flex; align-items: center; gap: 0.4rem; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
 .pager .t { display: block; margin-top: 8px; font-size: var(--fs-lg); font-weight: 700; line-height: 1.35; letter-spacing: -0.015em; }
 .pager a:hover .t { color: var(--link); }

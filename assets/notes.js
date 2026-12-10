@@ -1,6 +1,6 @@
 // Entry point for /notes: the essay list (pre-rendered by the build, enhanced here)
 // and a fallback reader for essays that have not been built into /essays/<slug> yet.
-import { initTheme, initHeader, setYear, startAnalytics, readSaved, loadScript, LIBS } from "/assets/site.js";
+import { initTheme, initHeader, initSpotlight, initPalette, setYear, startAnalytics, readSaved, loadScript, LIBS } from "/assets/site.js";
 import { SITE } from "/assets/firebase-config.js";
 import { getFirebase } from "/assets/firebase.js";
 import {
@@ -22,6 +22,8 @@ const progressBox = $("progress-container");
 
 initTheme();
 initHeader();
+initSpotlight();
+initPalette();
 setYear();
 initArticleUi({ progress: true });
 startAnalytics();

@@ -4,7 +4,7 @@ import { icon } from "/assets/icons.js";
 
 const THEME_COLORS = { light: "#FCE5CD", dark: "#111113" };
 
-/* ---------- theme ---------- */
+/* ---------- theme (with a circular reveal from the button where the browser supports it) ---------- */
 export function initTheme() {
   const root = document.documentElement;
   const meta = document.getElementById("theme-color-meta");
@@ -14,12 +14,34 @@ export function initTheme() {
     if (btn) btn.setAttribute("aria-pressed", String(dark));
     if (meta) meta.setAttribute("content", dark ? THEME_COLORS.dark : THEME_COLORS.light);
   };
+  const apply = (dark) => {
+    root.classList.toggle("dark-mode", dark);
+    try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* private mode */ }
+    sync();
+  };
   sync();
   if (btn) {
     btn.addEventListener("click", () => {
-      const dark = root.classList.toggle("dark-mode");
-      try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* private mode */ }
-      sync();
+      const dark = !root.classList.contains("dark-mode");
+      const animate = typeof document.startViewTransition === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!animate) return apply(dark);
+      const r = btn.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      try {
+        root.classList.add("theme-switching");
+        const t = document.startViewTransition(() => apply(dark));
+        t.ready.then(() => {
+          root.animate(
+            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+            { duration: 650, easing: "cubic-bezier(0.22, 0.8, 0.24, 1)", pseudoElement: "::view-transition-new(root)" }
+          );
+        }).catch(() => {});
+        t.finished.finally(() => root.classList.remove("theme-switching"));
+      } catch {
+        root.classList.remove("theme-switching");
+        apply(dark);
+      }
     });
   }
   // Follow the system setting until the visitor makes their own choice
@@ -30,6 +52,45 @@ export function initTheme() {
       sync();
     });
   } catch { /* old browsers */ }
+}
+
+/* ---------- cards glow where the cursor is (fine pointers only) ---------- */
+export function initSpotlight() {
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let raf = 0, last = null;
+  document.addEventListener("pointermove", (e) => {
+    const el = e.target.closest && e.target.closest(".card, .note-card, .pager a");
+    if (!el) return;
+    last = { el, x: e.clientX, y: e.clientY };
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const r = last.el.getBoundingClientRect();
+      last.el.style.setProperty("--mx", `${(last.x - r.left).toFixed(0)}px`);
+      last.el.style.setProperty("--my", `${(last.y - r.top).toFixed(0)}px`);
+    });
+  }, { passive: true });
+}
+
+/* ---------- search palette: the module loads only when someone opens it ---------- */
+export function initPalette() {
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
+  document.querySelectorAll("[data-kbd]").forEach((k) => { k.textContent = mac ? "\u2318 K" : "Ctrl K"; });
+  let mod = null;
+  const open = async () => {
+    try {
+      mod = mod || (await import("/assets/palette.js"));
+      mod.openPalette();
+    } catch { /* offline: nothing to open */ }
+  };
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-open-palette]")) { e.preventDefault(); open(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); open(); }
+  });
+  // warm the module up when the browser is idle so the first open is instant
+  if ("requestIdleCallback" in window) requestIdleCallback(() => { import("/assets/palette.js").then((m) => { mod = mod || m; }).catch(() => {}); }, { timeout: 6000 });
 }
 
 /* ---------- header: glass background once the page scrolls ---------- */

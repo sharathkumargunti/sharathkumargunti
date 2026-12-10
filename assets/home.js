@@ -1,5 +1,5 @@
 // Entry point for the home page.
-import { initTheme, initHeader, setYear, showToast, startAnalytics, readSaved } from "/assets/site.js";
+import { initTheme, initHeader, initSpotlight, initPalette, setYear, showToast, startAnalytics, readSaved } from "/assets/site.js";
 import { SITE } from "/assets/firebase-config.js";
 import { getFirebase } from "/assets/firebase.js";
 import { latestWidgetMarkup, recentListMarkup, topicsMarkup } from "/assets/util.js";
@@ -7,6 +7,8 @@ import { icon } from "/assets/icons.js";
 
 initTheme();
 initHeader();
+initSpotlight();
+initPalette();
 setYear();
 startAnalytics();
 

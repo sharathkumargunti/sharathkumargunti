@@ -22,7 +22,7 @@ import { firebaseConfig, SITE } from '../assets/firebase-config.js';
 import {
   ESSAY_PATH, esc, stripHtml, toMs, toIso, tagsOf, readingMinutes, makeExcerpt, bylineParts, slugify,
   assignSlugs, addHeadingIds, tocMarkup, purifyHook, jsonForScript, noteCardMarkup,
-  latestWidgetMarkup, recentListMarkup, topicsMarkup, relatedNotes, neighborsOf, articleMarkup,
+  latestWidgetMarkup, recentListMarkup, topicsMarkup, statsMarkup, relatedNotes, neighborsOf, articleMarkup,
   siteHeaderMarkup, siteFooterMarkup, socialGridMarkup,
 } from '../assets/util.js';
 import { icon } from '../assets/icons.js';
@@ -150,6 +150,9 @@ export const FONT_LINKS = `<link rel="preconnect" href="https://fonts.googleapis
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Lora:ital,wght@0,400..600;1,400..600&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Serif+Telugu:wght@400&display=swap" rel="stylesheet">`;
 
+// Lets supporting browsers fetch a page in the background as soon as a visitor hovers its link (instant navigation)
+export const SPECULATION = `<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/adminwithpassword*","/assets/*","/*.xml","/*.json"]}}]},"eagerness":"moderate"}]}</script>`;
+
 export const LIGHTBOX_MARKUP =
   `<div id="lightbox" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Image viewer" aria-hidden="true" tabindex="-1"><img id="lightbox-img" class="lightbox-img" alt=""></div>`;
 
@@ -238,6 +241,7 @@ ${ld.map((o) => `<script type="application/ld+json">${jsonForScript(o)}</script>
 ${THEME_INIT}
 
 ${FONT_LINKS}
+${SPECULATION}
 <link rel="stylesheet" href="/assets/base.css">
 <link rel="stylesheet" href="/assets/article.css">
 <link rel="stylesheet" href="/assets/site.css">
@@ -413,6 +417,7 @@ export async function build({ root = ROOT, rawNotes, render, site = SITE, now = 
     html = injectMarker(html, 'COUNT', `All ${summaries.length} ${summaries.length === 1 ? 'essay' : 'essays'}`, { optional: true });
   }
   html = injectMarker(html, 'TOPICS', topicsMarkup(summaries), { optional: true });
+  html = injectMarker(html, 'STATS', statsMarkup(summaries), { optional: true });
   html = injectMarker(html, 'SOCIALS', socialGrid, { optional: true });
   html = injectMarker(html, 'FOOTER', footer, { optional: true });
   html = injectMarker(html, 'HOME', `<script type="application/json" id="ssr-home">${jsonForScript({ builtAt, ids: summaries.map((n) => n.id) })}</script>`);

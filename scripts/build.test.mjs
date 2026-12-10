@@ -8,7 +8,7 @@ import path from 'node:path';
 import {
   slugify, assignSlugs, addHeadingIds, tocMarkup, stripHtml, esc, makeExcerpt, jsonForScript, purifyHook,
   highlightText, tagCounts, topicsMarkup, homeWritingMarkup, neighborsOf, pagerMarkup, bylineParts, bylineDate,
-  noteCardMarkup, siteHeaderMarkup, siteFooterMarkup, socialGridMarkup, recentListMarkup, latestWidgetMarkup, articleMarkup, wrapTables,
+  noteCardMarkup, siteHeaderMarkup, siteFooterMarkup, socialGridMarkup, recentListMarkup, latestWidgetMarkup, statsMarkup, searchTriggerMarkup, articleMarkup, wrapTables,
 } from '../assets/util.js';
 import { icon, ICON_NAMES } from '../assets/icons.js';
 import { SITE } from '../assets/firebase-config.js';
@@ -86,6 +86,9 @@ test('essay page: metadata is present and hostile titles are escaped', () => {
   assert.match(page, /<nav class="toc" id="toc"/);
   assert.match(page, /<script type="module" src="\/assets\/essay\.js">/);
   assert.match(page, /"@type":"BreadcrumbList"/);
+  assert.match(page, /<script type="speculationrules">\{"prefetch"/);
+  assert.match(page, /id="header-title"/);
+  assert.match(page, /data-open-palette/);
   assert.match(page, /<p class="print-source">Read online: https:\/\/sharathkumargunti\.web\.app\/essays\//);
   assert.ok(!page.includes('<b>title</b>'));
   assert.ok(!page.includes('font-awesome'), 'no icon font any more');
@@ -290,4 +293,17 @@ test('recent list shows up to four essays and a friendly line when there are non
   assert.equal((recentListMarkup(list).match(/<li>/g) || []).length, 4);
   assert.match(recentListMarkup([]), /class="quiet"/);
   assert.match(latestWidgetMarkup(list[0]), /^<a class="latest-link" href="\/essays\/s0">/);
+});
+
+test('topics summary line and the search button', () => {
+  const list = [sample(), sample({ id: 'b', slug: 'b', tags: ['Economy'], mins: 4 })];
+  assert.match(statsMarkup(list), /<strong>2<\/strong> essays across <strong>2<\/strong> topics, about <strong>10<\/strong> min of reading\./);
+  assert.match(statsMarkup([sample()]), /<strong>1<\/strong> essay across <strong>2<\/strong> topics/);
+  assert.equal(statsMarkup([]), '');
+  const btn = searchTriggerMarkup();
+  assert.match(btn, /^<button type="button" class="search-trigger" data-open-palette aria-label="Search"/);
+  assert.match(btn, /<kbd data-kbd>/);
+  assert.match(siteHeaderMarkup({ current: 'notes' }), /data-open-palette/);
+  assert.ok(!siteHeaderMarkup({}).includes('header-title'));
+  assert.match(siteHeaderMarkup({ reader: true }), /id="header-title"/);
 });

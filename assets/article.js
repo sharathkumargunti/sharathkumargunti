@@ -260,8 +260,88 @@ export function initArticleUi({ progress = true } = {}) {
   return update;
 }
 
+/* ---------------- the essay title appears in the top bar once the page title has scrolled away ---------------- */
+function initHeaderTitle() {
+  const ht = document.getElementById("header-title");
+  const h1 = document.getElementById("article-title");
+  if (!ht || !h1 || ht.dataset.ready) return;
+  ht.dataset.ready = "1";
+  ht.textContent = h1.textContent;
+  new IntersectionObserver(([e]) => {
+    ht.classList.toggle("show", !e.isIntersecting && e.boundingClientRect.top < 0);
+  }, { rootMargin: "-76px 0px 0px 0px" }).observe(h1);
+}
+
+/* ---------------- select text to copy a quote, or a link that highlights that passage ---------------- */
+function fragmentFor(text) {
+  const enc = (t) => encodeURIComponent(t).replace(/-/g, "%2D");
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= 90) return enc(clean);
+  const words = clean.split(" ");
+  return `${enc(words.slice(0, 5).join(" "))},${enc(words.slice(-5).join(" "))}`;
+}
+
+function initQuoteShare() {
+  const body = document.getElementById("article-body");
+  if (!body || body.dataset.quote || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  body.dataset.quote = "1";
+  const pop = document.createElement("div");
+  pop.className = "quote-pop";
+  pop.hidden = true;
+  pop.setAttribute("role", "toolbar");
+  pop.setAttribute("aria-label", "Selected text");
+  pop.innerHTML =
+    `<button type="button" data-q="copy">${icon("copy")} Copy quote</button>` +
+    `<button type="button" data-q="link">${icon("link")} Link to this passage</button>` +
+    `<button type="button" data-q="x" aria-label="Share the quote on X" title="Share on X">${icon("x-twitter")}</button>`;
+  document.body.appendChild(pop);
+
+  let current = "", timer = 0;
+  const hide = () => { pop.hidden = true; current = ""; };
+  const update = () => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return hide();
+    const range = sel.getRangeAt(0);
+    if (!body.contains(range.commonAncestorContainer)) return hide();
+    const text = sel.toString().replace(/\s+/g, " ").trim();
+    if (text.length < 12 || text.length > 1500) return hide();
+    current = text;
+    const rect = range.getBoundingClientRect();
+    pop.hidden = false;
+    const w = pop.offsetWidth, h = pop.offsetHeight;
+    const left = Math.max(8, Math.min(rect.left + rect.width / 2 - w / 2, window.innerWidth - w - 8));
+    const above = rect.top - h - 12;
+    const top = above > 84 ? above : rect.bottom + 12; // below the selection when the top bar is in the way
+    pop.style.left = `${Math.round(left + window.scrollX)}px`;
+    pop.style.top = `${Math.round(top + window.scrollY)}px`;
+  };
+  document.addEventListener("selectionchange", () => { clearTimeout(timer); timer = setTimeout(update, 140); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+  pop.addEventListener("mousedown", (e) => e.preventDefault());
+  pop.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-q]");
+    if (!b || !current) return;
+    const { title, url } = noteInfo();
+    const base = url.split("#")[0];
+    const link = `${base}#:~:text=${fragmentFor(current)}`;
+    if (b.dataset.q === "copy") {
+      const ok = await copyText(`\u201c${current}\u201d\n${title}\n${base}`);
+      showToast(ok ? "Quote copied" : "Could not copy", ok ? "success" : "error");
+    } else if (b.dataset.q === "link") {
+      const ok = await copyText(link);
+      showToast(ok ? "Link to this passage copied" : "Could not copy", ok ? "success" : "error");
+    } else {
+      const quote = current.length > 200 ? `${current.slice(0, 197)}...` : current;
+      window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(`\u201c${quote}\u201d`)}&url=${encodeURIComponent(link)}`, "_blank", "noopener");
+    }
+    hide();
+  });
+}
+
 /** Call once an article is in the page (static essay page, or after the reader renders one). */
 export function initArticleExtras() {
   initReaderMenu();
   initToc();
+  initHeaderTitle();
+  initQuoteShare();
 }

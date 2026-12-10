@@ -283,9 +283,10 @@ export function noteCardMarkup(n, { featured = false, terms = [] } = {}) {
     `<div class="note-meta">` +
     (tag ? `<span class="chip note-tag-badge">${esc(tag)}</span>` : '') +
     (date ? `<time class="note-date" datetime="${esc(dayOf(n))}">${esc(date)}</time>` : '') +
-    `<span class="note-read">${esc(n.mins)} min read</span></div>` +
+    `</div>` +
     `<h3 class="note-title">${highlightText(n.title || 'Untitled', terms)}</h3>` +
-    `<p class="note-preview">${highlightText(n.excerpt || '', terms)}</p></a>`
+    `<p class="note-preview">${highlightText(n.excerpt || '', terms)}</p>` +
+    `<div class="note-foot"><span class="note-read">${esc(n.mins)} min read</span><span class="go" aria-hidden="true">${icon('arrow-up-right')}</span></div></a>`
   );
 }
 
@@ -298,10 +299,10 @@ export function latestWidgetMarkup(n) {
     `<span class="latest-kicker">Latest essay</span>` +
     `<span class="latest-title">${esc(n.title || 'Untitled')}</span>` +
     (n.excerpt ? `<span class="latest-excerpt">${esc(n.excerpt)}</span>` : '') +
-    `<span class="latest-meta">${tag ? `<span class="chip">${esc(tag)}</span>` : ''}` +
-    `<span>${esc(n.mins)} min read</span>` +
-    (date ? `<time datetime="${esc(dayOf(n))}">${esc(date)}</time>` : '') +
-    `</span></a>`
+    `<span class="latest-foot"><span class="latest-meta">${tag ? `<span class="chip">${esc(tag)}</span>` : ''}` +
+    `<span class="latest-when">` + (date ? `<time datetime="${esc(dayOf(n))}">${esc(date)}</time>` : '') +
+    `<span>${esc(n.mins)} min read</span></span>` +
+    `</span><span class="go" aria-hidden="true">${icon('arrow-up-right')}</span></span></a>`
   );
 }
 
@@ -314,7 +315,7 @@ function ledgerRowMarkup(n) {
     `<span class="ledger-meta">` +
     (date ? `<time class="ledger-date" datetime="${esc(dayOf(n))}">${esc(date)}</time>` : '') +
     (tag ? `<span class="chip ledger-tag">${esc(tag)}</span>` : '') +
-    `</span></a></li>`
+    `<span class="go" aria-hidden="true">${icon('arrow-up-right')}</span></span></a></li>`
   );
 }
 
@@ -354,6 +355,15 @@ export function topicsMarkup(list, defaults = DEFAULT_TOPICS) {
     `${icon('bookmark')}<span id="saved-count-text">Saved</span></a></li>`
   );
   return `<ul class="topic-list" id="topic-list">${items.join('')}</ul>`;
+}
+
+/** One line under the topic tags: how much writing there is. */
+export function statsMarkup(list) {
+  const n = (list || []).length;
+  if (!n) return '';
+  const topics = tagCounts(list).length;
+  const mins = list.reduce((sum, x) => sum + (Number(x.mins) || 0), 0);
+  return `<p class="topics-stat"><strong>${n}</strong> ${n === 1 ? 'essay' : 'essays'} across <strong>${topics}</strong> ${topics === 1 ? 'topic' : 'topics'}, about <strong>${mins}</strong> min of reading.</p>`;
 }
 
 export function relatedNotes(all, current, count = 2) {
@@ -399,6 +409,11 @@ export function readerMenuMarkup() {
   );
 }
 
+/** The "Search" pill that opens the command palette (see assets/palette.js). */
+export function searchTriggerMarkup() {
+  return `<button type="button" class="search-trigger" data-open-palette aria-label="Search" title="Search (Ctrl K)">${icon('search')}<span class="st-label">Search</span><kbd data-kbd>Ctrl K</kbd></button>`;
+}
+
 /**
  * Top bar for the notes, essay and 404 pages. `current`: 'notes' marks that link.
  * `reader`: true = reading controls shown, 'hidden' = present but hidden (notes.html
@@ -411,7 +426,9 @@ export function siteHeaderMarkup({ current = '', reader = false } = {}) {
   return (
     `<header class="site-header" id="main-nav">` +
     `<a class="brand" href="/" aria-label="Sharath Kumar Gunti, home"><img class="brand-avatar" src="/profile_photo.jpg" alt="" width="40" height="40"><span class="brand-name">Sharath Kumar Gunti</span></a>` +
+    (reader ? `<span class="header-title" id="header-title" aria-hidden="true"></span>` : '') +
     `<div class="header-end">` +
+    searchTriggerMarkup() +
     `<nav class="site-nav" aria-label="Main"><a href="/notes"${current === 'notes' ? ' aria-current="page"' : ''}>Notes</a></nav>` +
     `<div class="header-tools">${readerBtn}` +
     `<button type="button" class="icon-btn theme-toggle" id="dark-mode-toggle" aria-label="Dark mode" aria-pressed="false" title="Toggle theme">` +
@@ -425,7 +442,8 @@ export function siteHeaderMarkup({ current = '', reader = false } = {}) {
 export function socialGridMarkup(socials = []) {
   const items = socials
     .map((s) =>
-      `<li><a class="social-btn" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" title="${esc(s.handle || s.name)}">${icon(s.icon || s.id)}<span>${esc(s.name)}</span></a></li>`)
+      `<li><a class="social-btn" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"><span class="sb-icon">${icon(s.icon || s.id)}</span>` +
+      `<span class="sb-text"><span class="sb-name">${esc(s.name)}</span><span class="sb-handle">${esc(s.handle || '')}</span></span>${icon('arrow-up-right', { cls: 'sb-go' })}</a></li>`)
     .join('');
   return `<ul class="social-grid" id="social-row" aria-label="Find me online">${items}</ul>`;
 }

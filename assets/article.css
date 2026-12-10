@@ -113,3 +113,20 @@ a.article-tag:hover { background: var(--card-3); border-color: var(--line-strong
 .lightbox-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgba(8, 8, 10, 0.88); opacity: 0; pointer-events: none; transition: opacity 0.2s; cursor: zoom-out; }
 .lightbox-overlay.active { opacity: 1; pointer-events: auto; }
 .lightbox-img { max-width: 92%; max-height: 90vh; border-radius: 14px; }
+
+/* selected-text bar (copy quote / link to passage) */
+.quote-pop {
+  position: absolute; z-index: 90; display: flex; align-items: center; gap: 2px; padding: 6px;
+  background: var(--btn-bg); color: var(--btn-ink); border-radius: 16px; box-shadow: var(--pop);
+  animation: quote-in 0.2s var(--ease);
+}
+.quote-pop button {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 13px; border-radius: 11px;
+  color: inherit; font-size: var(--fs-xs); font-weight: 600; white-space: nowrap;
+  transition: background-color 0.15s;
+}
+.quote-pop button:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
+.quote-pop button:focus-visible { outline-color: currentColor; outline-offset: -2px; }
+.quote-pop .i { width: 1em; height: 1em; vertical-align: 0; }
+@keyframes quote-in { from { opacity: 0; transform: translateY(6px) scale(0.96); } to { opacity: 1; transform: none; } }
+@media print { .quote-pop { display: none !important; } }
