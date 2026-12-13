@@ -1,31 +1,29 @@
 #!/usr/bin/env node
 // Pre-renders your essays into static pages. Runs inside the GitHub Action just
-// before every deploy (on push, on a schedule, and when you press "Deploy site" in
-// the admin panel). It does NOT change your Firestore data.
+// before every deploy (on push, on a schedule, and when you press "Deploy" in the
+// admin panel). It does NOT change your Firestore data.
 //
 // What it writes into the checkout (all regenerated on every run):
 //   essays/<slug>.html    one real page per essay with its own title, description,
-//                         social-card tags, canonical URL, TOC and article text
+//                         social-card tags, canonical URL and the article text
 //   notes-index.json      list data for /notes and the home page
 //   search-index.json     plain text used by the search box (loaded on demand)
-//   sitemap.xml, rss.xml  sitemap and full-text RSS feed
-//   notes.html, index.html   SSR marker regions and asset cache-busting query params
+//   sitemap.xml, rss.xml
+//   notes.html, index.html   the SSR:... marker regions are filled in
 //
 // If anything goes wrong it exits with an error, so the deploy step never runs and
 // the live site keeps its previous version.
 
-import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { firebaseConfig, SITE } from '../assets/firebase-config.js';
-import { icon } from '../assets/icons.js';
+import { SPRITE } from '../assets/icons.js';
 import {
   ESSAY_PATH, esc, stripHtml, toMs, toIso, tagsOf, readingMinutes, makeExcerpt, bylineDate, slugify,
-  assignSlugs, addHeadingIds, tocMarkup, purifyHook, jsonForScript, orderNotesForList, noteCardMarkup,
-  latestWidgetMarkup, relatedNotes, articleMarkup, footerMarkup, preprocessMarkdown, transformCallouts,
-  firstImageOf,
+  assignSlugs, addHeadingIds, tocMarkup, purifyHook, jsonForScript, noteCardMarkup,
+  latestWidgetMarkup, relatedNotes, articleMarkup,
 } from '../assets/util.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -89,22 +87,18 @@ export async function fetchCollection(name, {
 /* Notes -> page models                                                */
 /* ------------------------------------------------------------------ */
 
-export function prepareNotes(rawNotes, render, site = SITE) {
+export function prepareNotes(rawNotes, render) {
   const slugs = assignSlugs(rawNotes);
   const prepared = rawNotes.map((n) => {
-    const preprocessed = preprocessMarkdown(String(n.content ?? ''));
-    const rendered = transformCallouts(render(preprocessed));
-    const { html: bodyHtml, headings } = addHeadingIds(rendered);
-    const plain = stripHtml(rendered);
+    const html = render(String(n.content ?? ''));
+    const { html: bodyHtml, headings } = addHeadingIds(html);
+    const plain = stripHtml(html);
     const manual = String(n.excerpt ?? '').trim();
-    const cover = String(n.coverImage ?? '').trim();
-    const ogImage = (cover && /^https:\/\//i.test(cover)) ? cover : firstImageOf(bodyHtml, site.url);
     return {
       id: n.id,
       slug: slugs.get(n.id),
       title: String(n.title ?? '').trim() || 'Untitled',
       tags: tagsOf(n),
-      featured: Boolean(n.featured),
       createdAt: toIso(n.createdAt) || toIso(n.createTime),
       updatedAt: toIso(n.updatedAt),
       excerpt: manual || makeExcerpt(plain, 240),
@@ -112,7 +106,6 @@ export function prepareNotes(rawNotes, render, site = SITE) {
       bodyHtml,
       headings,
       plain,
-      ogImage,
       previousSlugs: Array.isArray(n.previousSlugs) ? n.previousSlugs.map(slugify).filter(Boolean) : [],
     };
   });
@@ -122,43 +115,14 @@ export function prepareNotes(rawNotes, render, site = SITE) {
 
 export const summaryOf = (n) => ({
   id: n.id, slug: n.slug, title: n.title, excerpt: n.excerpt, tags: n.tags,
-  featured: Boolean(n.featured), createdAt: n.createdAt, updatedAt: n.updatedAt, mins: n.mins,
+  createdAt: n.createdAt, updatedAt: n.updatedAt, mins: n.mins,
 });
-
-/* ------------------------------------------------------------------ */
-/* Asset versioning                                                    */
-/* ------------------------------------------------------------------ */
-
-export async function computeAssetHash(root) {
-  const dir = path.join(root, 'assets');
-  try {
-    const files = (await fs.readdir(dir)).filter((f) => /\.(css|js)$/.test(f)).sort();
-    if (!files.length) return '';
-    const hash = crypto.createHash('sha256');
-    for (const f of files) {
-      hash.update(f);
-      hash.update(await fs.readFile(path.join(dir, f)));
-    }
-    return hash.digest('hex').slice(0, 8);
-  } catch {
-    return '';
-  }
-}
-
-export function stampAssets(html, version) {
-  if (!version) return html;
-  return String(html).replace(
-    /((?:href|src)="\/assets\/[a-z0-9._-]+\.(?:css|js))(?:\?v=[a-z0-9]+)?(")/gi,
-    `$1?v=${version}$2`
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /* Page templates                                                      */
 /* ------------------------------------------------------------------ */
 
-const THEME_INIT = `<style>html{background:#FCE5CD}html.dark-mode{background:#151311}</style>
-<script>
+const THEME_INIT = `<script>
 (function () {
   try {
     var t = localStorage.getItem('theme');
@@ -166,22 +130,17 @@ const THEME_INIT = `<style>html{background:#FCE5CD}html.dark-mode{background:#15
     if (dark) {
       document.documentElement.classList.add('dark-mode');
       var m = document.getElementById('theme-color-meta');
-      if (m) m.setAttribute('content', '#151311');
+      if (m) m.setAttribute('content', '#121212');
     }
   } catch (e) {}
 })();
 </script>`;
 
-export function renderEssayPage(note, summaries, site = SITE, assetVersion = '') {
+export function renderEssayPage(note, summaries, site = SITE) {
   const url = `${site.url}${ESSAY_PATH}/${note.slug}`;
   const desc = makeExcerpt(note.excerpt, 158);
   const modified = note.updatedAt || note.createdAt;
-  const defaultImg = `${site.url}/og-default.png`;
-  const image = note.ogImage || defaultImg;
-  const isDefaultImg = image === defaultImg;
-  const imgAlt = `${note.title} — ${site.name}`;
-  const v = assetVersion ? `?v=${assetVersion}` : '';
-
+  const image = `${site.url}/og-default.png`;
   const article = articleMarkup({
     id: note.id,
     title: note.title,
@@ -191,7 +150,6 @@ export function renderEssayPage(note, summaries, site = SITE, assetVersion = '')
     tocHtml: tocMarkup(note.headings),
     related: relatedNotes(summaries, note),
   });
-
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'Article',
@@ -227,14 +185,16 @@ export function renderEssayPage(note, summaries, site = SITE, assetVersion = '')
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:image" content="${esc(image)}">
-${isDefaultImg ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n' : ''}<meta property="og:image:alt" content="${esc(imgAlt)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(site.name)}: notes on geopolitics, defense, economics and AI">
 ${note.createdAt ? `<meta property="article:published_time" content="${esc(note.createdAt)}">\n` : ''}${modified ? `<meta property="article:modified_time" content="${esc(modified)}">\n` : ''}<meta property="article:author" content="${esc(site.url)}/">
 ${note.tags.map((t) => `<meta property="article:tag" content="${esc(t)}">`).join('\n')}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(note.title)}">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${esc(image)}">
-<meta name="twitter:image:alt" content="${esc(imgAlt)}">
+<meta name="twitter:image:alt" content="${esc(site.name)}: notes on geopolitics, defense, economics and AI">
 <script type="application/ld+json">${jsonForScript(ld)}</script>
 
 ${THEME_INIT}
@@ -242,37 +202,39 @@ ${THEME_INIT}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Lora:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/base.css${v}">
-<link rel="stylesheet" href="/assets/site.css${v}">
-<link rel="modulepreload" href="/assets/essay.js${v}">
-<link rel="modulepreload" href="/assets/article.js${v}">
-<link rel="modulepreload" href="/assets/site.js${v}">
-<link rel="modulepreload" href="/assets/icons.js${v}">
-<link rel="modulepreload" href="/assets/firebase-config.js${v}">
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="modulepreload" href="/assets/essay.js">
+<link rel="modulepreload" href="/assets/article.js">
+<link rel="modulepreload" href="/assets/site.js">
+<link rel="modulepreload" href="/assets/firebase-config.js">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
+${SPRITE}
 <div id="progress-container" aria-hidden="true"><div id="progress-bar"></div></div>
 <nav class="top-nav" id="main-nav" aria-label="Site">
-  <a href="/notes" class="back-link" id="back-link">${icon('arrowLeft')} <span id="back-text">All Notes</span></a>
-  <button type="button" class="theme-toggle" id="dark-mode-toggle" aria-label="Dark mode" aria-pressed="false" title="Toggle theme">${icon('sun', 'ico-sun')}${icon('moon', 'ico-moon')}</button>
+  <a href="/notes" class="back-link" id="back-link"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg> <span id="back-text">All Notes</span></a>
+  <button type="button" class="theme-toggle" id="dark-mode-toggle" aria-label="Switch to dark theme" aria-pressed="false" title="Toggle theme"><svg class="ic ic-sun" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-sun"></use></svg><svg class="ic ic-moon" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg></button>
 </nav>
-<div id="lightbox" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Image viewer" aria-hidden="true" tabindex="-1">
-  <button type="button" id="lightbox-close" class="lightbox-close" aria-label="Close image viewer">${icon('close')}</button>
-  <figure class="lightbox-figure">
-    <img id="lightbox-img" class="lightbox-img" alt="">
-    <figcaption id="lightbox-caption" class="lightbox-caption" hidden></figcaption>
-  </figure>
-</div>
-<button type="button" id="scroll-top" class="scroll-top-btn" aria-label="Scroll to top">${icon('arrowUp')}</button>
+<div id="lightbox" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Image viewer" aria-hidden="true" tabindex="-1"><img id="lightbox-img" class="lightbox-img" alt=""></div>
+<button type="button" id="scroll-top" class="scroll-top-btn" aria-label="Scroll to top"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-arrow-up"></use></svg></button>
 <main id="main">
 <div class="reading-wrapper">
 ${article}
 </div>
 </main>
-${footerMarkup(site.name)}
+<footer class="site-footer">
+  <p>© <span data-year>2026</span> ${esc(site.name)}</p>
+  <nav aria-label="Footer">
+    <a href="/notes">All notes</a>
+    <a href="/">Home</a>
+    <a href="/rss.xml">RSS</a>
+    <a href="/#contact">Contact</a>
+  </nav>
+</footer>
 <div id="toast-container" role="status" aria-live="polite"></div>
-<script type="module" src="/assets/essay.js${v}"></script>
+<script type="module" src="/assets/essay.js"></script>
 </body>
 </html>
 `;
@@ -291,7 +253,7 @@ export function renderRedirectPage(toSlug, site = SITE) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Sitemap, full-text RSS, marker injection                            */
+/* Sitemap, RSS, marker injection                                      */
 /* ------------------------------------------------------------------ */
 
 export function buildSitemap(notes, site = SITE) {
@@ -308,9 +270,7 @@ export function buildSitemap(notes, site = SITE) {
     `\n</urlset>\n`;
 }
 
-const stripXmlCtrl = (s) => String(s ?? '').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
-const xmlEsc = (s) => esc(stripXmlCtrl(s));
-const safeCdata = (s) => stripXmlCtrl(s).replace(/\]\]>/g, ']]]]><![CDATA[>');
+const xmlEsc = (s) => esc(String(s ?? '').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, ''));
 
 export function buildRss(notes, site = SITE, now = new Date()) {
   const items = notes.slice(0, 30).map((n) => {
@@ -322,13 +282,12 @@ export function buildRss(notes, site = SITE, now = new Date()) {
       `      <guid isPermaLink="true">${esc(link)}</guid>`,
       n.createdAt ? `      <pubDate>${new Date(n.createdAt).toUTCString()}</pubDate>` : null,
       `      <description>${xmlEsc(n.excerpt)}</description>`,
-      n.bodyHtml ? `      <content:encoded><![CDATA[${safeCdata(n.bodyHtml)}]]></content:encoded>` : null,
       ...n.tags.map((t) => `      <category>${xmlEsc(t)}</category>`),
       '    </item>',
     ].filter(Boolean).join('\n');
   });
   return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Notes &amp; Essays | ${xmlEsc(site.name)}</title>
     <link>${esc(site.url)}/notes</link>
@@ -343,24 +302,10 @@ ${items.join('\n')}
 }
 
 /** Replaces what sits between <!--SSR:NAME--> and <!--/SSR:NAME--> (markers are kept). */
-export function injectMarker(html, name, content, { optional = false } = {}) {
+export function injectMarker(html, name, content) {
   const re = new RegExp(`(<!--SSR:${name}-->)[\\s\\S]*?(<!--\\/SSR:${name}-->)`);
-  if (!re.test(html)) {
-    if (optional) return html;
-    throw new Error(`Marker <!--SSR:${name}--> was not found. Was it removed from the page?`);
-  }
+  if (!re.test(html)) throw new Error(`Marker <!--SSR:${name}--> was not found. Was it removed from the page?`);
   return html.replace(re, (_m, open, close) => open + content + close);
-}
-
-export function topTagLinksMarkup(summaries, max = 6) {
-  const counts = {};
-  summaries.forEach((n) => tagsOf(n).forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
-  const sorted = Object.keys(counts)
-    .sort((a, b) => counts[b] - counts[a] || a.localeCompare(b))
-    .slice(0, max);
-  return sorted
-    .map((t) => `<a href="/notes?tag=${encodeURIComponent(t)}" class="tag">${esc(t)}</a>`)
-    .join('\n                    ');
 }
 
 /* ------------------------------------------------------------------ */
@@ -368,21 +313,19 @@ export function topTagLinksMarkup(summaries, max = 6) {
 /* ------------------------------------------------------------------ */
 
 export async function build({ root = ROOT, rawNotes, render, site = SITE, now = new Date() }) {
-  const notes = prepareNotes(rawNotes, render, site);
+  const notes = prepareNotes(rawNotes, render);
   if (!notes.length && !process.env.ALLOW_EMPTY) {
     throw new Error('Firestore returned no notes. Refusing to publish an empty site. ' +
       '(Set ALLOW_EMPTY=1 if that is really what you want.)');
   }
   const summaries = notes.map(summaryOf);
-  const orderedSummaries = orderNotesForList(summaries);
-  const assetVersion = await computeAssetHash(root);
 
   const notesDir = path.join(root, ESSAY_PATH.slice(1));
   await fs.rm(notesDir, { recursive: true, force: true });
   await fs.mkdir(notesDir, { recursive: true });
 
   for (const n of notes) {
-    await fs.writeFile(path.join(notesDir, `${n.slug}.html`), renderEssayPage(n, summaries, site, assetVersion));
+    await fs.writeFile(path.join(notesDir, `${n.slug}.html`), renderEssayPage(n, summaries, site));
   }
 
   // Old addresses of renamed essays keep working
@@ -406,35 +349,28 @@ export async function build({ root = ROOT, rawNotes, render, site = SITE, now = 
   await fs.writeFile(path.join(root, 'sitemap.xml'), buildSitemap(notes, site));
   await fs.writeFile(path.join(root, 'rss.xml'), buildRss(notes, site, now));
 
-  // Fill the marker regions in notes.html (pinned essay first if any)
+  // Fill the marker regions in the two pages that list essays
   const notesPage = path.join(root, 'notes.html');
   let html = await fs.readFile(notesPage, 'utf8');
-  html = injectMarker(html, 'NOTES', orderedSummaries
+  html = injectMarker(html, 'NOTES', summaries
     .map((n, i) => noteCardMarkup(n, { featured: i === 0, delay: 0, animate: false })).join(''));
   html = html.replace('id="notes-list" aria-busy="true"', 'id="notes-list" aria-busy="false"');
-  html = injectMarker(html, 'NOTESJSON', `<script type="application/json" id="ssr-notes">${jsonForScript(orderedSummaries)}</script>`);
-  html = stampAssets(html, assetVersion);
+  html = injectMarker(html, 'NOTESJSON', `<script type="application/json" id="ssr-notes">${jsonForScript(summaries)}</script>`);
+  html = injectMarker(html, 'ICONS', SPRITE);
   await fs.writeFile(notesPage, html);
 
-  // Fill the marker regions in index.html
   const homePage = path.join(root, 'index.html');
   html = await fs.readFile(homePage, 'utf8');
   if (summaries.length) {
     html = injectMarker(html, 'LATEST',
       `<div id="latest-note-widget" class="clickable">${latestWidgetMarkup(summaries[0])}</div>`);
-    const label = `${summaries.length} ${summaries.length === 1 ? 'essay' : 'essays'} published`;
-    html = injectMarker(html, 'STATS',
-      `<span class="hero-stats">${icon('penNib')} ${esc(label)}</span>`, { optional: true });
-    const tagsMarkup = topTagLinksMarkup(summaries);
-    if (tagsMarkup) {
-      html = injectMarker(html, 'TAGS', tagsMarkup, { optional: true });
-    }
   }
-  html = injectMarker(html, 'HOME', `<script type="application/json" id="ssr-home">${jsonForScript({ builtAt, ids: summaries.map((n) => n.id) })}</script>`);
-  html = stampAssets(html, assetVersion);
+  const topics = new Set(summaries.flatMap((n) => n.tags)).size;
+  html = injectMarker(html, 'ICONS', SPRITE);
+  html = injectMarker(html, 'HOME', `<script type="application/json" id="ssr-home">${jsonForScript({ builtAt, ids: summaries.map((n) => n.id), topics })}</script>`);
   await fs.writeFile(homePage, html);
 
-  return { count: notes.length, redirects, builtAt, assetVersion, slugs: notes.map((n) => n.slug) };
+  return { count: notes.length, redirects, builtAt, slugs: notes.map((n) => n.slug) };
 }
 
 /* ------------------------------------------------------------------ */

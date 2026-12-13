@@ -1,6 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /adminwithpassword
-Disallow: /adminwithpassword.html
 
 Sitemap: https://sharathkumargunti.web.app/sitemap.xml

@@ -1,14 +1,12 @@
 // Entry point for /notes: the essay list (pre-rendered by the build, enhanced here)
 // and a fallback reader for essays that have not been built into /essays/<slug> yet.
-import { initTheme, startAnalytics, readSaved, loadScript, LIBS, LIB_INTEGRITY } from "/assets/site.js";
+import { initTheme, startAnalytics, readSaved, loadScript, LIBS, icon, setFooterYear } from "/assets/site.js";
 import { SITE } from "/assets/firebase-config.js";
 import { getFirebase } from "/assets/firebase.js";
 import {
   ESSAY_PATH, esc, tagsOf, toIso, bylineDate, readingMinutes, makeExcerpt, roughPlainFromMarkdown, stripHtml,
-  baseSlug, assignSlugs, orderNotesForList, noteCardMarkup, articleMarkup, addHeadingIds, tocMarkup, purifyHook,
-  relatedNotes, preprocessMarkdown, transformCallouts,
+  baseSlug, assignSlugs, noteCardMarkup, articleMarkup, addHeadingIds, tocMarkup, purifyHook, relatedNotes,
 } from "/assets/util.js";
-import { icon } from "/assets/icons.js";
 import { enhanceArticle, initArticleUi, syncBookmark } from "/assets/article.js";
 
 const $ = (id) => document.getElementById(id);
@@ -16,9 +14,7 @@ const gridView = $("grid-view");
 const singleNote = $("single-note");
 const listEl = $("notes-list");
 const filterBar = $("filter-bar");
-const searchWrap = $("search-wrap");
 const searchInput = $("note-search");
-const searchClear = $("search-clear");
 const resultsMeta = $("results-meta");
 const backLink = $("back-link");
 const backText = $("back-text");
@@ -26,6 +22,7 @@ const progressBox = $("progress-container");
 
 initTheme();
 initArticleUi({ progress: true });
+setFooterYear();
 startAnalytics();
 
 function readSsr() {
@@ -43,14 +40,13 @@ const params = new URLSearchParams(location.search);
    ====================================================================== */
 let notes = [];
 let activeFilter = (params.get("tag") || params.get("topic") || "all").trim().toLowerCase() || "all";
-let searchText = (params.get("q") || "").trim().toLowerCase();
+let searchText = "";
 let searchIndex = null;
 let searchIndexPromise = null;
 let saved = readSaved();
-let searchTimer = null;
 
-function emptyState(iconName, text) {
-  return `<div class="empty-state">${icon(iconName)}<p>${esc(text)}</p></div>`;
+function emptyState(name, text, extra = "") {
+  return `<div class="empty-state">${icon(name)}<p>${esc(text)}</p>${extra}</div>`;
 }
 
 function toSummary(n, slug, plain) {
@@ -60,7 +56,6 @@ function toSummary(n, slug, plain) {
     title: n.title || "Untitled",
     excerpt: (n.excerpt || "").trim() || makeExcerpt(plain, 240),
     tags: tagsOf(n),
-    featured: Boolean(n.featured),
     createdAt: toIso(n.createdAt),
     updatedAt: toIso(n.updatedAt),
     mins: readingMinutes(plain),
@@ -75,7 +70,7 @@ async function loadLiveSummaries() {
   const raw = [];
   snap.forEach((d) => raw.push({ id: d.id, ...d.data() }));
   const slugs = assignSlugs(raw);
-  return orderNotesForList(raw.map((n) => toSummary(n, slugs.get(n.id), roughPlainFromMarkdown(n.content))));
+  return raw.map((n) => toSummary(n, slugs.get(n.id), roughPlainFromMarkdown(n.content)));
 }
 
 function loadSearchIndex() {
@@ -88,25 +83,6 @@ function loadSearchIndex() {
   return searchIndexPromise;
 }
 
-function syncUrl() {
-  const p = new URLSearchParams();
-  if (activeFilter !== "all") p.set("tag", activeFilter);
-  if (searchText) p.set("q", searchText);
-  const qs = p.toString();
-  history.replaceState(null, "", qs ? `/notes?${qs}` : "/notes");
-}
-
-function syncSearchUi() {
-  const hasVal = Boolean(searchInput && searchInput.value.length);
-  if (searchWrap) searchWrap.classList.toggle("has-value", hasVal);
-  if (searchClear) searchClear.hidden = !hasVal;
-}
-
-function updateSavedCount() {
-  const el = $("saved-pill-count");
-  if (el) el.textContent = String(notes.filter((n) => saved.includes(n.id)).length);
-}
-
 function buildFilters() {
   const counts = {};
   notes.forEach((n) => tagsOf(n).forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
@@ -116,7 +92,7 @@ function buildFilters() {
   let html =
     `<div class="filter-group">` +
     `<button type="button" class="filter-tag" data-filter="all">All Topics <span class="pill-count">${notes.length}</span></button>` +
-    `<button type="button" class="filter-tag" data-filter="saved">${icon("bookmarkSolid")} Saved <span class="pill-count" id="saved-pill-count">${savedCount}</span></button>` +
+    `<button type="button" class="filter-tag" data-filter="saved">${icon("bookmark")} Saved <span class="pill-count" id="saved-pill-count">${savedCount}</span></button>` +
     `</div>`;
   if (tags.length) {
     html += `<div class="filter-divider"></div><div class="filter-group">` +
@@ -139,7 +115,7 @@ function syncFilterPills() {
     activeFilter = "all";
     const all = filterBar.querySelector('.filter-tag[data-filter="all"]');
     if (all) { all.classList.add("active"); all.setAttribute("aria-pressed", "true"); }
-    syncUrl();
+    if (location.search) history.replaceState(null, "", "/notes");
   }
 }
 
@@ -157,7 +133,8 @@ function matches(n, terms) {
 
 function applyFilters(animate = true) {
   if (!notes.length) {
-    listEl.innerHTML = emptyState("penNib", "No essays published yet.");
+    listEl.innerHTML = emptyState("pen", "No essays are published yet. The first ones are on their way.",
+      `<div class="empty-actions"><a class="btn-inline" href="/">Back home</a></div>`);
     listEl.setAttribute("aria-busy", "false");
     return;
   }
@@ -168,11 +145,14 @@ function applyFilters(animate = true) {
     const msg = activeFilter === "saved" && !searchText
       ? "You have not saved any essays yet."
       : searchText ? `No essays match "${searchText}".` : "No essays in this topic yet.";
-    listEl.innerHTML = emptyState(activeFilter === "saved" ? "bookmark" : "search", msg);
+    listEl.innerHTML = emptyState(activeFilter === "saved" ? "bookmark" : "search", msg,
+      activeFilter === "saved" || searchText
+        ? `<div class="empty-actions"><button type="button" class="btn-inline" id="clear-filters">Show all essays</button></div>`
+        : "");
   } else {
     const featuredOn = activeFilter === "all" && !searchText;
     listEl.innerHTML = filtered
-      .map((n, i) => noteCardMarkup(n, { featured: featuredOn && i === 0, delay: Math.min(i, 8) * 0.05, animate }))
+      .map((n, i) => noteCardMarkup(n, { featured: featuredOn && i === 0, delay: Math.min(i, 8) * 0.06, animate }))
       .join("");
   }
   listEl.setAttribute("aria-busy", "false");
@@ -184,31 +164,42 @@ function applyFilters(animate = true) {
   }
 }
 
+function loadErrorState(err) {
+  const offline = navigator.onLine === false;
+  const msg = offline
+    ? "You seem to be offline. Reconnect, then try again."
+    : "The essays could not be loaded just now.";
+  listEl.innerHTML = emptyState("alert", msg,
+    `<div class="empty-actions">` +
+    `<button type="button" class="btn-inline solid" id="retry-btn">${icon("retry")} Try again</button>` +
+    `<a class="btn-inline" href="/">Back home</a></div>`);
+  listEl.setAttribute("aria-busy", "false");
+  if (resultsMeta) resultsMeta.textContent = "";
+  console.error("Could not load notes:", err);
+  const retry = $("retry-btn");
+  if (retry) {
+    retry.addEventListener("click", () => {
+      listEl.setAttribute("aria-busy", "true");
+      listEl.innerHTML = `<div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>`;
+      openList();
+    }, { once: true });
+  }
+}
+
+let listBound = false;
+
 async function openList() {
   progressBox.style.display = "none";
-  const ssrPrerendered = Boolean(ssr && listEl.querySelector(".note-card"));
   try {
-    notes = ssr ? orderNotesForList(ssr) : (await loadLiveSummaries());
+    notes = ssr || (await loadLiveSummaries());
   } catch (err) {
-    console.error("Could not load notes:", err);
-    listEl.innerHTML = emptyState("alertTriangle", "Could not load notes. Please refresh the page.");
-    listEl.setAttribute("aria-busy", "false");
+    loadErrorState(err);
     return;
   }
-
-  if (searchText) {
-    searchInput.value = searchText;
-    loadSearchIndex();
-  }
-  syncSearchUi();
   buildFilters();
-
-  // Skip initial DOM rewrite when the static HTML already matches the default view.
-  if (!ssrPrerendered || activeFilter !== "all" || searchText) {
-    applyFilters(!ssrPrerendered);
-  } else {
-    listEl.setAttribute("aria-busy", "false");
-  }
+  applyFilters(!ssr); // pre-rendered cards are already visible: do not replay the entrance animation
+  if (listBound) return; // a retry must not attach the listeners twice
+  listBound = true;
 
   filterBar.addEventListener("click", (e) => {
     const btn = e.target.closest(".filter-tag");
@@ -216,65 +207,45 @@ async function openList() {
     activeFilter = (btn.dataset.filter || "all").trim().toLowerCase();
     syncFilterPills();
     applyFilters(true);
-    syncUrl();
+    history.replaceState(null, "", activeFilter !== "all" ? `/notes?tag=${encodeURIComponent(activeFilter)}` : "/notes");
   });
 
-  const runSearch = () => {
-    searchText = searchInput.value.trim().toLowerCase();
-    syncSearchUi();
-    if (searchText) loadSearchIndex();
-    applyFilters(false);
-    syncUrl();
-  };
+  listEl.addEventListener("click", (e) => {
+    if (!e.target.closest("#clear-filters")) return;
+    activeFilter = "all";
+    searchText = "";
+    searchInput.value = "";
+    syncFilterPills();
+    applyFilters(true);
+    history.replaceState(null, "", "/notes");
+    searchInput.focus();
+  });
 
   searchInput.addEventListener("input", () => {
-    syncSearchUi();
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(runSearch, 150);
+    searchText = searchInput.value.trim().toLowerCase();
+    if (searchText) loadSearchIndex();
+    applyFilters(false);
   });
-
-  if (searchClear) {
-    searchClear.addEventListener("click", () => {
-      clearTimeout(searchTimer);
-      searchInput.value = "";
-      searchText = "";
-      syncSearchUi();
-      applyFilters(false);
-      syncUrl();
-      searchInput.focus();
-    });
-  }
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && document.activeElement === searchInput && searchInput.value) {
-      clearTimeout(searchTimer);
       searchInput.value = "";
       searchText = "";
-      syncSearchUi();
       applyFilters(false);
-      syncUrl();
       searchInput.blur();
     } else if (e.key === "/" && document.activeElement !== searchInput && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
       e.preventDefault();
       searchInput.focus();
     }
   });
-
-  // Cross-tab bookmark sync
-  window.addEventListener("storage", (e) => {
-    if (e.key !== "savedNotes") return;
-    saved = readSaved();
-    updateSavedCount();
-    if (activeFilter === "saved") applyFilters(false);
-  });
 }
 
 /* ======================================================================
    FALLBACK READER (essays published since the last build)
    ====================================================================== */
-function readerMessage(iconName, text) {
+function readerMessage(name, text) {
   singleNote.innerHTML =
-    `<div class="reader-status">${icon(iconName)}<p>${esc(text)}</p>` +
+    `<div class="reader-status">${icon(name)}<p>${esc(text)}</p>` +
     `<p><a href="/notes">Browse all essays</a></p></div>`;
 }
 
@@ -292,17 +263,13 @@ async function fetchNote(id, slug) {
 }
 
 async function renderReader(note) {
-  await Promise.all([
-    loadScript(LIBS.marked, LIB_INTEGRITY.marked),
-    loadScript(LIBS.purify, LIB_INTEGRITY.purify),
-  ]);
+  await Promise.all([loadScript(LIBS.marked), loadScript(LIBS.purify)]);
   if (!window.__purifyHooked) {
     const host = new URL(SITE.url).hostname;
     window.DOMPurify.addHook("afterSanitizeAttributes", (n) => purifyHook(n, host));
     window.__purifyHooked = true;
   }
-  const md = preprocessMarkdown(String(note.content || ""));
-  const clean = transformCallouts(window.DOMPurify.sanitize(window.marked.parse(md)));
+  const clean = window.DOMPurify.sanitize(window.marked.parse(String(note.content || "")));
   const { html: bodyHtml, headings } = addHeadingIds(clean);
   const mins = readingMinutes(stripHtml(clean));
   const tags = tagsOf(note);
@@ -340,17 +307,17 @@ async function openReader(id, slug) {
   document.title = "Loading essay | Sharath Kumar Gunti";
   const robots = document.createElement("meta");
   robots.name = "robots";
-  robots.content = "noindex";
+  robots.content = "noindex"; // the pre-rendered page is the one to index
   document.head.appendChild(robots);
   singleNote.innerHTML = `<div class="reader-status" role="status"><div class="spin"></div><p>Loading essay...</p></div>`;
 
   try {
     const note = await fetchNote(id, slug);
-    if (!note) { document.title = "Essay not found | Sharath Kumar Gunti"; readerMessage("alertTriangle", "This essay could not be found."); return; }
+    if (!note) { document.title = "Essay not found | Sharath Kumar Gunti"; readerMessage("alert", "This essay could not be found."); return; }
     await renderReader(note);
   } catch (err) {
     console.error("Could not load essay:", err);
-    readerMessage("alertTriangle", "Could not load this essay. Please try again.");
+    readerMessage("alert", "Could not load this essay. Please try again.");
   }
 }
 

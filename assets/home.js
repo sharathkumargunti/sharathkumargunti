@@ -1,15 +1,16 @@
 // Entry point for the home page.
-import { initTheme, showToast, startAnalytics, readSaved } from "/assets/site.js";
+import { initTheme, showToast, startAnalytics, readSaved, setFooterYear, icon } from "/assets/site.js";
+import { SITE } from "/assets/firebase-config.js";
 import { getFirebase } from "/assets/firebase.js";
 import { latestWidgetMarkup } from "/assets/util.js";
-import { icon } from "/assets/icons.js";
 
 initTheme();
+setFooterYear();
 startAnalytics();
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// bfcache fix: returning with the Back button must not show a faded-out page
+// bfcache fix: coming back with the Back button must not show a faded-out page
 window.addEventListener("pageshow", () => document.body.classList.remove("fade-out"));
 
 function navigateWithFade(url) {
@@ -18,42 +19,60 @@ function navigateWithFade(url) {
   setTimeout(() => { window.location.href = url; }, 180);
 }
 
-// Smooth fade for internal HTML navigation links
+// Smooth fade for internal links (delegated so dynamically injected links work too)
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a");
   if (!a) return;
   if (a.target === "_blank" || a.hasAttribute("download") || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
-  if (!a.href || a.hostname !== location.hostname) return;
+  if (!a.href || a.protocol === "mailto:" || a.hostname !== location.hostname) return;
   const u = new URL(a.href);
-  if (u.pathname.endsWith(".xml") || u.pathname.endsWith(".json")) return;
   if (u.pathname === location.pathname && u.search === location.search && u.hash) return;
   e.preventDefault();
   navigateWithFade(a.href);
 });
 
+// Optional contact email icon driven by SITE.contactEmail
+if (SITE.contactEmail && SITE.contactEmail.trim()) {
+  const icons = document.querySelector(".social-icons");
+  if (icons) {
+    const a = document.createElement("a");
+    a.href = `mailto:${SITE.contactEmail.trim()}`;
+    a.setAttribute("aria-label", "Email");
+    a.title = "Email";
+    a.innerHTML = icon("mail");
+    icons.appendChild(a);
+  }
+}
+
 /* ---------- build-time data (essay ids, latest essay) ---------- */
 let ssrHome = null;
 try { ssrHome = JSON.parse(document.getElementById("ssr-home").textContent); } catch { /* not built yet */ }
 
-function syncSavedPill() {
-  try {
-    const ids = ssrHome && Array.isArray(ssrHome.ids) ? new Set(ssrHome.ids) : null;
-    const saved = readSaved().filter((id) => !ids || ids.has(id));
-    const pill = document.getElementById("saved-topic-pill");
-    const text = document.getElementById("saved-count-text");
-    if (!pill || !text) return;
-    if (saved.length) {
-      text.textContent = `Saved (${saved.length})`;
-      pill.hidden = false;
-    } else {
-      pill.hidden = true;
-    }
-  } catch { /* ignore */ }
-}
-syncSavedPill();
-window.addEventListener("storage", (e) => { if (e.key === "savedNotes") syncSavedPill(); });
+// Small line under the hero actions, from build-time data (hidden when there is none)
+try {
+  const meta = document.getElementById("hero-meta");
+  const count = ssrHome && Array.isArray(ssrHome.ids) ? ssrHome.ids.length : 0;
+  const topics = ssrHome && Number.isFinite(ssrHome.topics) ? ssrHome.topics : 0;
+  if (meta && count > 0) {
+    meta.textContent = `${count} ${count === 1 ? "essay" : "essays"} published` +
+      (topics > 0 ? ` across ${topics} topics` : "") + " — newest first";
+    meta.hidden = false;
+  }
+} catch { /* ignore */ }
 
-// Latest essay: written into the page by the build. Fallback for local previews.
+// Saved pill: only count essays that still exist
+try {
+  const ids = ssrHome && Array.isArray(ssrHome.ids) ? new Set(ssrHome.ids) : null;
+  const saved = readSaved().filter((id) => !ids || ids.has(id));
+  const pill = document.getElementById("saved-topic-pill");
+  const text = document.getElementById("saved-count-text");
+  if (saved.length && pill && text) {
+    text.textContent = `Saved (${saved.length})`;
+    pill.hidden = false;
+  }
+} catch { /* ignore */ }
+
+// Latest essay: normally written into the page by the build. Fallback for local previews.
 try { localStorage.removeItem("cachedLatestEssay"); } catch { /* ignore */ }
 const widget = document.getElementById("latest-note-widget");
 if (widget && !widget.querySelector(".latest-link")) {
@@ -65,24 +84,40 @@ if (widget && !widget.querySelector(".latest-link")) {
       widget.classList.add("clickable");
       widget.innerHTML = latestWidgetMarkup(n);
     })
-    .catch(() => { /* keep static fallback text */ });
+    .catch(() => { /* keep the static text */ });
 }
 
-/* ---------- contact form (name + message only) ---------- */
+/* ---------- contact form ---------- */
 const contactForm = document.getElementById("contact-form");
 const submitBtn = document.getElementById("submit-btn");
 const nameInput = document.getElementById("visitor-name");
 const messageInput = document.getElementById("visitor-message");
 const honeypotInput = document.getElementById("website-url");
 const charCounter = document.getElementById("char-counter");
+const fallbackNote = document.getElementById("contact-fallback");
 
-// Lazy-load Firestore SDK as soon as someone interacts with the form
+const SUBMIT_HTML = `${icon("send")} Send message`;
+
+const fields = [
+  { input: nameInput, error: document.getElementById("name-error"), empty: (v) => !v },
+  { input: messageInput, error: document.getElementById("message-error"), empty: (v) => !v },
+];
+
+/** Show or hide one field's inline error, and tell assistive tech about it. */
+function setFieldError(field, invalid) {
+  field.input.classList.toggle("error", invalid);
+  field.input.setAttribute("aria-invalid", String(invalid));
+  if (field.error) field.error.hidden = !invalid;
+}
+
+for (const field of fields) {
+  field.input.addEventListener("input", () => setFieldError(field, false));
+}
+
+// Start loading the database library as soon as someone touches the form
 contactForm.addEventListener("focusin", () => { getFirebase().catch(() => {}); }, { once: true });
 
-nameInput.addEventListener("input", () => nameInput.classList.remove("error"));
-
 messageInput.addEventListener("input", () => {
-  messageInput.classList.remove("error");
   const len = messageInput.value.length;
   if (len > 0) { charCounter.hidden = false; charCounter.textContent = `${len} / 2000`; }
   else charCounter.hidden = true;
@@ -92,12 +127,24 @@ messageInput.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); contactForm.requestSubmit(); }
 });
 
+/** Only shown when SITE.contactEmail is filled in: a way out if the database is down. */
+function showFallback() {
+  if (!fallbackNote) return;
+  const email = (SITE.contactEmail || "").trim();
+  if (email) {
+    fallbackNote.innerHTML = `Not working? Email me at <a href="mailto:${email}">${email}</a>.`;
+  } else {
+    fallbackNote.textContent = "Not working? Please try again in a little while.";
+  }
+  fallbackNote.hidden = false;
+}
+
 contactForm.addEventListener("submit", async (e) => {
   e.preventDefault();
 
   // Silent honeypot check
   if (honeypotInput && honeypotInput.value.trim() !== "") {
-    showToast("Message sent successfully.", "success");
+    showToast("Message sent successfully!", "success");
     contactForm.reset();
     charCounter.hidden = true;
     return;
@@ -105,12 +152,17 @@ contactForm.addEventListener("submit", async (e) => {
 
   const name = nameInput.value.trim();
   const message = messageInput.value.trim();
-  let hasError = false;
-  nameInput.classList.remove("error");
-  messageInput.classList.remove("error");
-  if (!name) { nameInput.classList.add("error"); hasError = true; }
-  if (!message) { messageInput.classList.add("error"); hasError = true; }
-  if (hasError) { showToast("Please fill out the highlighted fields.", "warning"); return; }
+  let firstInvalid = null;
+  for (const field of fields) {
+    const invalid = field.empty(field.input.value.trim());
+    setFieldError(field, invalid);
+    if (invalid && !firstInvalid) firstInvalid = field.input;
+  }
+  if (firstInvalid) {
+    showToast("Please fill out the highlighted fields.", "warning");
+    firstInvalid.focus();
+    return;
+  }
 
   let lastMsgAt = 0;
   try { lastMsgAt = parseInt(localStorage.getItem("lastMsgAt") || "0", 10); } catch { /* ignore */ }
@@ -119,21 +171,23 @@ contactForm.addEventListener("submit", async (e) => {
     return;
   }
 
-  submitBtn.innerHTML = `${icon("spinner", "ico-spin")} Sending...`;
+  submitBtn.innerHTML = `${icon("loader", "ic-spin")} Sending...`;
   submitBtn.disabled = true;
+  if (fallbackNote) fallbackNote.hidden = true;
 
   try {
     const { db, collection, addDoc, serverTimestamp } = await getFirebase();
     await addDoc(collection(db, "messages"), { name, message, timestamp: serverTimestamp() });
-    showToast("Message sent successfully.", "success");
+    showToast("Message sent successfully!", "success");
     try { localStorage.setItem("lastMsgAt", Date.now().toString()); } catch { /* ignore */ }
     contactForm.reset();
     charCounter.hidden = true;
   } catch (error) {
     console.error("Error adding document:", error);
-    showToast("Could not reach the database. Please try again.", "error");
+    showToast("Could not send that message. Please try again.", "error");
+    showFallback();
   } finally {
-    submitBtn.innerHTML = `${icon("paperPlane")} Send Message`;
+    submitBtn.innerHTML = SUBMIT_HTML;
     submitBtn.disabled = false;
   }
 });

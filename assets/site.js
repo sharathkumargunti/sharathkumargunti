@@ -1,9 +1,12 @@
 // Small DOM helpers shared by the public pages.
 import { firebaseConfig, SITE } from "/assets/firebase-config.js";
-import { icon } from "/assets/icons.js";
 
-export const DARK_THEME_COLOR = "#151311";
-export const LIGHT_THEME_COLOR = "#FCE5CD";
+/* ---------- icons ---------- */
+/** Markup for one icon from the inline sprite (see assets/icons.js). */
+export function icon(name, className = "") {
+  const cls = className ? `ic ${className}` : "ic";
+  return `<svg class="${cls}" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-${name}"></use></svg>`;
+}
 
 /* ---------- theme ---------- */
 export function initTheme() {
@@ -11,22 +14,33 @@ export function initTheme() {
   if (!btn) return;
   const root = document.documentElement;
   const meta = document.getElementById("theme-color-meta");
-  const sync = () => btn.setAttribute("aria-pressed", String(root.classList.contains("dark-mode")));
+  const sync = () => {
+    const dark = root.classList.contains("dark-mode");
+    btn.setAttribute("aria-pressed", String(dark));
+    // Name the action, not the current state: screen readers announce this label.
+    btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+  };
   sync();
   btn.addEventListener("click", () => {
     const dark = root.classList.toggle("dark-mode");
     try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* private mode */ }
-    if (meta) meta.setAttribute("content", dark ? DARK_THEME_COLOR : LIGHT_THEME_COLOR);
+    if (meta) meta.setAttribute("content", dark ? "#121212" : "#FCE5CD");
     sync();
   });
 }
 
+/* ---------- footer year ---------- */
+export function setFooterYear() {
+  const now = String(new Date().getFullYear());
+  document.querySelectorAll("[data-year]").forEach((el) => { el.textContent = now; });
+}
+
 /* ---------- toast ---------- */
 const TOAST_ICONS = {
-  success: "checkCircle",
-  error: "timesCircle",
-  warning: "alertTriangle",
-  info: "checkCircle",
+  success: "check-circle",
+  error: "x-circle",
+  warning: "alert",
+  info: "check-circle",
 };
 
 export function showToast(message, type = "info", ms = 3000) {
@@ -34,10 +48,10 @@ export function showToast(message, type = "info", ms = 3000) {
   if (!box) return;
   const t = document.createElement("div");
   t.className = `toast ${type}`;
-  t.innerHTML = icon(TOAST_ICONS[type] || TOAST_ICONS.info);
   const text = document.createElement("span");
   text.textContent = message;
-  t.append(" ", text);
+  t.insertAdjacentHTML("afterbegin", icon(TOAST_ICONS[type] || TOAST_ICONS.info));
+  t.append(text);
   box.appendChild(t);
   setTimeout(() => t.remove(), ms);
 }
@@ -78,19 +92,12 @@ export function loadStyle(href, integrity = "") {
   document.head.appendChild(l);
 }
 
-/* Pinned third-party libraries (only fetched where needed). Run `npm run sri` to populate hashes. */
+/* Pinned third-party libraries (only fetched where needed) */
 export const LIBS = {
   marked: "https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js",
   purify: "https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js",
   hljs: "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js",
   hljsCss: "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css",
-};
-
-export const LIB_INTEGRITY = {
-  marked: "",
-  purify: "",
-  hljs: "",
-  hljsCss: "",
 };
 
 /* ---------- analytics (public pages only, after the page is idle) ---------- */

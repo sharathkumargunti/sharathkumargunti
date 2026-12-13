@@ -21,6 +21,8 @@ export const SITE = {
   // custom domain later, change it here and redeploy.
   url: "https://sharathkumargunti.web.app",
   name: "Sharath Kumar Gunti",
+  // Shown as a mail icon on the home page when filled in, e.g. "you@example.com".
+  contactEmail: "",
   // Firebase Analytics on the public pages (never on the admin panel). Visitors who
   // send Do Not Track or Global Privacy Control are skipped. Set to false to turn off.
   analytics: true,

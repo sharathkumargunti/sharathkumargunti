@@ -1,13 +1,12 @@
 // Pure helpers shared by the public pages, the admin panel and scripts/build.mjs.
 // Nothing in this file touches the DOM or browser globals, so it also runs in Node.
-// Keeping slug, excerpt, callout, footnote and markup logic in ONE place ensures
-// the admin panel, static build and browser always agree.
-
-import { icon } from './icons.js';
+// Keeping slug, excerpt and markup logic in ONE place means the admin panel, the
+// static build and the browser can never disagree about a note's URL or card.
 
 export const SITE_TZ = 'Asia/Kolkata';
 
-// Where generated essay pages live: /essays/<slug>.
+// Where the generated essay pages live: /essays/<slug>. (Not under /notes/, because /notes is the
+// list page and a folder with the same name as a page can confuse static hosting.)
 export const ESSAY_PATH = '/essays';
 
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -44,8 +43,6 @@ export function roughPlainFromMarkdown(md) {
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[\^[^\]]+\]:.*$/gm, ' ')
-    .replace(/\[\^[^\]]+\]/g, ' ')
     .replace(/<[^>]*>/g, ' ')
     .replace(/^[\s>#*+-]+/gm, ' ')
     .replace(/[*_`~|]+/g, ' ')
@@ -147,120 +144,12 @@ export function assignSlugs(notes) {
   return map;
 }
 
-/* ---------------- Markdown extensions: footnotes & callouts ---------------- */
-
-/**
- * Lightweight footnote preprocessor: extracts `[^id]: explanation` definitions outside
- * fenced code blocks and converts inline `[^id]` references into numbered superscripts
- * plus a bottom `<section class="footnotes">` list.
- */
-export function preprocessMarkdown(markdown) {
-  const src = String(markdown ?? '');
-  const lines = src.split('\n');
-  const defs = new Map();
-  const kept = [];
-  let inFence = false;
-
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    if (/^\s*(`{3,}|~{3,})/.test(line)) {
-      inFence = !inFence;
-      kept.push(line);
-      continue;
-    }
-    if (!inFence) {
-      const m = line.match(/^\[\^([^\]]+)\]:\s*(.+)$/);
-      if (m) {
-        const key = m[1].trim();
-        let val = m[2].trim();
-        while (i + 1 < lines.length && /^(?:\t| {2,})\S/.test(lines[i + 1])) {
-          i += 1;
-          val += ' ' + lines[i].trim();
-        }
-        defs.set(key, val);
-        continue;
-      }
-    }
-    kept.push(line);
-  }
-
-  if (!defs.size) return src;
-
-  const order = [];
-  const nums = new Map();
-  inFence = false;
-
-  const outLines = kept.map((line) => {
-    if (/^\s*(`{3,}|~{3,})/.test(line)) {
-      inFence = !inFence;
-      return line;
-    }
-    if (inFence) return line;
-    return line.replace(/\[\^([^\]]+)\]/g, (full, rawKey) => {
-      const key = rawKey.trim();
-      if (!defs.has(key)) return full;
-      if (!nums.has(key)) {
-        order.push(key);
-        nums.set(key, order.length);
-      }
-      const n = nums.get(key);
-      return `<sup class="fn-ref" id="fnref-${n}"><a href="#fn-${n}" aria-label="Footnote ${n}">[${n}]</a></sup>`;
-    });
-  });
-
-  if (!order.length) return src;
-
-  const items = order.map((key, idx) => {
-    const n = idx + 1;
-    const text = esc(defs.get(key)).replace(
-      /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
-      '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
-    );
-    return `<li id="fn-${n}">${text} <a href="#fnref-${n}" class="footnote-backref" aria-label="Back to reference ${n}">&#8617;</a></li>`;
-  }).join('\n');
-
-  return `${outLines.join('\n')}\n\n<section class="footnotes" aria-label="Footnotes"><p class="footnotes-title">Notes</p><ol>\n${items}\n</ol></section>\n`;
-}
-
-const CALLOUT_LABELS = {
-  NOTE: 'Note',
-  TIP: 'Tip',
-  IMPORTANT: 'Important',
-  WARNING: 'Warning',
-};
-
-/**
- * Converts GitHub-style callout blockquotes (`> [!NOTE] ...`) in sanitised HTML
- * into styled `<aside class="callout callout-note">` blocks.
- */
-export function transformCallouts(html) {
-  return String(html ?? '').replace(
-    /<blockquote>\s*<p>\s*\[!(NOTE|TIP|IMPORTANT|WARNING)\](?:<br\s*\/?>|\s+)([\s\S]*?)<\/blockquote>/gi,
-    (_m, rawKind, rest) => {
-      const kind = rawKind.toUpperCase();
-      const cls = kind.toLowerCase();
-      const label = CALLOUT_LABELS[kind] || kind;
-      return `<aside class="callout callout-${cls}"><p class="callout-title">${label}</p><p>${rest}</aside>`;
-    }
-  );
-}
-
-/** Extracts the first safe image URL in rendered essay HTML for dynamic social cards. */
-export function firstImageOf(html, siteUrl = '') {
-  const m = String(html ?? '').match(/<img\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)')/i);
-  const src = m ? decodeEntities(m[1] || m[2] || '').trim() : '';
-  if (!src) return '';
-  if (/^https:\/\//i.test(src)) return src;
-  if (src.startsWith('/') && siteUrl) return `${siteUrl.replace(/\/+$/, '')}${src}`;
-  return '';
-}
-
 /* ---------------- article HTML helpers (string based, no DOM) ---------------- */
 
 const RESERVED_IDS = new Set([
-  'main', 'article-title', 'article-body', 'lightbox', 'lightbox-img', 'lightbox-close', 'lightbox-caption',
-  'toast-container', 'progress-bar', 'progress-container', 'main-nav', 'back-link', 'notes-list',
-  'read-next-grid', 'rn-title', 'toc-title', 'bookmark-btn', 'scroll-top', 'dark-mode-toggle',
+  'main', 'article-title', 'article-body', 'lightbox', 'lightbox-img', 'toast-container',
+  'progress-bar', 'progress-container', 'main-nav', 'back-link', 'notes-list', 'read-next-grid',
+  'rn-title', 'toc-title', 'bookmark-btn', 'scroll-top', 'dark-mode-toggle',
 ]);
 
 /** Adds stable, readable ids to h2/h3 and returns them for a table of contents. */
@@ -292,12 +181,7 @@ export function tocMarkup(headings) {
   const items = headings
     .map((h) => `<li${h.level === 3 ? ' class="toc-h3"' : ''}><a href="#${esc(h.id)}">${esc(h.text)}</a></li>`)
     .join('');
-  return (
-    `<details class="toc-card" id="toc-card" open>` +
-    `<summary class="toc-title" id="toc-title"><span>Table of contents</span>${icon('chevronDown', 'toc-chevron')}</summary>` +
-    `<nav aria-labelledby="toc-title"><ul>${items}</ul></nav>` +
-    `</details>`
-  );
+  return `<nav class="toc-card" aria-labelledby="toc-title"><div class="toc-title" id="toc-title">Table of contents</div><ul>${items}</ul></nav>`;
 }
 
 /**
@@ -332,24 +216,22 @@ export function jsonForScript(value) {
 
 /* ---------------- shared markup ---------------- */
 
-/** Order notes for the /notes list: newest pinned essay first (if any), then chronological. */
-export function orderNotesForList(notes) {
-  const idx = notes.findIndex((n) => n && n.featured);
-  if (idx <= 0) return notes;
-  return [notes[idx], ...notes.slice(0, idx), ...notes.slice(idx + 1)];
+/** One icon from the inline sprite that every page carries. Pure string, no DOM. */
+export function icon(name, className = '') {
+  const cls = className ? `ic ${className}` : 'ic';
+  return `<svg class="${cls}" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-${name}"></use></svg>`;
 }
 
-/** Note summary shape used everywhere: {id, slug, href?, title, excerpt, tags, createdAt, updatedAt, mins, featured?} */
+/** Note summary shape used everywhere: {id, slug, href?, title, excerpt, tags, createdAt, updatedAt, mins} */
 export function noteCardMarkup(n, { featured = false, delay = 0, animate = true } = {}) {
   const href = n.href || `${ESSAY_PATH}/${n.slug}`;
   const tag = (n.tags && n.tags[0]) || '';
   const date = formatDate(n.createdAt || n.updatedAt);
   const style = animate ? ` style="animation-delay:${delay}s"` : ' style="animation:none;opacity:1"';
-  const pinned = n.featured ? `<span class="pinned-badge">${icon('pin')} Pinned</span>` : '';
   return (
     `<a href="${esc(href)}" class="note-card${featured ? ' featured' : ''}" data-id="${esc(n.id)}"${style}>` +
     `<div><div class="note-meta"><span class="note-date">${date ? esc(date) + ' &bull; ' : ''}${esc(n.mins)} min read</span>` +
-    `<span class="note-meta-badges">${pinned}${tag ? `<span class="note-tag-badge">${esc(tag)}</span>` : ''}</span></div>` +
+    `${tag ? `<span class="note-tag-badge">${esc(tag)}</span>` : ''}</div>` +
     `<h3>${esc(n.title || 'Untitled')}</h3></div>` +
     `<p class="note-preview">${esc(n.excerpt || '')}</p></a>`
   );
@@ -375,19 +257,6 @@ export function relatedNotes(all, current, count = 2) {
     .slice(0, count);
 }
 
-/** Minimal shared footer across public pages. */
-export function footerMarkup(siteName = 'Sharath Kumar Gunti') {
-  return (
-    `<footer class="site-footer">` +
-    `<span>&copy; ${new Date().getFullYear()} ${esc(siteName)}</span>` +
-    `<nav class="footer-links" aria-label="Footer">` +
-    `<a href="/">Home</a>` +
-    `<a href="/notes">Notes</a>` +
-    `<a href="/rss.xml">${icon('rss')} RSS</a>` +
-    `</nav></footer>`
-  );
-}
-
 /** The article block used by the static essay pages and the in-browser reader. */
 export function articleMarkup({ id, title, tags = [], dateLine, bodyHtml, tocHtml = '', related = [] }) {
   const tagRow = tags.length
@@ -397,29 +266,27 @@ export function articleMarkup({ id, title, tags = [], dateLine, bodyHtml, tocHtm
     : '';
   const rel = related.length
     ? `<section class="read-next-section" aria-labelledby="rn-title">` +
-      `<h2 class="read-next-title" id="rn-title">${icon('layerGroup')} Keep reading</h2>` +
+      `<h2 class="read-next-title" id="rn-title">${icon('layers')} Keep reading</h2>` +
       `<div class="notes-grid" id="read-next-grid">${related
         .map((n, i) => noteCardMarkup(n, { delay: i * 0.08 }))
         .join('')}</div></section>`
     : '';
   return (
-    `<article class="article${tocHtml ? ' has-toc' : ''}" data-note-id="${esc(id)}" data-title="${esc(title)}">` +
-    `<header class="article-header">` +
+    `<article class="article" data-note-id="${esc(id)}" data-title="${esc(title)}">` +
     tagRow +
     `<h1 class="article-title" id="article-title" tabindex="-1">${esc(title)}</h1>` +
     `<div class="author-byline"><img src="/profile_photo.jpg" alt="Sharath Kumar Gunti" class="author-pic" width="52" height="52" loading="lazy" decoding="async">` +
     `<div class="author-info"><p class="author-name">Sharath Kumar Gunti</p><p class="author-date">${esc(dateLine)}</p></div></div>` +
-    `</header>` +
     tocHtml +
     `<div class="note-body" id="article-body">${bodyHtml}</div>` +
     `<div class="share-section"><span class="share-title">Enjoyed this essay?</span><div class="share-buttons">` +
     `<button type="button" class="share-btn" id="bookmark-btn" aria-pressed="false" aria-label="Save for later" title="Save for later">${icon('bookmark')}</button>` +
     `<div class="share-divider" aria-hidden="true"></div>` +
     `<button type="button" class="share-btn" id="copy-link-btn" aria-label="Copy link" title="Copy link">${icon('link')}</button>` +
-    `<button type="button" class="share-btn" id="share-x-btn" aria-label="Share on X" title="Share on X">${icon('xTwitter')}</button>` +
+    `<button type="button" class="share-btn" id="share-x-btn" aria-label="Share on X" title="Share on X">${icon('x')}</button>` +
     `<button type="button" class="share-btn" id="share-wa-btn" aria-label="Share on WhatsApp" title="Share on WhatsApp">${icon('whatsapp')}</button>` +
     `<button type="button" class="share-btn" id="share-tg-btn" aria-label="Share on Telegram" title="Share on Telegram">${icon('telegram')}</button>` +
-    `<button type="button" class="share-btn" id="share-native-btn" aria-label="Share" title="Share" hidden>${icon('shareNodes')}</button>` +
+    `<button type="button" class="share-btn" id="share-native-btn" aria-label="Share" title="Share" hidden>${icon('share')}</button>` +
     `</div></div>` +
     rel +
     `</article>`

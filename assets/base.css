@@ -1,80 +1,12 @@
-/* Shared design tokens, warm dark theme, accessibility primitives, inline SVG icons,
-   toasts, theme toggle and minimal footer. Linked from every public page. */
+/* Shared accessibility, icon and motion rules. Linked from every page. */
 
-:root {
-  color-scheme: light;
-  --bg-body: #FCE5CD;
-  --bg-surface: #ffffff;
-  --surface: #ffffff;
-  --bg-input: #f9fafb;
-  --nav-bg: rgba(252, 229, 205, 0.84);
-  --nav-border: rgba(17, 24, 39, 0.08);
-  --text-main: #111827;
-  --text-muted: #6b7280;
-  --text-reading: #374151;
-  --text-muted-bg: #4b5563; /* muted text directly on peach paper (4.5:1+) */
-  --amber: #B45309;
-  --accent: #111827;
-  --accent-invert: #ffffff;
-  --focus: #111827;
-  --border-light: #e5e7eb;
-  --border-hover: #d1d5db;
-  --soft: rgba(17, 24, 39, 0.05);
-  --shimmer-bg: rgba(255, 255, 255, 0.5);
-  --shimmer-highlight: rgba(255, 255, 255, 0.9);
-  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.05);
-  --shadow-lg: 0 18px 36px rgba(0, 0, 0, 0.08);
-  --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-reading: 'Lora', Georgia, serif;
-  --radius: 20px;
-  --radius-bento: 24px;
-  --radius-sm: 12px;
-}
+:root { --focus: #111827; }
+html.dark-mode { --focus: #f9fafb; }
 
-/* Warm charcoal dark palette paired with the peach-paper light theme */
-html.dark-mode {
-  color-scheme: dark;
-  --bg-body: #151311;
-  --bg-surface: #1F1C19;
-  --surface: #1F1C19;
-  --bg-input: #282420;
-  --nav-bg: rgba(21, 19, 17, 0.84);
-  --nav-border: rgba(247, 243, 238, 0.09);
-  --text-main: #F7F3EE;
-  --text-muted: #A69D93;
-  --text-reading: #E5DED6;
-  --text-muted-bg: #A69D93;
-  --amber: #F59E0B;
-  --accent: #F7F3EE;
-  --accent-invert: #151311;
-  --focus: #F7F3EE;
-  --border-light: #332D27;
-  --border-hover: #4A423A;
-  --soft: rgba(247, 243, 238, 0.06);
-  --shimmer-bg: #1F1C19;
-  --shimmer-highlight: #2C2723;
-  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 18px 36px rgba(0, 0, 0, 0.5);
-}
-
-* { margin: 0; padding: 0; box-sizing: border-box; }
-[hidden] { display: none !important; }
-
-html {
-  background-color: var(--bg-body);
-  scroll-behavior: smooth;
-}
-
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: var(--bg-body); }
-::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
-
-/* Accessibility */
 .skip-link {
   position: absolute; left: 12px; top: -72px; z-index: 10000;
-  background: var(--accent); color: var(--accent-invert); padding: 10px 16px; border-radius: 10px;
-  font: 600 0.95rem var(--font-ui); text-decoration: none;
+  background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px;
+  font: 600 0.95rem Inter, system-ui, sans-serif; text-decoration: none;
   transition: top 0.15s;
 }
 .skip-link:focus { top: 12px; }
@@ -86,115 +18,37 @@ html {
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
-/* Inline SVG Icons */
-.ico {
-  width: 1em;
-  height: 1em;
-  display: inline-block;
-  vertical-align: -0.14em;
-  flex-shrink: 0;
+/* ---- icons -------------------------------------------------------------
+   One inline SVG sprite (see assets/icons.js) replaces the icon font, so no
+   extra stylesheet, webfont or CDN request is needed to draw an icon. */
+.icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.ic {
+  width: 1em; height: 1em; flex: none;
+  display: inline-block; vertical-align: -0.125em;
+  pointer-events: none;
 }
-.ico-spin { animation: icoSpin 0.8s linear infinite; }
-@keyframes icoSpin { to { transform: rotate(360deg); } }
+.ic-spin { animation: icSpin 1s linear infinite; }
+@keyframes icSpin { to { transform: rotate(360deg); } }
 
-/* Theme Toggle (shared across Home, Notes and Essays) */
-.theme-toggle {
-  position: relative;
-  background: var(--surface);
-  border: 1px solid var(--border-light);
-  color: var(--text-main);
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, border-color 0.3s ease, background-color 0.3s ease;
-}
-.theme-toggle:hover { border-color: var(--text-muted); box-shadow: var(--shadow-sm); }
-.theme-toggle:active { transform: scale(0.9); }
-
-.theme-toggle .ico {
-  position: absolute;
-  width: 19px;
-  height: 19px;
-  transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.theme-toggle .ico-sun { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; color: #D97706; }
-.theme-toggle .ico-moon { transform: translateY(30px) rotate(90deg) scale(0.5); opacity: 0; color: var(--text-main); }
-html.dark-mode .theme-toggle .ico-sun { transform: translateY(-30px) rotate(-90deg) scale(0.5); opacity: 0; }
-html.dark-mode .theme-toggle .ico-moon { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; color: #F5C451; }
-
-/* Toasts */
-#toast-container {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 9999;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.toast {
-  padding: 13px 18px;
-  border-radius: 12px;
-  background: var(--text-main);
-  color: var(--bg-surface);
-  font: 500 0.92rem var(--font-ui);
-  box-shadow: var(--shadow-lg);
-  animation: toastSlideUp 0.25s ease;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.toast.success { background: #047857; color: #fff; }
-.toast.error { background: #DC2626; color: #fff; }
-.toast.warning { background: #B45309; color: #fff; }
-@keyframes toastSlideUp {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* Minimal Site Footer */
+/* ---- footer ------------------------------------------------------------ */
 .site-footer {
-  max-width: 960px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 28px 20px 36px;
-  border-top: 1px solid var(--nav-border);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  font-size: 0.85rem;
-  color: var(--text-muted-bg);
+  max-width: 1040px; margin: 0 auto; padding: 0 24px 56px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 6px 20px; font-size: 0.84rem;
+  color: var(--text-muted-bg, #4b5563);
 }
-.footer-links {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
-}
-.footer-links a {
-  color: var(--text-muted-bg);
-  text-decoration: none;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: color 0.2s;
-}
-.footer-links a:hover { color: var(--text-main); }
+.site-footer p { margin: 0; }
+.site-footer nav { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.site-footer a { color: var(--text-muted-bg, #4b5563); text-decoration: none; }
+.site-footer a:hover { color: var(--text-main, #111827); text-decoration: underline; text-underline-offset: 3px; }
 
-@media (max-width: 600px) {
-  .site-footer { justify-content: center; text-align: center; padding: 24px 16px 32px; }
+@media (max-width: 650px) {
+  .site-footer { padding: 0 16px 40px; text-align: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
+  .ic-spin { animation: none !important; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
