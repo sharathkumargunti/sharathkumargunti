@@ -131,6 +131,18 @@ function showFallback() {
   fallbackNote.hidden = false;
 }
 
+/** Popup shown while a message sends. Tap or Esc closes it. */
+function sendingPopup() {
+  const d = document.createElement("dialog");
+  d.className = "send-pop";
+  d.innerHTML = `<div class="send-orb"><img src="/profile_photo.jpg" alt=""><span class="send-check"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg></span></div><p class="send-text dots" role="status">Sending</p>`;
+  d.addEventListener("click", () => d.close());
+  d.addEventListener("close", () => d.remove());
+  document.body.appendChild(d);
+  if (d.showModal) d.showModal();
+  return d;
+}
+
 contactForm.addEventListener("submit", async (e) => {
   e.preventDefault();
 
@@ -148,6 +160,9 @@ contactForm.addEventListener("submit", async (e) => {
   for (const field of fields) {
     const invalid = field.empty(field.input.value.trim());
     setFieldError(field, invalid);
+    if (invalid && !reducedMotion && field.input.animate) {
+      field.input.animate([0, -5, 5, -5, 5, 0].map((x) => ({ transform: `translateX(${x}px)` })), 400);
+    }
     if (invalid && !firstInvalid) firstInvalid = field.input;
   }
   if (firstInvalid) {
@@ -163,6 +178,7 @@ contactForm.addEventListener("submit", async (e) => {
     return;
   }
 
+  const popup = sendingPopup();
   submitBtn.innerHTML = `${icon("loader", "ic-spin")} Sending...`;
   submitBtn.disabled = true;
   if (fallbackNote) fallbackNote.hidden = true;
@@ -170,12 +186,22 @@ contactForm.addEventListener("submit", async (e) => {
   try {
     const { db, collection, addDoc, serverTimestamp } = await getFirebase();
     await addDoc(collection(db, "messages"), { name, message, timestamp: serverTimestamp() });
-    showToast("Message sent successfully!", "success");
+    if (popup.open) {
+      popup.classList.add("done");
+      const text = popup.querySelector(".send-text");
+      text.classList.remove("dots");
+      text.textContent = "Message sent";
+      setTimeout(() => popup.close(), 1500);
+    } else {
+      popup.remove();
+      showToast("Message sent successfully!", "success");
+    }
     try { localStorage.setItem("lastMsgAt", Date.now().toString()); } catch { /* ignore */ }
     contactForm.reset();
     charCounter.hidden = true;
   } catch (error) {
     console.error("Error adding document:", error);
+    popup.remove();
     showToast("Could not send that message. Please try again.", "error");
     showFallback();
   } finally {
