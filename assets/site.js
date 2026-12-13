@@ -2,7 +2,7 @@
 import { firebaseConfig, SITE } from "/assets/firebase-config.js";
 import { icon } from "/assets/icons.js";
 
-const THEME_COLORS = { light: "#FCE5CD", dark: "#111113" };
+const THEME_COLORS = { light: "#EAEEF7", dark: "#0B1024" };
 
 /* ---------- theme (with a circular reveal from the button where the browser supports it) ---------- */
 export function initTheme() {

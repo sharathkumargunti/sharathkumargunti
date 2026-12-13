@@ -24,7 +24,7 @@ kbd {
 
 .btn-danger { background: var(--danger); color: #fff; }
 .btn-danger:hover:not(:disabled) { background: var(--danger); filter: brightness(0.92); box-shadow: none; }
-html.dark-mode .btn-danger { color: #111113; }
+html.dark-mode .btn-danger { color: #0B1024; }
 
 .spinner { width: 30px; height: 30px; border: 3px solid var(--line-strong); border-top-color: var(--text); border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

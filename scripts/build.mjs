@@ -123,7 +123,7 @@ export const summaryOf = (n) => ({
 /* Page templates                                                      */
 /* ------------------------------------------------------------------ */
 
-const THEME_COLORS = { light: '#FCE5CD', dark: '#111113' };
+const THEME_COLORS = { light: '#EAEEF7', dark: '#0B1024' };
 
 // Runs before first paint: picks the theme and the saved reading size so nothing flashes or jumps.
 export const THEME_INIT = `<script>
@@ -147,7 +147,7 @@ export const THEME_INIT = `<script>
 // Two requests on purpose: if the optional Telugu fonts ever fail, the main fonts still load.
 export const FONT_LINKS = `<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Lora:ital,wght@0,400..600;1,400..600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400..800&family=Lora:ital,wght@0,400..600;1,400..600&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Serif+Telugu:wght@400&display=swap" rel="stylesheet">`;
 
 // Lets supporting browsers fetch a page in the background as soon as a visitor hovers its link (instant navigation)
@@ -250,6 +250,7 @@ ${SPECULATION}
 <link rel="modulepreload" href="/assets/site.js">
 <link rel="modulepreload" href="/assets/icons.js">
 <link rel="modulepreload" href="/assets/firebase-config.js">
+<link rel="stylesheet" href="/assets/glass.css">
 </head>
 <body class="page-essay">
 <a class="skip-link" href="#main">Skip to content</a>

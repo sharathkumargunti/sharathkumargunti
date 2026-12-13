@@ -1,0 +1,50 @@
+/* Liquid glass + bento theme. Loaded last; remove its <link> to undo. */
+:root{--bg:#eaeef7;--bg-glass:rgba(234,238,247,.6);--card:rgba(255,255,255,.52);--card-2:rgba(255,255,255,.55);--card-3:rgba(255,255,255,.85);--solid:#fbfcff;--text:#0e1530;--text-2:#3b4463;--muted:#545c7a;--line:rgba(20,30,70,.09);--line-strong:rgba(20,30,70,.17);--rim:rgba(255,255,255,.95);--accent:#ff8a3d;--link:#3346c9;--focus:#3346c9;--btn-bg:#0e1530;--btn-ink:#fff;--btn-hover:#232d55;--a1:rgba(255,153,60,.6);--a2:rgba(30,190,150,.45);--a3:rgba(80,115,255,.5);--grain:.025;--glow-fill:rgba(255,255,255,.65);--shadow:inset 0 1px 1px var(--rim),0 24px 50px -28px rgba(30,45,100,.35);--shadow-hover:inset 0 1px 1px var(--rim),0 34px 60px -28px rgba(30,45,100,.45);--r-card:32px;--r-md:18px;--page:1120px;--pad:clamp(22px,3vw,36px);--display:'Bricolage Grotesque','Noto Sans Telugu',system-ui,sans-serif;--spring:cubic-bezier(.2,.9,.25,1.25)}
+html.dark-mode{--bg:#0b1024;--bg-glass:rgba(11,16,36,.6);--card:rgba(255,255,255,.055);--card-2:rgba(255,255,255,.07);--card-3:rgba(255,255,255,.13);--solid:#171d3a;--text:#f1f3ff;--text-2:#c5cbe8;--muted:#9aa2c6;--line:rgba(255,255,255,.1);--line-strong:rgba(255,255,255,.2);--rim:rgba(255,255,255,.24);--link:#aab8ff;--focus:#aab8ff;--btn-bg:#f1f3ff;--btn-ink:#0b1024;--btn-hover:#fff;--a1:rgba(255,130,40,.28);--a2:rgba(20,185,150,.24);--a3:rgba(75,100,255,.38);--glow-fill:rgba(255,255,255,.09);--shadow:inset 0 1px 1px rgba(255,255,255,.1),0 30px 60px -30px #000;--shadow-hover:var(--shadow)}
+
+body::before{inset:-20%;background:radial-gradient(36% 34% at 24% 26%,var(--a1),transparent 70%),radial-gradient(32% 38% at 78% 30%,var(--a2),transparent 70%),radial-gradient(44% 36% at 56% 78%,var(--a3),transparent 70%);-webkit-mask-image:none;mask-image:none;animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(-8%,6%,0) rotate(14deg) scale(1.14)}}
+
+h1,h2,.latest-title,.note-title,.article-title,.brand-name{font-family:var(--display)}
+
+/* glass */
+.card,.note-card,.block,.figures,.auth-body,.rows,.empty-state,.pager a{background:linear-gradient(140deg,var(--card),transparent 130%),var(--card);border-color:var(--line);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8)}
+.card::before,.note-card::before{content:'';display:block;position:absolute;inset:0;z-index:2;border-radius:inherit;padding:1.5px;pointer-events:none;opacity:1;background:linear-gradient(140deg,var(--rim),transparent 32%,transparent 68%,var(--rim));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.editor,.article{background:color-mix(in srgb,var(--solid) 80%,transparent)}
+.cmdk,dialog,.dropdown-menu,.outline-menu,.reader-menu,.editor-footer,.toolbar-md,.scroll-top-btn{background:var(--solid)}
+
+.btn,.search-trigger,.topic,.chip,.filter-tag{border-radius:999px}
+.btn{position:relative;overflow:hidden}
+.btn::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(160,175,255,.4) 50%,transparent 65%);translate:-110% 0;transition:translate .7s var(--ease)}
+.btn:hover::after{translate:110% 0}
+
+@keyframes pour{from{opacity:0;transform:translateY(30px) scale(.94);filter:blur(14px)}}
+.note-card{animation:pour .8s var(--ease) backwards}
+
+/* home bento */
+.home .bento{gap:14px;grid-auto-flow:dense}
+@media(min-width:640px){.home .bento{grid-template-columns:repeat(2,minmax(0,1fr))}.home .hero,.home .recent,.home .contact{grid-column:span 2}.home .latest,.home .elsewhere,.home .topics-card{grid-column:span 1}}
+@media(min-width:960px){.home .bento{grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}.home .hero,.home .recent,.home .contact{grid-column:span 7}.home .latest,.home .elsewhere,.home .topics-card{grid-column:span 5}}
+@media(prefers-reduced-motion:no-preference){.home .bento>.card{animation:pour 1s var(--ease) backwards;animation-delay:calc(var(--i,0)*90ms)}}
+@media(hover:hover){.home .card:not(.contact){transition:translate .5s var(--spring)}.home .card:not(.contact):hover{translate:0 -4px}}
+.home .card-icon,.home .latest-excerpt,.home .latest-kicker::before,.home .topics-stat,.home .ledger-tag,.home .sb-go,.footer-links a[href="/"],.footer-links a[href="#main"]{display:none}
+.home .avatar{width:112px;height:112px;border:3px solid var(--rim);animation:blob 7s ease-in-out infinite alternate}
+@keyframes blob{from{border-radius:42% 58% 56% 44%/46% 44% 56% 54%}to{border-radius:58% 42% 44% 56%/54% 58% 42% 46%}}
+.home .name{font-size:clamp(3rem,1.6rem + 5vw,5.2rem);line-height:.98;letter-spacing:-.04em}
+.home .lead{max-width:30ch}
+.home .latest-title{font-size:clamp(1.7rem,1.3rem + 1.4vw,2.4rem);line-height:1.12}
+.home .ledger a{padding-block:13px}
+.home .elsewhere{display:flex}
+.home .elsewhere .card-head{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.home .social-grid{flex:1;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.home .social-grid li{display:grid}
+.home .social-btn{justify-content:center;min-height:84px;padding:0;border-radius:24px;box-shadow:inset 0 1px 1px var(--rim);transition:scale .4s var(--spring),background-color .2s}
+.home .social-btn:hover{transform:none;scale:1.07}
+.home .sb-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.home .sb-icon{background:none;border:0}
+.home .sb-icon .i{width:1.7rem;height:1.7rem}
+.home .topic-list{gap:8px}
+.home .contact h2{font-size:clamp(2.2rem,1.6rem + 2.4vw,3.4rem)}
+.home .contact-body{margin-top:20px}
+.home .hello-form{max-width:none}
+.site-footer .footer-row{border-top:0}

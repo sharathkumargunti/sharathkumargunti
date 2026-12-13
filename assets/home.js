@@ -74,7 +74,7 @@ const charCounter = document.getElementById("char-counter");
 const done = document.getElementById("hello-done");
 const again = document.getElementById("send-another");
 
-const SEND_LABEL = `${icon("send")} Send message`;
+const SEND_LABEL = `${icon("send")} Send`;
 
 function showDone() {
   contactForm.hidden = true;
