@@ -1,160 +1,43 @@
 // Small DOM helpers shared by the public pages.
 import { firebaseConfig, SITE } from "/assets/firebase-config.js";
-import { icon } from "/assets/icons.js";
 
-const THEME_COLORS = { light: "#EAEEF7", dark: "#0B1024" };
-
-/* ---------- theme (with a circular reveal from the button where the browser supports it) ---------- */
+/* ---------- theme ---------- */
 export function initTheme() {
+  const btn = document.getElementById("dark-mode-toggle");
+  if (!btn) return;
   const root = document.documentElement;
   const meta = document.getElementById("theme-color-meta");
-  const btn = document.getElementById("dark-mode-toggle");
-  const sync = () => {
-    const dark = root.classList.contains("dark-mode");
-    if (btn) btn.setAttribute("aria-pressed", String(dark));
-    if (meta) meta.setAttribute("content", dark ? THEME_COLORS.dark : THEME_COLORS.light);
-  };
-  const apply = (dark) => {
-    root.classList.toggle("dark-mode", dark);
-    try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* private mode */ }
-    sync();
-  };
+  const sync = () => btn.setAttribute("aria-pressed", String(root.classList.contains("dark-mode")));
   sync();
-  if (btn) {
-    btn.addEventListener("click", () => {
-      const dark = !root.classList.contains("dark-mode");
-      const animate = typeof document.startViewTransition === "function" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (!animate) return apply(dark);
-      const r = btn.getBoundingClientRect();
-      const x = r.left + r.width / 2, y = r.top + r.height / 2;
-      const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-      try {
-        root.classList.add("theme-switching");
-        const t = document.startViewTransition(() => apply(dark));
-        t.ready.then(() => {
-          root.animate(
-            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-            { duration: 650, easing: "cubic-bezier(0.22, 0.8, 0.24, 1)", pseudoElement: "::view-transition-new(root)" }
-          );
-        }).catch(() => {});
-        t.finished.finally(() => root.classList.remove("theme-switching"));
-      } catch {
-        root.classList.remove("theme-switching");
-        apply(dark);
-      }
-    });
-  }
-  // Follow the system setting until the visitor makes their own choice
-  try {
-    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
-      if (localStorage.getItem("theme")) return;
-      root.classList.toggle("dark-mode", e.matches);
-      sync();
-    });
-  } catch { /* old browsers */ }
-}
-
-/* ---------- cards glow where the cursor is (fine pointers only) ---------- */
-export function initSpotlight() {
-  if (!matchMedia("(hover: hover) and (pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  let raf = 0, last = null;
-  document.addEventListener("pointermove", (e) => {
-    const el = e.target.closest && e.target.closest(".card, .note-card, .pager a");
-    if (!el) return;
-    last = { el, x: e.clientX, y: e.clientY };
-    if (raf) return;
-    raf = requestAnimationFrame(() => {
-      raf = 0;
-      const r = last.el.getBoundingClientRect();
-      last.el.style.setProperty("--mx", `${(last.x - r.left).toFixed(0)}px`);
-      last.el.style.setProperty("--my", `${(last.y - r.top).toFixed(0)}px`);
-    });
-  }, { passive: true });
-}
-
-/* ---------- search palette: the module loads only when someone opens it ---------- */
-export function initPalette() {
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
-  document.querySelectorAll("[data-kbd]").forEach((k) => { k.textContent = mac ? "\u2318 K" : "Ctrl K"; });
-  let mod = null;
-  const open = async () => {
-    try {
-      mod = mod || (await import("/assets/palette.js"));
-      mod.openPalette();
-    } catch { /* offline: nothing to open */ }
-  };
-  document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-open-palette]")) { e.preventDefault(); open(); }
+  btn.addEventListener("click", () => {
+    const dark = root.classList.toggle("dark-mode");
+    try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* private mode */ }
+    if (meta) meta.setAttribute("content", dark ? "#121212" : "#FCE5CD");
+    sync();
   });
-  document.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); open(); }
-  });
-  // warm the module up when the browser is idle so the first open is instant
-  if ("requestIdleCallback" in window) requestIdleCallback(() => { import("/assets/palette.js").then((m) => { mod = mod || m; }).catch(() => {}); }, { timeout: 6000 });
-}
-
-/* ---------- header: glass background once the page scrolls ---------- */
-export function initHeader() {
-  const header = document.getElementById("main-nav");
-  if (!header) return;
-  let ticking = false;
-  const update = () => {
-    ticking = false;
-    header.classList.toggle("scrolled", window.scrollY > 8);
-  };
-  update();
-  window.addEventListener("scroll", () => {
-    if (!ticking) { ticking = true; requestAnimationFrame(update); }
-  }, { passive: true });
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("smooth");
-}
-
-/** Keeps the footer year current without waiting for the next build. */
-export function setYear() {
-  const y = String(new Date().getFullYear());
-  document.querySelectorAll(".year").forEach((el) => { el.textContent = y; });
 }
 
 /* ---------- toast ---------- */
 const TOAST_ICONS = {
-  success: "check-circle",
-  error: "x-circle",
-  warning: "alert",
-  info: "info",
+  success: "fa-check-circle",
+  error: "fa-times-circle",
+  warning: "fa-exclamation-triangle",
+  info: "fa-check-circle",
 };
 
-export function showToast(message, type = "info", ms = 3200) {
+export function showToast(message, type = "info", ms = 3000) {
   const box = document.getElementById("toast-container");
   if (!box) return;
   const t = document.createElement("div");
   t.className = `toast ${type}`;
-  t.insertAdjacentHTML("afterbegin", icon(TOAST_ICONS[type] || TOAST_ICONS.info));
+  const icon = document.createElement("i");
+  icon.className = `fas ${TOAST_ICONS[type] || TOAST_ICONS.info}`;
+  icon.setAttribute("aria-hidden", "true");
   const text = document.createElement("span");
   text.textContent = message;
-  t.append(text);
+  t.append(icon, " ", text);
   box.appendChild(t);
   setTimeout(() => t.remove(), ms);
-}
-
-/* ---------- clipboard (with a fallback for older / embedded browsers) ---------- */
-export async function copyText(text) {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch { /* fall through */ }
-  try {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    ta.setAttribute("readonly", "");
-    ta.style.cssText = "position:fixed;top:-1000px;opacity:0";
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand("copy");
-    ta.remove();
-    return ok;
-  } catch { return false; }
 }
 
 /* ---------- saved essays (ids in localStorage, shared by every page) ---------- */
