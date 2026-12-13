@@ -1,5 +1,9 @@
 // Small DOM helpers shared by the public pages.
 import { firebaseConfig, SITE } from "/assets/firebase-config.js";
+import { icon } from "/assets/icons.js";
+
+export const DARK_THEME_COLOR = "#151311";
+export const LIGHT_THEME_COLOR = "#FCE5CD";
 
 /* ---------- theme ---------- */
 export function initTheme() {
@@ -12,17 +16,17 @@ export function initTheme() {
   btn.addEventListener("click", () => {
     const dark = root.classList.toggle("dark-mode");
     try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* private mode */ }
-    if (meta) meta.setAttribute("content", dark ? "#121212" : "#FCE5CD");
+    if (meta) meta.setAttribute("content", dark ? DARK_THEME_COLOR : LIGHT_THEME_COLOR);
     sync();
   });
 }
 
 /* ---------- toast ---------- */
 const TOAST_ICONS = {
-  success: "fa-check-circle",
-  error: "fa-times-circle",
-  warning: "fa-exclamation-triangle",
-  info: "fa-check-circle",
+  success: "checkCircle",
+  error: "timesCircle",
+  warning: "alertTriangle",
+  info: "checkCircle",
 };
 
 export function showToast(message, type = "info", ms = 3000) {
@@ -30,12 +34,10 @@ export function showToast(message, type = "info", ms = 3000) {
   if (!box) return;
   const t = document.createElement("div");
   t.className = `toast ${type}`;
-  const icon = document.createElement("i");
-  icon.className = `fas ${TOAST_ICONS[type] || TOAST_ICONS.info}`;
-  icon.setAttribute("aria-hidden", "true");
+  t.innerHTML = icon(TOAST_ICONS[type] || TOAST_ICONS.info);
   const text = document.createElement("span");
   text.textContent = message;
-  t.append(icon, " ", text);
+  t.append(" ", text);
   box.appendChild(t);
   setTimeout(() => t.remove(), ms);
 }
@@ -76,12 +78,19 @@ export function loadStyle(href, integrity = "") {
   document.head.appendChild(l);
 }
 
-/* Pinned third-party libraries (only fetched where needed) */
+/* Pinned third-party libraries (only fetched where needed). Run `npm run sri` to populate hashes. */
 export const LIBS = {
   marked: "https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js",
   purify: "https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js",
   hljs: "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js",
   hljsCss: "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css",
+};
+
+export const LIB_INTEGRITY = {
+  marked: "",
+  purify: "",
+  hljs: "",
+  hljsCss: "",
 };
 
 /* ---------- analytics (public pages only, after the page is idle) ---------- */

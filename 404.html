@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Page not found | Sharath Kumar Gunti</title>
+<meta name="theme-color" content="#FCE5CD" id="theme-color-meta">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
@@ -19,17 +20,53 @@
   }
 })();
 </script>
-<script>try{const t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch(e){}</script>
+<style>html{background:#FCE5CD}html.dark-mode{background:#151311}</style>
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem('theme');
+    if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark-mode');
+      var m = document.getElementById('theme-color-meta');
+      if (m) m.setAttribute('content', '#151311');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="/assets/base.css">
 <style>
-:root{--bg:#FCE5CD;--surface:#fff;--text:#111827;--muted:#6b7280;--border:#e5e7eb}
-.dark-mode{--bg:#121212;--surface:#1e1e1e;--text:#f9fafb;--muted:#9ca3af;--border:#374151}
-*{margin:0;padding:0;box-sizing:border-box}
-body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--text);font:400 1rem/1.5 Inter,system-ui,sans-serif}
-main{max-width:420px;width:100%;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:36px;box-shadow:0 10px 30px rgba(0,0,0,.06)}
-h1{font-size:1.8rem;font-weight:800;letter-spacing:-.5px;margin-bottom:8px}
-p{color:var(--muted);margin-bottom:24px}
-a{display:inline-block;padding:12px 20px;margin:0 8px 8px 0;border-radius:12px;background:var(--text);color:var(--surface);font-weight:600;text-decoration:none}
-a+a{background:transparent;color:var(--text);border:1px solid var(--border)}
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: var(--bg-body);
+  color: var(--text-main);
+  font: 400 1rem/1.5 var(--font-ui);
+}
+main {
+  max-width: 420px;
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-bento);
+  padding: 36px;
+  box-shadow: var(--shadow-lg);
+}
+h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -.5px; margin-bottom: 8px; }
+p { color: var(--text-muted); margin-bottom: 24px; }
+a {
+  display: inline-block;
+  padding: 12px 20px;
+  margin: 0 8px 8px 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-invert);
+  font-weight: 600;
+  text-decoration: none;
+}
+a + a { background: transparent; color: var(--text-main); border: 1px solid var(--border-light); }
 </style>
 </head>
 <body>

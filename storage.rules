@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// Paste this into Firebase console > Storage > Rules to enable direct image
+// uploads from the Admin Writing Studio (max 5 MB, images only, admin-only write).
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /uploads/{fileName} {
+      allow read: if true;
+      allow write: if request.auth != null
+        && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid))
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+  }
+}
