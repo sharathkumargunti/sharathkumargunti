@@ -131,9 +131,9 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        @keyframes fadeInUp {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
+        @keyframes riseIn {
+            from { opacity: 0; transform: translateY(18px) scale(0.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
         /* Bento Grid Container */
@@ -165,22 +165,26 @@
             border-radius: var(--radius-bento);
             padding: 35px;
             box-shadow: var(--shadow-sm);
-            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s ease;
+            transition:
+                transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.35s ease,
+                background-color 0.35s ease;
             display: flex;
             flex-direction: column;
             justify-content: center;
             min-width: 0;
-            animation: fadeInUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+            animation: riseIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) backwards;
         }
 
-        .bento-card:nth-child(1) { animation-delay: 0.08s; }
-        .bento-card:nth-child(2) { animation-delay: 0.16s; }
-        .bento-card:nth-child(3) { animation-delay: 0.24s; }
-        .bento-card:nth-child(4) { animation-delay: 0.32s; }
-        .bento-card:nth-child(5) { animation-delay: 0.40s; }
+        .bento-card:nth-child(1) { animation-delay: 0.05s; }
+        .bento-card:nth-child(2) { animation-delay: 0.11s; }
+        .bento-card:nth-child(3) { animation-delay: 0.17s; }
+        .bento-card:nth-child(4) { animation-delay: 0.23s; }
+        .bento-card:nth-child(5) { animation-delay: 0.29s; }
 
         .bento-card:hover {
-            transform: translateY(-4px);
+            transform: translateY(-3px);
             box-shadow: var(--shadow-lg);
             border-color: var(--border-hover);
         }
@@ -190,7 +194,7 @@
             grid-column: span 2;
             grid-row: span 2;
             align-items: flex-start;
-            justify-content: flex-start;
+            justify-content: center;
             position: relative;
             overflow: hidden;
         }
@@ -268,11 +272,25 @@
             border-radius: 50%; overflow: hidden;
             margin-bottom: 25px;
             border: 3px solid var(--bg-surface);
-            box-shadow: 0 4px 14px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 14px rgba(0,0,0,0.1), 0 0 0 0 var(--soft);
             position: relative; z-index: 1;
+            transition:
+                transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.5s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        .profile-pic img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
-        .profile-pic:hover img { transform: scale(1.08); }
+        .profile-pic img {
+            width: 100%; height: 100%; object-fit: cover;
+            transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        /* Subtle: the frame lifts, a soft ring opens around it, the photo eases in */
+        .profile-pic:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(0,0,0,0.14), 0 0 0 6px var(--soft);
+        }
+        .profile-pic:hover img { transform: scale(1.06); }
+        html.dark-mode .profile-pic:hover {
+            box-shadow: 0 12px 26px rgba(0,0,0,0.55), 0 0 0 6px rgba(255,255,255,0.07);
+        }
 
         .card-hero h1 {
             font-size: clamp(2.05rem, 5.2vw, 2.8rem);
@@ -295,8 +313,7 @@
 
         /* Hero actions + live site stats */
         .hero-actions {
-            margin-top: auto;
-            padding-top: 28px;
+            padding-top: 30px;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
@@ -312,17 +329,9 @@
         }
         .btn-primary { background: var(--accent); color: var(--accent-invert); }
         .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0,0,0,0.16); }
+        .btn-primary:active, .btn-ghost:active { transform: translateY(0) scale(0.985); }
         .btn-ghost { background: var(--bg-input); color: var(--text-main); border-color: var(--border-light); }
         .btn-ghost:hover { border-color: var(--text-main); background: var(--bg-surface); transform: translateY(-2px); }
-        .hero-meta {
-            margin-top: 18px; position: relative; z-index: 1;
-            font-size: 0.82rem; font-weight: 600; color: var(--text-muted-bg);
-            display: flex; align-items: center; gap: 8px;
-        }
-        .hero-meta::before {
-            content: ''; width: 6px; height: 6px; border-radius: 50%;
-            background: #10B981; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
-        }
 
         /* Card 2: Notes & Latest Essay Widget */
         .card-notes {
@@ -519,11 +528,6 @@
         .contact-form input.error, .contact-form textarea.error { border-color: #EF4444 !important; background-color: #fef2f2 !important; }
         html.dark-mode .contact-form input.error, html.dark-mode .contact-form textarea.error { background-color: rgba(239, 68, 68, 0.1) !important; }
 
-        .form-note {
-            margin-top: 12px;
-            display: flex; align-items: center; justify-content: center; gap: 7px;
-            font-size: 0.78rem; color: var(--text-muted-bg);
-        }
         .form-fallback { margin-top: 10px; font-size: 0.85rem; color: var(--text-muted-bg); text-align: center; }
         .form-fallback a { color: var(--text-main); font-weight: 600; }
 
@@ -596,6 +600,7 @@
             .tag:hover, .links-list a:hover, .social-icons a:hover, .theme-toggle:hover,
             .btn-primary:hover, .btn-ghost:hover,
             .contact-form button:hover:not(:disabled) { transform: none; }
+            .profile-pic:hover { transform: none; box-shadow: 0 4px 14px rgba(0,0,0,0.1), 0 0 0 0 var(--soft); }
             .profile-pic:hover img { transform: none; }
         }
     </style>
@@ -662,7 +667,6 @@
                     <a class="btn-primary" href="/notes">Read the notes <svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
                     <a class="btn-ghost" href="#contact">Say hello</a>
                 </div>
-                <p class="hero-meta" id="hero-meta" hidden></p>
             </div>
 
             <!-- Card 2: My Notes & Latest Essay Widget (heading is the card link; the widget links to the latest essay) -->
@@ -717,7 +721,6 @@
                     </div>
 
                     <button type="submit" id="submit-btn"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg> Send message</button>
-                    <p class="form-note"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg> Only I can read this. Stored privately, never shared.</p>
                     <p class="form-fallback" id="contact-fallback" hidden></p>
                 </form>
             </div>

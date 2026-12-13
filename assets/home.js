@@ -13,8 +13,12 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // bfcache fix: coming back with the Back button must not show a faded-out page
 window.addEventListener("pageshow", () => document.body.classList.remove("fade-out"));
 
+// Cross-document view transitions (Chrome 126+) animate the whole navigation in CSS,
+// so the scripted fade is only needed where they are not supported.
+const nativeTransitions = typeof document.startViewTransition === "function";
+
 function navigateWithFade(url) {
-  if (reducedMotion) { window.location.href = url; return; }
+  if (reducedMotion || nativeTransitions) { window.location.href = url; return; }
   document.body.classList.add("fade-out");
   setTimeout(() => { window.location.href = url; }, 180);
 }
@@ -47,18 +51,6 @@ if (SITE.contactEmail && SITE.contactEmail.trim()) {
 /* ---------- build-time data (essay ids, latest essay) ---------- */
 let ssrHome = null;
 try { ssrHome = JSON.parse(document.getElementById("ssr-home").textContent); } catch { /* not built yet */ }
-
-// Small line under the hero actions, from build-time data (hidden when there is none)
-try {
-  const meta = document.getElementById("hero-meta");
-  const count = ssrHome && Array.isArray(ssrHome.ids) ? ssrHome.ids.length : 0;
-  const topics = ssrHome && Number.isFinite(ssrHome.topics) ? ssrHome.topics : 0;
-  if (meta && count > 0) {
-    meta.textContent = `${count} ${count === 1 ? "essay" : "essays"} published` +
-      (topics > 0 ? ` across ${topics} topics` : "") + " — newest first";
-    meta.hidden = false;
-  }
-} catch { /* ignore */ }
 
 // Saved pill: only count essays that still exist
 try {

@@ -21,6 +21,9 @@
 </script>
 <script>try{const t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-mode')}catch(e){}</script>
 <style>
+/* Match the rest of the site: this page takes part in cross-page transitions too. */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.22s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
 :root{--bg:#FCE5CD;--surface:#fff;--text:#111827;--muted:#6b7280;--border:#e5e7eb}
 .dark-mode{--bg:#121212;--surface:#1e1e1e;--text:#f9fafb;--muted:#9ca3af;--border:#374151}
 *{margin:0;padding:0;box-sizing:border-box}

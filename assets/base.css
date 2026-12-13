@@ -1,7 +1,17 @@
 /* Shared accessibility, icon and motion rules. Linked from every page. */
 
-:root { --focus: #111827; }
+:root { --focus: #111827; --ease-out: cubic-bezier(0.22, 1, 0.36, 1); }
 html.dark-mode { --focus: #f9fafb; }
+
+/* ---- page transitions ---------------------------------------------------
+   Where the browser supports them (Chrome 126+), moving between pages is a
+   short cross-fade handled natively; everywhere else home.js keeps its fade. */
+@view-transition { navigation: auto; }
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.22s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
 
 .skip-link {
   position: absolute; left: 12px; top: -72px; z-index: 10000;
@@ -48,6 +58,7 @@ html.dark-mode { --focus: #f9fafb; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
   .ic-spin { animation: none !important; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

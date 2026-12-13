@@ -365,9 +365,8 @@ export async function build({ root = ROOT, rawNotes, render, site = SITE, now = 
     html = injectMarker(html, 'LATEST',
       `<div id="latest-note-widget" class="clickable">${latestWidgetMarkup(summaries[0])}</div>`);
   }
-  const topics = new Set(summaries.flatMap((n) => n.tags)).size;
   html = injectMarker(html, 'ICONS', SPRITE);
-  html = injectMarker(html, 'HOME', `<script type="application/json" id="ssr-home">${jsonForScript({ builtAt, ids: summaries.map((n) => n.id), topics })}</script>`);
+  html = injectMarker(html, 'HOME', `<script type="application/json" id="ssr-home">${jsonForScript({ builtAt, ids: summaries.map((n) => n.id) })}</script>`);
   await fs.writeFile(homePage, html);
 
   return { count: notes.length, redirects, builtAt, slugs: notes.map((n) => n.slug) };

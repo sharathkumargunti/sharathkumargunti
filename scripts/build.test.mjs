@@ -150,7 +150,7 @@ test('build writes pages, indexes and fills the markers; refuses an empty site',
   assert.equal(idx.notes[0].slug, 'second');
   const home = await fs.readFile(path.join(root, 'index.html'), 'utf8');
   assert.match(home, /class="latest-link" href="\/essays\/second"/);
-  assert.match(home, /<script type="application\/json" id="ssr-home">\{"builtAt":"[^"]+","ids":\["n2","n1"\],"topics":1\}<\/script>/);
+  assert.match(home, /<script type="application\/json" id="ssr-home">\{"builtAt":"[^"]+","ids":\["n2","n1"\]\}<\/script>/);
   assert.match(home, /class="icon-sprite"/);
   assert.match(home, /<symbol id="i-sun"/);
   const notesHtml = await fs.readFile(path.join(root, 'notes.html'), 'utf8');
