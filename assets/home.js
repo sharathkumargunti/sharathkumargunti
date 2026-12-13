@@ -1,5 +1,4 @@
 // Entry point for the home page.
-import "/assets/glass.js";
 import { initTheme, showToast, startAnalytics, readSaved } from "/assets/site.js";
 import { SITE } from "/assets/firebase-config.js";
 import { getFirebase } from "/assets/firebase.js";
@@ -13,6 +12,23 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // bfcache fix: coming back with the Back button must not show a faded-out page
 window.addEventListener("pageshow", () => document.body.classList.remove("fade-out"));
 
+function navigateWithFade(url) {
+  if (reducedMotion) { window.location.href = url; return; }
+  document.body.classList.add("fade-out");
+  setTimeout(() => { window.location.href = url; }, 180);
+}
+
+// Smooth fade for internal links (delegated so dynamically injected links work too)
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a");
+  if (!a) return;
+  if (a.target === "_blank" || a.hasAttribute("download") || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+  if (!a.href || a.protocol === "mailto:" || a.hostname !== location.hostname) return;
+  const u = new URL(a.href);
+  if (u.pathname === location.pathname && u.search === location.search && u.hash) return;
+  e.preventDefault();
+  navigateWithFade(a.href);
+});
 
 // Optional contact email icon driven by SITE.contactEmail
 if (SITE.contactEmail && SITE.contactEmail.trim()) {
@@ -123,7 +139,7 @@ contactForm.addEventListener("submit", async (e) => {
     console.error("Error adding document:", error);
     showToast("Oops! Something went wrong connecting to the database.", "error");
   } finally {
-    submitBtn.innerHTML = '<i class="fas fa-paper-plane" aria-hidden="true"></i> Send';
+    submitBtn.innerHTML = '<i class="fas fa-paper-plane" aria-hidden="true"></i> Send Message';
     submitBtn.disabled = false;
   }
 });

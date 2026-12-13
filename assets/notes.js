@@ -1,6 +1,5 @@
 // Entry point for /notes: the essay list (pre-rendered by the build, enhanced here)
 // and a fallback reader for essays that have not been built into /essays/<slug> yet.
-import "/assets/glass.js";
 import { initTheme, startAnalytics, readSaved, loadScript, LIBS } from "/assets/site.js";
 import { SITE } from "/assets/firebase-config.js";
 import { getFirebase } from "/assets/firebase.js";
@@ -91,7 +90,7 @@ function buildFilters() {
 
   let html =
     `<div class="filter-group">` +
-    `<button type="button" class="filter-tag" data-filter="all">All <span class="pill-count">${notes.length}</span></button>` +
+    `<button type="button" class="filter-tag" data-filter="all">All Topics <span class="pill-count">${notes.length}</span></button>` +
     `<button type="button" class="filter-tag" data-filter="saved"><i class="fas fa-bookmark" aria-hidden="true"></i> Saved <span class="pill-count" id="saved-pill-count">${savedCount}</span></button>` +
     `</div>`;
   if (tags.length) {
