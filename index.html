@@ -526,12 +526,13 @@
         }
 
     </style>
+    <link rel="stylesheet" href="/assets/glass.css">
 
     <!-- 2. External Fonts & Icons loaded after core styles so they never cause a white screen -->
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,600;1,400;1,600&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
@@ -551,7 +552,7 @@
                     <img src="/profile_photo.jpg" alt="Sharath Kumar Gunti" width="400" height="400" fetchpriority="high" decoding="async">
                 </div>
                 <h1>Sharath Kumar Gunti</h1>
-                <p class="bio">UPSC aspirant exploring the intersections of geopolitics, Indian defense, economics, and Artificial Intelligence. I write to make sense of how these fields shape our modern world.</p>
+                <p class="bio">UPSC aspirant writing on geopolitics, Indian defense, economics and AI.</p>
             </div>
 
             <!-- Card 2: My Notes & Latest Essay Widget (heading is the card link; the widget links to the latest essay) -->
@@ -563,7 +564,7 @@
                     <i aria-hidden="true" class="fas fa-arrow-right out-icon"></i>
                 </div>
                 <div class="notes-bottom">
-                    <h2><a href="/notes" id="notes-card-link">My Notes</a></h2>
+                    <h2><a href="/notes" id="notes-card-link">Notes</a></h2>
                     <!--SSR:LATEST--><div id="latest-note-widget">
                         <p class="static-desc">Read essays on geopolitics, defense, and economics.</p>
                     </div><!--/SSR:LATEST-->
@@ -587,17 +588,17 @@
             <div class="bento-card card-contact">
                 <form class="contact-form" id="contact-form" novalidate>
                     <div class="contact-header">
-                        <h2>Drop a Message 💌</h2>
+                        <h2>Say hello</h2>
                         <span class="char-counter" id="char-counter" hidden>0 / 2000</span>
                     </div>
                     
                     <input type="text" id="website-url" class="hp-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
 
                     <div class="input-group">
-                        <input type="text" id="visitor-name" placeholder="Your Name" aria-label="Your name" maxlength="100" autocomplete="name" required>
+                        <input type="text" id="visitor-name" placeholder="Name" aria-label="Your name" maxlength="100" autocomplete="name" required>
                     </div>
-                    <textarea id="visitor-message" placeholder="Say hi or share your thoughts..." aria-label="Your message" maxlength="2000" rows="3" required></textarea>
-                    <button type="submit" id="submit-btn"><i aria-hidden="true" class="fas fa-paper-plane"></i> Send Message</button>
+                    <textarea id="visitor-message" placeholder="Message" aria-label="Your message" maxlength="2000" rows="3" required></textarea>
+                    <button type="submit" id="submit-btn"><i aria-hidden="true" class="fas fa-paper-plane"></i> Send</button>
                 </form>
             </div>
 
@@ -609,9 +610,7 @@
                     <a href="https://www.snapchat.com/add/sharathkumar.g" target="_blank" rel="noopener noreferrer" aria-label="Snapchat" title="Snapchat"><i aria-hidden="true" class="fab fa-snapchat-ghost"></i></a>
                     <a href="https://www.pinterest.com/sharathkumargunti" target="_blank" rel="noopener noreferrer" aria-label="Pinterest" title="Pinterest"><i aria-hidden="true" class="fab fa-pinterest"></i></a>
                     <a href="https://x.com/sharath_gunti" target="_blank" rel="noopener noreferrer" aria-label="X" title="X (Twitter)"><i aria-hidden="true" class="fa-brands fa-x-twitter"></i></a>
-                </div>
-                <div class="links-list">
-                    <a href="https://www.facebook.com/sharathkumargunti1" target="_blank" rel="noopener noreferrer"><i aria-hidden="true" class="fab fa-facebook"></i> Facebook Profile</a>
+                    <a href="https://www.facebook.com/sharathkumargunti1" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook"><i aria-hidden="true" class="fab fa-facebook"></i></a>
                 </div>
             </div>
 
