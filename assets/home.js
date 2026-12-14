@@ -1,22 +1,54 @@
 // Entry point for the home page.
-import {
-  initTheme, showToast, startAnalytics, readSaved, setFooterYear, icon,
-  initPageTransitions, initSubscribe, initAppCheck, initServiceWorker,
-} from "/assets/site.js";
+import { initTheme, showToast, startAnalytics, readSaved, setFooterYear, icon } from "/assets/site.js";
 import { SITE } from "/assets/firebase-config.js";
 import { getFirebase } from "/assets/firebase.js";
-import { latestRowsMarkup } from "/assets/util.js";
+import { latestWidgetMarkup } from "/assets/util.js";
 
 initTheme();
 setFooterYear();
 startAnalytics();
-initPageTransitions();
-initServiceWorker();
-initSubscribe();
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ---------- build-time data (essay ids, latest essays) ---------- */
+// bfcache fix: coming back with the Back button must not show a faded-out page
+window.addEventListener("pageshow", () => document.body.classList.remove("fade-out"));
+
+// Cross-document view transitions (Chrome 126+) animate the whole navigation in CSS,
+// so the scripted fade is only needed where they are not supported.
+const nativeTransitions = typeof document.startViewTransition === "function";
+
+function navigateWithFade(url) {
+  if (reducedMotion || nativeTransitions) { window.location.href = url; return; }
+  document.body.classList.add("fade-out");
+  setTimeout(() => { window.location.href = url; }, 180);
+}
+
+// Smooth fade for internal links (delegated so dynamically injected links work too)
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a");
+  if (!a) return;
+  if (a.target === "_blank" || a.hasAttribute("download") || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+  if (!a.href || a.protocol === "mailto:" || a.hostname !== location.hostname) return;
+  const u = new URL(a.href);
+  if (u.pathname === location.pathname && u.search === location.search && u.hash) return;
+  e.preventDefault();
+  navigateWithFade(a.href);
+});
+
+// Optional contact email icon driven by SITE.contactEmail
+if (SITE.contactEmail && SITE.contactEmail.trim()) {
+  const icons = document.querySelector(".social-icons");
+  if (icons) {
+    const a = document.createElement("a");
+    a.href = `mailto:${SITE.contactEmail.trim()}`;
+    a.setAttribute("aria-label", "Email");
+    a.title = "Email";
+    a.innerHTML = icon("mail");
+    icons.appendChild(a);
+  }
+}
+
+/* ---------- build-time data (essay ids, latest essay) ---------- */
 let ssrHome = null;
 try { ssrHome = JSON.parse(document.getElementById("ssr-home").textContent); } catch { /* not built yet */ }
 
@@ -32,14 +64,17 @@ try {
   }
 } catch { /* ignore */ }
 
-// The latest list is written into the page by the build. When the page is opened
-// straight from disk (or before a first build), fill it from the JSON index.
-const list = document.getElementById("latest-list-host");
-if (list && !list.querySelector(".latest-row")) {
+// Latest essay: normally written into the page by the build. Fallback for local previews.
+try { localStorage.removeItem("cachedLatestEssay"); } catch { /* ignore */ }
+const widget = document.getElementById("latest-note-widget");
+if (widget && !widget.querySelector(".latest-link")) {
   fetch("/notes-index.json")
     .then((r) => (r.ok ? r.json() : null))
     .then((j) => {
-      if (j && j.notes && j.notes.length) list.innerHTML = latestRowsMarkup(j.notes, 3);
+      const n = j && j.notes && j.notes[0];
+      if (!n) return;
+      widget.classList.add("clickable");
+      widget.innerHTML = latestWidgetMarkup(n);
     })
     .catch(() => { /* keep the static text */ });
 }
@@ -71,12 +106,8 @@ for (const field of fields) {
   field.input.addEventListener("input", () => setFieldError(field, false));
 }
 
-// Start loading the database library (and App Check, if configured) as soon as
-// someone touches the form.
-contactForm.addEventListener("focusin", () => {
-  getFirebase().catch(() => {});
-  initAppCheck();
-}, { once: true });
+// Start loading the database library as soon as someone touches the form
+contactForm.addEventListener("focusin", () => { getFirebase().catch(() => {}); }, { once: true });
 
 messageInput.addEventListener("input", () => {
   const len = messageInput.value.length;
@@ -88,7 +119,7 @@ messageInput.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); contactForm.requestSubmit(); }
 });
 
-/** Only shown when the send fails: a way out that is not "try again later". */
+/** Only shown when SITE.contactEmail is filled in: a way out if the database is down. */
 function showFallback() {
   if (!fallbackNote) return;
   const email = (SITE.contactEmail || "").trim();
@@ -104,7 +135,7 @@ function showFallback() {
 function sendingPopup() {
   const d = document.createElement("dialog");
   d.className = "send-pop";
-  d.innerHTML = `<div class="send-orb"><img src="/profile-264.jpg" alt=""><span class="send-check"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg></span></div><p class="send-text dots" role="status">Sending</p>`;
+  d.innerHTML = `<div class="send-orb"><img src="/profile_photo.jpg" alt=""><span class="send-check"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg></span></div><p class="send-text dots" role="status">Sending</p>`;
   d.addEventListener("click", () => d.close());
   d.addEventListener("close", () => d.remove());
   document.body.appendChild(d);

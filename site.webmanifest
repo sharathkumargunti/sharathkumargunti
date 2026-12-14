@@ -1,14 +1,12 @@
 {
   "name": "Sharath Kumar Gunti",
   "short_name": "Sharath",
-  "description": "Notes on geopolitics, Indian defence, the economy and AI.",
   "start_url": "/",
-  "scope": "/",
-  "display": "standalone",
+  "display": "browser",
   "background_color": "#FCE5CD",
   "theme_color": "#FCE5CD",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }

@@ -1,15 +1,11 @@
-# Builds every pull request into a preview channel so a change can be looked at
-# before it reaches the live site. No preview is deployed for forks, because the
-# service account secret is not available to them.
+# Preview deploys for pull requests (the preview also gets freshly built essay pages).
 
 name: Deploy to Firebase Hosting on PR
 on: pull_request
-
 permissions:
   checks: write
   contents: read
   pull-requests: write
-
 jobs:
   build_and_preview:
     if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
@@ -22,4 +18,3 @@ jobs:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SHARATHKUMARGUNTI_E14EA }}
           projectId: sharathkumargunti-e14ea
-          expires: 7d

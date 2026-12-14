@@ -1,5 +1,5 @@
 name: Build site
-description: Pre-render the essays from Firestore into dist/, then check the output
+description: Pre-render the essays from Firestore into static pages (scripts/build.mjs)
 runs:
   using: composite
   steps:
@@ -15,9 +15,3 @@ runs:
     - name: Build essay pages, sitemap and RSS
       shell: bash
       run: node scripts/build.mjs
-    - name: Check every internal link resolves
-      shell: bash
-      run: node scripts/check-links.mjs
-    - name: Show the build stamp
-      shell: bash
-      run: grep -o 'v[0-9-]* &middot; [0-9a-f]*' dist/index.html | head -1

@@ -231,7 +231,6 @@ export function noteCardMarkup(n, { featured = false, delay = 0, animate = true 
   return (
     `<a href="${esc(href)}" class="note-card${featured ? ' featured' : ''}" data-id="${esc(n.id)}"${style}>` +
     `<div><div class="note-meta"><span class="note-date">${date ? esc(date) + ' &bull; ' : ''}${esc(n.mins)} min read</span>` +
-    `${updatedBadge(n)}` +
     `${tag ? `<span class="note-tag-badge">${esc(tag)}</span>` : ''}</div>` +
     `<h3>${esc(n.title || 'Untitled')}</h3></div>` +
     `<p class="note-preview">${esc(n.excerpt || '')}</p></a>`
@@ -276,7 +275,7 @@ export function articleMarkup({ id, title, tags = [], dateLine, bodyHtml, tocHtm
     `<article class="article" data-note-id="${esc(id)}" data-title="${esc(title)}">` +
     tagRow +
     `<h1 class="article-title" id="article-title" tabindex="-1">${esc(title)}</h1>` +
-    `<div class="author-byline"><img src="/profile-264.jpg" alt="Sharath Kumar Gunti" class="author-pic" width="52" height="52" loading="lazy" decoding="async">` +
+    `<div class="author-byline"><img src="/profile_photo.jpg" alt="Sharath Kumar Gunti" class="author-pic" width="52" height="52" loading="lazy" decoding="async">` +
     `<div class="author-info"><p class="author-name">Sharath Kumar Gunti</p><p class="author-date">${esc(dateLine)}</p></div></div>` +
     tocHtml +
     `<div class="note-body" id="article-body">${bodyHtml}</div>` +
@@ -288,91 +287,8 @@ export function articleMarkup({ id, title, tags = [], dateLine, bodyHtml, tocHtm
     `<button type="button" class="share-btn" id="share-wa-btn" aria-label="Share on WhatsApp" title="Share on WhatsApp">${icon('whatsapp')}</button>` +
     `<button type="button" class="share-btn" id="share-tg-btn" aria-label="Share on Telegram" title="Share on Telegram">${icon('telegram')}</button>` +
     `<button type="button" class="share-btn" id="share-native-btn" aria-label="Share" title="Share" hidden>${icon('share')}</button>` +
-    `<button type="button" class="share-btn" id="print-btn" aria-label="Print or save as PDF" title="Print or save as PDF">${icon('printer')}<span>Print</span></button>` +
     `</div></div>` +
     rel +
     `</article>`
   );
-}
-/* ---------------- home page blocks ---------------- */
-
-/** One row in the "Latest notes" list. */
-export function shortDate(t) {
-  const ms = toMs(t);
-  if (!ms) return '';
-  const d = new Date(ms);
-  const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString('en-IN', {
-    day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), timeZone: SITE_TZ,
-  });
-}
-
-export function latestRowMarkup(n) {
-  const href = n.href || `${ESSAY_PATH}/${n.slug}`;
-  const date = shortDate(n.createdAt || n.updatedAt);
-  const tag = (n.tags && n.tags[0]) || '';
-  return (
-    `<li><a class="latest-row" href="${esc(href)}">` +
-    `<span class="lr-title">${esc(n.title || 'Untitled')}</span>` +
-    `<span class="lr-meta">${date ? esc(date) : ''}` +
-    `${tag ? '<span class="dot">&bull;</span>' + esc(tag) : ''}` +
-    `<span class="dot">&bull;</span>${esc(n.mins)} min read</span></a></li>`
-  );
-}
-
-/** The "Latest notes" card body: up to `count` rows plus a link to the full list. */
-export function latestRowsMarkup(summaries, count = 3) {
-  if (!summaries || !summaries.length) {
-    return '<p class="latest-empty">The first essay is still being written. ' +
-      '<a href="/notes">Check the notes page</a>.</p>';
-  }
-  const rows = summaries.slice(0, count).map(latestRowMarkup).join('');
-  return `<ul class="latest-list">${rows}</ul>` +
-    `<a class="latest-all" href="/notes">All notes ` +
-    `<svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>`;
-}
-
-/** Labelled social links, skipping any entry without an address. */
-export function socialLinksMarkup(site) {
-  const live = (site.social || []).filter((s) => s.url && s.url.trim());
-  if (!live.length) return '';
-  return live.map((s) =>
-    `<li><a href="${esc(s.url)}" target="_blank" rel="me noopener noreferrer">` +
-    `<svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-${esc(s.id)}"></use></svg>` +
-    `<span>${esc(s.label)}</span>` +
-    `${s.handle ? `<span class="handle">${esc(s.handle)}</span>` : ''}</a></li>`
-  ).join('');
-}
-
-/** schema.org Person node shared by the home and about pages. */
-export function personSchema(site) {
-  const sameAs = (site.social || []).filter((s) => s.url && s.url.trim()).map((s) => s.url);
-  return {
-    '@type': 'Person',
-    '@id': `${site.url}/#person`,
-    name: site.name,
-    url: `${site.url}/`,
-    image: `${site.url}/profile-264.jpg`,
-    description: site.role,
-    ...(sameAs.length ? { sameAs } : {}),
-  };
-}
-
-/**
- * The social card for an essay: the card for its first tag when one exists in
- * /og, else the default. `available` is the set of tag slugs the build found.
- */
-export function ogImageFor(tags, site, available = new Set()) {
-  const first = (tags && tags[0]) || '';
-  const slug = slugify(first);
-  const file = slug && available.has(slug) ? `og-${slug}.png` : 'og-default.png';
-  return { url: `${site.url}/og/${file}`, alt: first ? `${site.name}: ${first}` : `${site.name}: notes and essays` };
-}
-
-/** "Updated 3 Feb 2027" badge, only when the essay really was updated. */
-export function updatedBadge(n) {
-  const c = toMs(n.createdAt);
-  const u = toMs(n.updatedAt);
-  if (!u || (c && u - c < 86400000)) return '';
-  return `<span class="card-updated">Updated ${esc(formatDate(n.updatedAt))}</span>`;
 }

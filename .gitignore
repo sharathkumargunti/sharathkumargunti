@@ -74,6 +74,3 @@ node_modules/
 /search-index.json
 /rss.xml
 /sitemap.xml
-
-# build output
-dist/

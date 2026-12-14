@@ -1,6 +1,6 @@
 // Entry point for /notes: the essay list (pre-rendered by the build, enhanced here)
 // and a fallback reader for essays that have not been built into /essays/<slug> yet.
-import { initTheme, startAnalytics, readSaved, loadScript, LIBS, icon, setFooterYear, initPageTransitions, initServiceWorker } from "/assets/site.js";
+import { initTheme, startAnalytics, readSaved, loadScript, LIBS, icon, setFooterYear } from "/assets/site.js";
 import { SITE } from "/assets/firebase-config.js";
 import { getFirebase } from "/assets/firebase.js";
 import {
@@ -21,8 +21,6 @@ const backText = $("back-text");
 const progressBox = $("progress-container");
 
 initTheme();
-initPageTransitions();
-initServiceWorker();
 initArticleUi({ progress: true });
 setFooterYear();
 startAnalytics();
@@ -42,8 +40,7 @@ const params = new URLSearchParams(location.search);
    ====================================================================== */
 let notes = [];
 let activeFilter = (params.get("tag") || params.get("topic") || "all").trim().toLowerCase() || "all";
-let searchText = (params.get("q") || "").trim().toLowerCase();
-let initialQuery = (params.get("q") || "").trim();
+let searchText = "";
 let searchIndex = null;
 let searchIndexPromise = null;
 let saved = readSaved();
@@ -200,7 +197,6 @@ async function openList() {
     return;
   }
   buildFilters();
-  if (initialQuery) { searchInput.value = initialQuery; loadSearchIndex(); }
   applyFilters(!ssr); // pre-rendered cards are already visible: do not replay the entrance animation
   if (listBound) return; // a retry must not attach the listeners twice
   listBound = true;
