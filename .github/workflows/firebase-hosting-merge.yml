@@ -1,6 +1,9 @@
-# Deploys the live site. Runs when you push to main, every 6 hours (so edits made in the
-# admin panel always go live), and when you press "Deploy site" in the admin panel
+# Deploys the live site. Runs when you push to main, every 6 hours (so edits made in
+# the admin panel always go live), and when you press "Deploy site" in the admin panel
 # (or "Run workflow" on the Actions tab of GitHub).
+#
+# It also deploys firestore.rules, so the rules in the repository and the rules in
+# production can never drift apart again.
 
 name: Deploy to Firebase Hosting on merge
 on:
@@ -30,3 +33,9 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SHARATHKUMARGUNTI_E14EA }}
           channelId: live
           projectId: sharathkumargunti-e14ea
+      - name: Deploy Firestore rules
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SHARATHKUMARGUNTI_E14EA }}
+      - name: Deploy rules with the Firebase CLI
+        run: npx --yes firebase-tools@13 deploy --only firestore:rules --project sharathkumargunti-e14ea --non-interactive

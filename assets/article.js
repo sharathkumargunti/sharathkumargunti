@@ -117,7 +117,7 @@ export function syncBookmark() {
 }
 
 function onShareClick(e) {
-  const btn = e.target.closest("#bookmark-btn, #copy-link-btn, #share-x-btn, #share-wa-btn, #share-tg-btn, #share-native-btn");
+  const btn = e.target.closest("#bookmark-btn, #copy-link-btn, #print-btn, #share-x-btn, #share-wa-btn, #share-tg-btn, #share-native-btn");
   if (!btn) return;
   const { id, title, url } = noteInfo();
   switch (btn.id) {
@@ -130,6 +130,10 @@ function onShareClick(e) {
       syncBookmark();
       break;
     }
+    case "print-btn":
+      // The print stylesheet does the rest: chrome hidden, serif body, page margins.
+      window.print();
+      break;
     case "copy-link-btn":
       copyText(url).then((ok) => showToast(ok ? "Link copied to clipboard!" : "Could not copy the link", ok ? "info" : "error"));
       break;

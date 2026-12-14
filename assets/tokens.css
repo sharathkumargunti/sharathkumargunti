@@ -1,0 +1,66 @@
+/* Design tokens: the only place a colour, shadow, radius or font is defined.
+   Every page links this file first, so a change here changes the whole site. */
+
+:root {
+  color-scheme: light;
+
+  /* surfaces */
+  --bg-body: #FCE5CD;
+  --bg-surface: #ffffff;
+  --surface: #ffffff;
+  --bg-input: #f9fafb;
+  --soft: rgba(17, 24, 39, 0.05);
+  --shimmer-bg: rgba(255, 255, 255, 0.5);
+  --shimmer-highlight: rgba(255, 255, 255, 0.9);
+
+  /* text */
+  --text-main: #111827;
+  --text-muted: #6b7280;
+  --text-muted-bg: #4b5563;   /* muted text sitting on the peach page (4.5:1+) */
+  --text-reading: #374151;
+  --accent: #111827;
+  --accent-invert: #ffffff;
+  --amber: #B45309;
+  --focus: #111827;
+
+  /* lines and shadows */
+  --border-light: #e5e7eb;
+  --border-hover: #d1d5db;
+  --nav-border: rgba(0, 0, 0, 0.08);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.08);
+
+  /* shape and type */
+  --radius-bento: 24px;
+  --radius: 20px;
+  --radius-sm: 12px;
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-reading: 'Lora', Georgia, 'Times New Roman', serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.dark-mode {
+  color-scheme: dark;
+  --bg-body: #121212;
+  --bg-surface: #1e1e1e;
+  --surface: #1e1e1e;
+  --bg-input: #2a2a2a;
+  --soft: rgba(255, 255, 255, 0.06);
+  --shimmer-bg: #1e1e1e;
+  --shimmer-highlight: #2a2a2a;
+
+  --text-main: #f9fafb;
+  --text-muted: #9ca3af;
+  --text-muted-bg: #9ca3af;
+  --text-reading: #e5e7eb;
+  --accent: #f9fafb;
+  --accent-invert: #111827;
+  --amber: #F59E0B;
+  --focus: #f9fafb;
+
+  --border-light: #374151;
+  --border-hover: #4b5563;
+  --nav-border: rgba(255, 255, 255, 0.1);
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.5);
+}

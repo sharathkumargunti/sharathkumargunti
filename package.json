@@ -2,10 +2,15 @@
   "name": "sharathkumargunti-site",
   "private": true,
   "type": "module",
-  "description": "Personal site. The build pre-renders essays from Firestore into static pages.",
+  "description": "Personal site. The build pre-renders essays from Firestore into dist/ and fingerprints every asset.",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test"
+    "build:fixtures": "node scripts/build.mjs --fixtures",
+    "test": "node --test",
+    "check:links": "node scripts/check-links.mjs",
+    "verify": "npm test && npm run build:fixtures && npm run check:links",
+    "preview": "npm run build:fixtures && npx --yes serve dist -l 4173",
+    "images": "python3 scripts/make-images.py"
   },
   "engines": {
     "node": ">=20"

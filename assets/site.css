@@ -1,61 +1,5 @@
-:root {
-    color-scheme: light;
-    --bg-body: #FCE5CD;
-    --bg-surface: #ffffff;
-    --surface: #ffffff;
-    --nav-border: rgba(0, 0, 0, 0.08);
-    --text-main: #111827;
-    --text-muted: #6b7280;
-    --text-reading: #374151;
-    --text-muted-bg: #4b5563;   /* muted text that sits directly on the peach page (4.5:1+) */
-    --amber: #B45309;
-    --accent: #111827;
-    --border-light: #e5e7eb;
-    --border-hover: #d1d5db;
-    --soft: rgba(17, 24, 39, 0.05);
-    --shimmer-bg: rgba(255, 255, 255, 0.5);
-    --shimmer-highlight: rgba(255, 255, 255, 0.9);
-    --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.05);
-    --shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.08);
-    --font-ui: 'Inter', system-ui, sans-serif;
-    --font-reading: 'Lora', Georgia, serif;
-    --radius: 20px;
-}
-
-html.dark-mode {
-    color-scheme: dark;
-    --bg-body: #121212;
-    --bg-surface: #1e1e1e;
-    --surface: #1e1e1e;
-    --nav-border: rgba(255, 255, 255, 0.1);
-    --text-main: #f9fafb;
-    --text-muted: #9ca3af;
-    --text-reading: #e5e7eb;
-    --text-muted-bg: #9ca3af;
-    --amber: #F59E0B;
-    --accent: #f9fafb;
-    --border-light: #374151;
-    --border-hover: #4b5563;
-    --soft: rgba(255, 255, 255, 0.06);
-    --shimmer-bg: #1e1e1e;
-    --shimmer-highlight: #2a2a2a;
-    --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
-    --shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.45);
-}
-
-/* Forces vertical scrollbar to stay visible so clicking filter pills never jerks the layout */
-html { 
-    overflow-y: scroll; 
-    scroll-behavior: smooth;
-}
-
-* { margin: 0; padding: 0; box-sizing: border-box; }
-[hidden] { display: none !important; }
-
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: var(--bg-body); }
-::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+/* Page styles for /notes and the essay pages. Tokens live in tokens.css;
+   reset, focus, footer and toasts live in base.css. */
 
 body { 
     background-color: var(--bg-body); 
@@ -467,4 +411,51 @@ html.dark-mode .filter-tag.active[data-filter="saved"] { background: #F59E0B; co
 @media (prefers-reduced-motion: reduce) {
   .main-wrapper, .reading-wrapper, .note-card { opacity: 1 !important; transform: none !important; animation: none !important; }
   .skeleton-card { animation: none; }
+}
+
+/* ------------------------------------------------------------------
+   Print / Save as PDF button in the essay share row
+   ------------------------------------------------------------------ */
+.share-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 14px;
+    font: inherit; font-size: 0.82rem; font-weight: 600;
+    color: var(--text-muted);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s, transform 0.2s;
+}
+.share-btn:hover { color: var(--text-main); border-color: var(--border-hover); transform: translateY(-1px); }
+
+/* ------------------------------------------------------------------
+   "Updated" marker on cards
+   ------------------------------------------------------------------ */
+.card-updated {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+    color: var(--amber);
+    text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------
+   Simple pages (about, privacy) share this shell
+   ------------------------------------------------------------------ */
+.page-shell { max-width: 1040px; margin: 0 auto; padding: 96px 24px 72px; }
+.page-shell > .prose { margin-top: 0; }
+.page-title {
+    max-width: 720px; margin: 0 auto 8px;
+    font-size: clamp(2rem, 5vw, 2.9rem); font-weight: 800; letter-spacing: -1.2px;
+    line-height: 1.1; text-wrap: balance;
+}
+.page-sub {
+    max-width: 720px; margin: 0 auto 40px;
+    font-size: 1.05rem; color: var(--text-muted); line-height: 1.6;
+}
+.page-shell .top-nav { max-width: 1040px; margin: 0 auto 0; padding-left: 24px; padding-right: 24px; }
+
+@media (max-width: 650px) {
+    .page-shell { padding: 80px 18px 56px; }
+    .page-title { font-size: 2rem; }
 }
