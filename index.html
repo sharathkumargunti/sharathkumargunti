@@ -44,7 +44,9 @@
 
     <!-- 1. Theme Script & Core Styles FIRST to prevent any white flash while fonts load -->
     <script src="/assets/theme-init.js"></script>
-    <link rel="stylesheet" href="/assets/base.css">
+    <link rel="preload" href="/assets/fonts/literata-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css">
     <style>
         :root {
             color-scheme: light;
@@ -62,7 +64,7 @@
             --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.05);
             --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.08);
             --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
-            --font-reading: 'Lora', Georgia, serif;
+            --font-reading: 'Literata', Georgia, 'Times New Roman', serif;
             --radius-bento: 24px;
             --radius-sm: 12px;
         }
@@ -645,9 +647,6 @@
     </style>
 
     <!-- 2. External Fonts loaded after core styles so they never cause a white screen -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 </head>
 <body>
     <a class="skip-link" href="#main">Skip to content</a>
