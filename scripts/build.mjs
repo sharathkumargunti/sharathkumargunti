@@ -302,7 +302,6 @@ ${article}
 </div>
 </main>
 <footer class="site-footer">
-  <p>© <span data-year>2026</span> ${esc(site.name)}</p>
   <nav aria-label="Footer">
     <a href="/">Home</a>
     <a href="/notes">Notes</a>
@@ -460,7 +459,7 @@ export async function build({ root = ROOT, rawNotes, render, site = SITE, now = 
   const notesPage = path.join(root, 'notes.html');
   let html = await fs.readFile(notesPage, 'utf8');
   html = injectMarker(html, 'NOTES', summaries
-    .map((n, i) => noteCardMarkup(n, { featured: i === 0, delay: 0, animate: false })).join(''));
+    .map((n, i) => noteCardMarkup(n, { featured: i === 0, index: i, animate: true })).join(''));
   html = html.replace('id="notes-list" aria-busy="true"', 'id="notes-list" aria-busy="false"');
   html = injectOptionalMarker(html, 'FILTERS', filterBarMarkup(summaries, [], 'all'));
   html = injectMarker(html, 'NOTESJSON', `<script type="application/json" id="ssr-notes">${jsonForScript(summaries)}</script>`);

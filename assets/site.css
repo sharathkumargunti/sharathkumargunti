@@ -70,6 +70,52 @@ body {
     to { opacity: 1; transform: translateY(0); }
 }
 
+
+/* Peak editorial entrance choreography — zero blank-screen flash, GPU-only transforms */
+@keyframes headerGlide {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cardReveal {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.page-header {
+    animation: headerGlide 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.toolbar {
+    animation: headerGlide 0.38s cubic-bezier(0.16, 1, 0.3, 1) 45ms both;
+}
+
+/* Staggered article & static page reveal */
+.article .article-tags-row,
+.page-intro .about-hero-row,
+.page-intro .about-kicker {
+    animation: headerGlide 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.article .article-title,
+.page-intro .article-title {
+    animation: headerGlide 0.38s cubic-bezier(0.16, 1, 0.3, 1) 35ms both;
+}
+.article .author-byline,
+.page-intro .page-sub,
+.privacy-pillars {
+    animation: headerGlide 0.4s cubic-bezier(0.16, 1, 0.3, 1) 70ms both;
+}
+.article .toc-card,
+.article .note-body,
+.reading-wrapper > .note-body {
+    animation: headerGlide 0.42s cubic-bezier(0.16, 1, 0.3, 1) 105ms both;
+}
+
 /* Subtle Reading Progress Bar at the very top edge of the viewport */
 #progress-container { 
     display: none; 
@@ -206,9 +252,12 @@ html.dark-mode .theme-toggle .ic-moon { transform: translateY(0) rotate(0deg) sc
 .filter-tag { 
     background: var(--surface); color: var(--text-muted); border: 1px solid var(--border-light);
     padding: 8px 16px; border-radius: 99px; font-size: 0.85rem; font-weight: 600; 
-    cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 6px;
+    cursor: pointer;
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    display: inline-flex; align-items: center; gap: 6px;
     font-family: var(--font-ui);
 }
+.filter-tag:active { transform: scale(0.95); }
 .filter-tag .pill-count {
     font-size: 0.72rem;
     opacity: 0.65;
@@ -243,16 +292,23 @@ html.dark-mode .filter-tag.active[data-filter="saved"] { background: #F59E0B; co
     justify-content: flex-start;
     gap: 8px;
     box-shadow: var(--shadow-sm);
+    will-change: transform;
     transition:
-        transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.25s ease,
+        transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.24s ease,
         background-color 0.3s ease;
 }
+.note-card.animate-in {
+    animation: cardReveal 0.42s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 38ms) both;
+}
 .note-card:hover { 
-    transform: translateY(-5px); 
+    transform: translateY(-4px); 
     box-shadow: var(--shadow-lg); 
     border-color: var(--border-hover); 
+}
+.note-card:active {
+    transform: translateY(-1px) scale(0.992);
 }
 
 .note-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -447,7 +503,15 @@ html.dark-mode .filter-tag.active[data-filter="saved"] { background: #F59E0B; co
 
 /* Reduced motion: show everything immediately */
 @media (prefers-reduced-motion: reduce) {
-  .main-wrapper, .reading-wrapper, .note-card { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .page-header, .toolbar, .note-card, .note-card.animate-in,
+  .article .article-tags-row, .article .article-title, .article .author-byline,
+  .article .toc-card, .article .note-body, .reading-wrapper > .note-body,
+  .page-intro .about-hero-row, .page-intro .about-kicker, .page-intro .article-title,
+  .page-intro .page-sub, .privacy-pillars {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
   .skeleton-card { animation: none; }
 }
 

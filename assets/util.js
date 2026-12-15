@@ -237,7 +237,7 @@ export function icon(name, className = '') {
 }
 
 /** Note summary shape used everywhere: {id, slug, href?, title, excerpt, tags, createdAt, updatedAt, mins} */
-export function noteCardMarkup(n, { featured = false, delay = 0, animate = false } = {}) {
+export function noteCardMarkup(n, { featured = false, index = 0, animate = true } = {}) {
   const href = n.href || `${ESSAY_PATH}/${n.slug}`;
   const tag = (n.tags && n.tags[0]) || '';
   const cDate = formatDate(n.createdAt);
@@ -245,9 +245,11 @@ export function noteCardMarkup(n, { featured = false, delay = 0, animate = false
   const primaryDate = cDate || uDate;
   const showUpdated = Boolean(cDate && uDate && cDate !== uDate);
   const excerpt = String(n.excerpt || '').trim();
-  const style = animate ? ` style="animation-delay:${delay}s"` : '';
+  const idx = Math.min(Math.max(0, Number(index) || 0), 8);
+  const cls = `note-card${featured ? ' featured' : ''}${animate ? ' animate-in' : ''}`;
+  const style = animate ? ` style="--i:${idx}"` : '';
   return (
-    `<a href="${esc(href)}" class="note-card${featured ? ' featured' : ''}" data-id="${esc(n.id)}"${style}>` +
+    `<a href="${esc(href)}" class="${cls}" data-id="${esc(n.id)}"${style}>` +
     `<div class="note-card-top"><div class="note-meta"><span class="note-date">${primaryDate ? esc(primaryDate) + ' &bull; ' : ''}${esc(n.mins)} min read</span>` +
     `<div class="note-badges">${showUpdated ? `<span class="note-updated">Updated ${esc(uDate)}</span>` : ''}` +
     `${tag ? `<span class="note-tag-badge">${esc(tag)}</span>` : ''}</div></div>` +
@@ -323,7 +325,7 @@ export function articleMarkup({ id, title, tags = [], dateLine, bodyHtml, tocHtm
     ? `<section class="read-next-section" aria-labelledby="rn-title">` +
       `<h2 class="read-next-title" id="rn-title">${icon('layers')} Keep reading</h2>` +
       `<div class="notes-grid" id="read-next-grid">${related
-        .map((n, i) => noteCardMarkup(n, { delay: i * 0.08 }))
+        .map((n, i) => noteCardMarkup(n, { index: i, animate: true }))
         .join('')}</div></section>`
     : '';
   return (

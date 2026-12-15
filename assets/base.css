@@ -1,6 +1,10 @@
 /* Shared accessibility, icon and motion rules. Linked from every page. */
 
-:root { --focus: #111827; --ease-out: cubic-bezier(0.22, 1, 0.36, 1); }
+:root {
+  --focus: #111827;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-peak: cubic-bezier(0.16, 1, 0.3, 1);
+}
 html.dark-mode { --focus: #f9fafb; }
 
 /* ---- page transitions ---------------------------------------------------
@@ -9,8 +13,8 @@ html.dark-mode { --focus: #f9fafb; }
 @view-transition { navigation: auto; }
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 0.22s;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-duration: 0.2s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .skip-link {
@@ -42,19 +46,42 @@ html.dark-mode { --focus: #f9fafb; }
 
 /* ---- footer ------------------------------------------------------------ */
 .site-footer {
-  max-width: 760px; margin: 0 auto; padding: 8px 24px 48px;
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-  gap: 6px 14px; font-size: 0.82rem;
-  color: var(--text-muted-bg, #4b5563);
+  display: flex;
+  justify-content: center;
+  padding: 4px 20px 44px;
 }
-.site-footer p { margin: 0; }
-.site-footer nav { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; }
-.site-footer nav a { color: var(--text-muted-bg, #4b5563); text-decoration: none; }
-.site-footer nav a + a::before { content: "·"; margin-right: 12px; opacity: 0.45; }
-.site-footer a:hover { color: var(--text-main, #111827); text-decoration: underline; text-underline-offset: 3px; }
+.site-footer nav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 99px;
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-light, #e5e7eb);
+  box-shadow: var(--shadow-sm, 0 4px 12px rgba(0, 0, 0, 0.05));
+}
+.site-footer a {
+  color: var(--text-muted, #6b7280);
+  text-decoration: none;
+  font-size: 0.83rem;
+  font-weight: 600;
+  padding: 6px 13px;
+  border-radius: 99px;
+  transition: color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+}
+.site-footer a:hover {
+  color: var(--text-main, #111827);
+  background: var(--soft, rgba(17, 24, 39, 0.05));
+}
+.site-footer a:active {
+  transform: scale(0.96);
+}
 
 @media (max-width: 650px) {
-  .site-footer { padding: 4px 16px 36px; text-align: center; }
+  .site-footer { padding: 0 16px 32px; }
+  .site-footer a { font-size: 0.8rem; padding: 6px 11px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -151,7 +151,7 @@ function applyFilters(animate = true) {
   } else {
     const featuredOn = activeFilter === "all" && !searchText;
     listEl.innerHTML = filtered
-      .map((n, i) => noteCardMarkup(n, { featured: featuredOn && i === 0, delay: Math.min(i, 8) * 0.06, animate }))
+      .map((n, i) => noteCardMarkup(n, { featured: featuredOn && i === 0, index: i, animate }))
       .join("");
   }
   listEl.setAttribute("aria-busy", "false");
@@ -201,7 +201,7 @@ async function openList() {
     return;
   }
   buildFilters();
-  applyFilters(false);
+  applyFilters(true);
   if (listBound) return;
   listBound = true;
 
@@ -210,7 +210,7 @@ async function openList() {
     if (!btn) return;
     activeFilter = (btn.dataset.filter || "all").trim().toLowerCase();
     syncFilterPills();
-    applyFilters(false);
+    applyFilters(true);
     syncUrl();
   });
 
@@ -222,7 +222,7 @@ async function openList() {
     searchInput.value = "";
     syncSearchClear();
     syncFilterPills();
-    applyFilters(false);
+    applyFilters(true);
     syncUrl();
     searchInput.focus();
   });
@@ -232,7 +232,7 @@ async function openList() {
     searchText = rawQuery.toLowerCase();
     syncSearchClear();
     if (searchText) loadSearchIndex();
-    applyFilters(false);
+    applyFilters(true);
     syncUrl();
   });
 
@@ -242,7 +242,7 @@ async function openList() {
       searchText = "";
       searchInput.value = "";
       syncSearchClear();
-      applyFilters(false);
+      applyFilters(true);
       syncUrl();
       searchInput.focus();
     });
@@ -254,7 +254,7 @@ async function openList() {
       rawQuery = "";
       searchText = "";
       syncSearchClear();
-      applyFilters(false);
+      applyFilters(true);
       syncUrl();
       searchInput.blur();
     } else if (e.key === "/" && document.activeElement !== searchInput && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
