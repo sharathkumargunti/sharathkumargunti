@@ -447,7 +447,6 @@ export async function build({ root = ROOT, rawNotes, render, site = SITE, now = 
   }
 
   const builtAt = now.toISOString();
-  const buildStamp = buildLabel ? `<span class="build-stamp">Updated ${esc(buildLabel)}</span>` : '';
 
   await fs.writeFile(path.join(root, 'notes-index.json'), JSON.stringify({ builtAt, notes: summaries }));
   await fs.writeFile(
