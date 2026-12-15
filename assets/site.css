@@ -67,54 +67,36 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
-    to { opacity: 1; transform: translateY(0); }
-}
+/* ---- Entry choreography ------------------------------------------------
+   One easing, one rhythm: header, then search, then filters, then cards.
+   Elements animate only *from* a hidden state and use fill-mode "backwards",
+   so once they land their normal styles (hover lift included) apply again. */
+:root { --ease-out: cubic-bezier(0.16, 1, 0.3, 1); }
 
+@keyframes enterUp   { from { opacity: 0; transform: translate3d(0, var(--rise, 18px), 0); } }
+@keyframes enterFade { from { opacity: 0; } }
+@keyframes cardIn    { from { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.975); } }
+@keyframes cardSwap  { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
 
-/* Peak editorial entrance choreography — zero blank-screen flash, GPU-only transforms */
-@keyframes headerGlide {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-}
+/* Notes index */
+.page-header h1       { animation: enterUp 0.8s var(--ease-out) 0.02s backwards; }
+.page-header p        { --rise: 12px; animation: enterUp 0.8s var(--ease-out) 0.10s backwards; }
+.toolbar .search-wrap { --rise: 12px; animation: enterUp 0.8s var(--ease-out) 0.18s backwards; }
+.toolbar .filter-bar  { --rise: 12px; animation: enterUp 0.8s var(--ease-out) 0.26s backwards; }
+.results-meta         { animation: enterFade 0.5s ease 0.3s backwards; }
 
-@keyframes cardReveal {
-    from {
-        opacity: 0;
-        transform: translateY(14px) scale(0.985);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-}
-
-.page-header {
-    animation: headerGlide 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.toolbar {
-    animation: headerGlide 0.38s cubic-bezier(0.16, 1, 0.3, 1) 45ms both;
-}
-
-/* Staggered article & static page reveal */
+/* Articles and static pages */
 .article .article-tags-row,
 .page-intro .about-hero-row,
-.page-intro .about-kicker {
-    animation: headerGlide 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
+.page-intro .about-kicker { --rise: 12px; animation: enterUp 0.7s var(--ease-out) 0s backwards; }
 .article .article-title,
-.page-intro .article-title {
-    animation: headerGlide 0.38s cubic-bezier(0.16, 1, 0.3, 1) 35ms both;
-}
+.page-intro .article-title { animation: enterUp 0.8s var(--ease-out) 0.06s backwards; }
 .article .author-byline,
 .page-intro .page-sub,
-.privacy-pillars {
-    animation: headerGlide 0.4s cubic-bezier(0.16, 1, 0.3, 1) 70ms both;
-}
+.privacy-pillars { --rise: 14px; animation: enterUp 0.8s var(--ease-out) 0.14s backwards; }
 .article .toc-card,
 .article .note-body,
-.reading-wrapper > .note-body {
-    animation: headerGlide 0.42s cubic-bezier(0.16, 1, 0.3, 1) 105ms both;
-}
+.reading-wrapper > .note-body { --rise: 20px; animation: enterUp 0.9s var(--ease-out) 0.22s backwards; }
 
 /* Subtle Reading Progress Bar at the very top edge of the viewport */
 #progress-container { 
@@ -191,17 +173,18 @@ html.dark-mode .theme-toggle .ic-moon { transform: translateY(0) rotate(0deg) sc
 
 /* Containers */
 .main-wrapper { max-width: 1040px; margin: 0 auto; padding: 32px 24px 72px; }
+#grid-view.main-wrapper { padding: clamp(28px, 5vw, 56px) clamp(16px, 4vw, 24px) clamp(56px, 8vw, 88px); }
 .reading-wrapper { max-width: 760px; margin: 0 auto; padding: 36px 24px 72px; }
 
 /* Page Header */
-.page-header { text-align: center; margin-bottom: 22px; }
-.page-header h1 { font-size: 3rem; font-weight: 800; letter-spacing: -1px; margin-bottom: 8px; }
-.page-header p { font-size: 1.12rem; color: var(--text-muted-bg); font-family: var(--font-reading); }
+.page-header { text-align: center; margin-bottom: clamp(24px, 4vw, 36px); }
+.page-header h1 { font-size: clamp(2.3rem, 5.4vw, 3.4rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.035em; margin-bottom: 12px; text-wrap: balance; }
+.page-header p { font-size: 1.12rem; line-height: 1.55; max-width: 40ch; margin: 0 auto; text-wrap: balance; color: var(--text-muted-bg); font-family: var(--font-reading); }
 
 /* Search & Filter Toolbar */
 .toolbar { 
-    display: flex; flex-direction: column; gap: 14px; align-items: center;
-    margin-bottom: 20px; 
+    display: flex; flex-direction: column; gap: 18px; align-items: center;
+    margin-bottom: clamp(24px, 3.5vw, 32px); 
 }
 .search-wrap {
     position: relative;
@@ -276,15 +259,15 @@ html.dark-mode .filter-tag.active[data-filter="saved"] { background: #F59E0B; co
 /* Optimized 2-Column Desktop Grid for Spacious Cards */
 .notes-grid { 
     display: grid; 
-    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); 
-    gap: 20px; 
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); 
+    gap: clamp(16px, 2.4vw, 24px); 
     align-items: stretch;
 }
 .note-card { 
     background: var(--surface); 
     border: 1px solid var(--border-light); 
     border-radius: var(--radius); 
-    padding: 28px 32px; 
+    padding: clamp(22px, 2.6vw, 30px) clamp(22px, 2.8vw, 32px); 
     text-decoration: none; 
     color: var(--text-main);
     display: flex; 
@@ -292,7 +275,6 @@ html.dark-mode .filter-tag.active[data-filter="saved"] { background: #F59E0B; co
     justify-content: flex-start;
     gap: 8px;
     box-shadow: var(--shadow-sm);
-    will-change: transform;
     transition:
         transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
         box-shadow 0.32s cubic-bezier(0.16, 1, 0.3, 1),
@@ -300,7 +282,11 @@ html.dark-mode .filter-tag.active[data-filter="saved"] { background: #F59E0B; co
         background-color 0.3s ease;
 }
 .note-card.animate-in {
-    animation: cardReveal 0.42s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 38ms) both;
+    animation: cardIn 0.7s var(--ease-out) calc(0.32s + var(--i, 0) * 0.06s) backwards;
+}
+/* Filtering or searching re-renders the list: keep that quick and quiet */
+.notes-grid[data-motion="swap"] .note-card.animate-in {
+    animation: cardSwap 0.3s var(--ease-out) calc(var(--i, 0) * 0.03s) backwards;
 }
 .note-card:hover { 
     transform: translateY(-4px); 
@@ -320,7 +306,7 @@ html.dark-mode .filter-tag.active[data-filter="saved"] { background: #F59E0B; co
 @media (min-width: 768px) {
     .note-card.featured { 
         grid-column: 1 / -1; 
-        padding: 40px; 
+        padding: clamp(30px, 4vw, 44px); 
         background: linear-gradient(145deg, var(--surface) 60%, var(--soft)); 
     }
     .note-card.featured h3 { font-size: 2.1rem; margin-bottom: 14px; }

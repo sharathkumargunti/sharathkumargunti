@@ -131,6 +131,9 @@ function matches(n, terms) {
 }
 
 function applyFilters(animate = true) {
+  // First paint enters; later filter/search re-renders swap quietly
+  listEl.dataset.motion = listEl.dataset.ready ? "swap" : "enter";
+  listEl.dataset.ready = "1";
   if (!notes.length) {
     listEl.innerHTML = emptyState("pen", "No essays are published yet. The first ones are on their way.",
       `<div class="empty-actions"><a class="btn-inline" href="/">Back home</a></div>`);
@@ -201,7 +204,11 @@ async function openList() {
     return;
   }
   buildFilters();
-  applyFilters(true);
+  // The build already painted these cards and they are still animating in. Keep them:
+  // swapping the DOM would restart the entrance and make the cards flash twice.
+  const keepSsrCards = ssr && activeFilter === "all" && !searchText && listEl.querySelector(".note-card");
+  if (keepSsrCards) { listEl.dataset.motion = "enter"; listEl.dataset.ready = "1"; listEl.setAttribute("aria-busy", "false"); }
+  else applyFilters(true);
   if (listBound) return;
   listBound = true;
 

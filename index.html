@@ -120,7 +120,7 @@
         }
 
         @keyframes riseIn {
-            from { opacity: 0; transform: translateY(18px) scale(0.985); }
+            from { opacity: 0; transform: translateY(26px) scale(0.975); }
             to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
@@ -162,22 +162,22 @@
             flex-direction: column;
             justify-content: center;
             min-width: 0;
-            animation: riseIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+            animation: riseIn 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(0.08s + var(--n, 0) * 0.07s) backwards;
         }
 
-        .bento-card:nth-child(1) { animation-delay: 0.05s; }
-        .bento-card:nth-child(2) { animation-delay: 0.16s; }
-        .bento-card:nth-child(3) { animation-delay: 0.24s; }
-        .bento-card:nth-child(4) { animation-delay: 0.32s; }
-        .bento-card:nth-child(5) { animation-delay: 0.40s; }
+        .bento-card:nth-child(2) { --n: 1; }
+        .bento-card:nth-child(3) { --n: 2; }
+        .bento-card:nth-child(4) { --n: 3; }
+        .bento-card:nth-child(5) { --n: 4; }
+        .bento-card:nth-child(n+6) { --n: 5; }
 
         /* Line-by-line rise inside the hero */
-        @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
-        .card-hero > :where(:not(.theme-toggle)) { animation: rise .7s cubic-bezier(.2,.8,.2,1) backwards; }
-        .card-hero > .profile-pic { animation-delay: .15s; }
-        .card-hero > h1 { animation-delay: .23s; }
-        .card-hero > .bio { animation-delay: .31s; }
-        .card-hero > .hero-actions { animation-delay: .39s; }
+        @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+        .card-hero > :where(:not(.theme-toggle)) { animation: rise .8s cubic-bezier(.16,1,.3,1) backwards; }
+        .card-hero > .profile-pic { animation-delay: .26s; }
+        .card-hero > h1 { animation-delay: .34s; }
+        .card-hero > .bio { animation-delay: .42s; }
+        .card-hero > .hero-actions { animation-delay: .5s; }
 
         /* Sending popup: a dot orbits the photo, then a check pops in */
         .send-pop { margin: auto; width: min(320px, calc(100vw - 40px)); padding: 32px 24px; text-align: center; background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-light); border-radius: var(--radius-bento); box-shadow: var(--shadow-lg); outline: none; animation: popIn .45s cubic-bezier(.2,.8,.2,1); }
