@@ -157,7 +157,7 @@ test('build writes pages, indexes and fills the markers; refuses an empty site',
   const notesHtml = await fs.readFile(path.join(root, 'notes.html'), 'utf8');
   assert.match(notesHtml, /id="notes-list" aria-busy="false"/);
   assert.match(notesHtml, /id="ssr-notes">\[\{"id":"n2"/);
-  assert.match(notesHtml, /class="note-card featured"/);
+  assert.match(notesHtml, /class="note-card featured animate-in"/);
   assert.match(notesHtml, /class="icon-sprite"/);
   await assert.rejects(build({ root, rawNotes: [], render: fakeRender }), /empty site/);
   await fs.rm(root, { recursive: true, force: true });
