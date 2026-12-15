@@ -178,17 +178,32 @@ export function initArticleUi({ progress = true } = {}) {
   const nav = document.getElementById("main-nav");
   const top = document.getElementById("scroll-top");
 
-  function update() {
+  let queued = false;
+  function paint() {
+    queued = false;
     const y = window.scrollY || document.documentElement.scrollTop;
-    const h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-    if (bar) bar.style.width = (progress && h > 0 ? Math.min(100, Math.max(0, (y / h) * 100)) : 0) + "%";
+    const vh = window.innerHeight;
+    let p = 0;
+    if (progress) {
+      // Measure the essay itself, not the whole page: 0 when its top sits near the top of the
+      // screen, 1 when its last line is about halfway up. Falls back to the page on short content.
+      const art = document.querySelector(".note-body");
+      const r = art && art.getBoundingClientRect();
+      const span = r ? r.height - vh * 0.35 : 0;
+      const h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      p = span > 0 ? (vh * 0.15 - r.top) / span : (h > 0 ? y / h : 0);
+      p = Math.min(1, Math.max(0, p));
+    }
+    if (bar) bar.style.transform = "scaleX(" + p.toFixed(4) + ")";
+    if (barBox) barBox.classList.toggle("on", p > 0.004);
     if (nav) nav.classList.toggle("scrolled", y > 50);
     if (top) top.classList.toggle("visible", y > 500);
   }
+  function update() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
   if (barBox) barBox.style.display = progress ? "" : "none";
   window.addEventListener("scroll", update, { passive: true });
   window.addEventListener("resize", update);
-  update();
+  paint();
 
   if (top) top.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 

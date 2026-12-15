@@ -98,25 +98,17 @@ body {
 .article .note-body,
 .reading-wrapper > .note-body { --rise: 20px; animation: enterUp 0.9s var(--ease-out) 0.22s backwards; }
 
-/* Subtle Reading Progress Bar at the very top edge of the viewport */
-#progress-container { 
-    display: none; 
-    position: fixed; 
-    top: 0; 
-    left: 0; 
-    width: 100%; 
-    height: 2.5px; 
-    background: transparent; 
-    z-index: 9999; 
-    pointer-events: none;
+/* Reading progress: a thin line that fades in once the essay starts and tracks the essay itself.
+   (It used to be display:none here while the script reset display to "", so it never showed.) */
+#progress-container {
+    position: fixed; top: 0; left: 0; width: 100%; height: 3px; z-index: 9999; pointer-events: none;
+    background: var(--soft); opacity: 0; transition: opacity 0.35s ease;
 }
-#progress-bar { 
-    height: 100%; 
-    width: 0%; 
-    background: var(--text-main); 
-    opacity: 0.75;
-    transition: width 0.1s ease-out; 
-    border-radius: 0 4px 4px 0;
+#progress-container.on { opacity: 1; }
+#progress-bar {
+    height: 100%; width: 100%; transform: scaleX(0); transform-origin: 0 50%;
+    background: linear-gradient(90deg, var(--amber), var(--text-main));
+    border-radius: 0 3px 3px 0; transition: transform 0.12s linear;
 }
 
 /* Working Frosted Glass Top Header */
@@ -713,4 +705,46 @@ html.dark-mode .filter-tag.active[data-filter="saved"] { background: #F59E0B; co
 }
 @media (hover: none) {
     .about-pill:hover { transform: none; box-shadow: var(--shadow-sm); border-color: var(--border-light); }
+}
+
+
+/* ---- Polish: about, privacy and small global touches --------------------- */
+html { scroll-padding-top: 88px; }
+::selection { background: color-mix(in srgb, var(--amber) 26%, transparent); }
+a, button { -webkit-tap-highlight-color: transparent; }
+.article-title, .note-body h2, .note-body h3 { text-wrap: balance; }
+.note-body p, .page-sub { text-wrap: pretty; }
+
+.page-intro { padding-bottom: 32px; margin-bottom: 40px; }
+.about-hero-row { gap: 20px; margin-bottom: 20px; }
+.about-avatar { width: 76px; height: 76px; box-shadow: 0 0 0 5px var(--soft), var(--shadow-sm); }
+.page-sub { max-width: 58ch; }
+
+.topic-grid { gap: 16px; margin: 1.5rem 0 2.75rem; }
+.topic-card { padding: 24px 24px 22px; }
+.topic-card::before {
+    content: ""; display: block; width: 22px; height: 3px; margin-bottom: 16px;
+    border-radius: 3px; background: var(--amber);
+}
+
+.privacy-pillars { gap: 14px; margin-bottom: 40px; }
+.privacy-pillar { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-content: start; padding: 18px; }
+.privacy-pillar::before {
+    content: "\2713"; grid-row: 1 / span 2; display: grid; place-items: center;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: color-mix(in srgb, var(--amber) 14%, transparent); color: var(--amber);
+    font: 800 0.78rem/1 var(--font-ui);
+}
+.info-card { position: relative; padding: 24px 26px 24px 30px; margin: 1.5rem 0; }
+.info-card::before {
+    content: ""; position: absolute; left: 0; top: 20px; bottom: 20px; width: 3px;
+    border-radius: 0 3px 3px 0; background: var(--amber);
+}
+.last-updated::before {
+    content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px;
+    border-radius: 50%; background: var(--amber); vertical-align: 0.12em;
+}
+@media (max-width: 650px) {
+    .page-intro { margin-bottom: 32px; }
+    .about-avatar { width: 64px; height: 64px; }
 }
