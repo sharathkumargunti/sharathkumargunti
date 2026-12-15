@@ -201,8 +201,7 @@ async function openList() {
     return;
   }
   buildFilters();
-  const skipAnim = Boolean(ssr && activeFilter === "all" && !searchText);
-  applyFilters(!skipAnim);
+  applyFilters(false);
   if (listBound) return;
   listBound = true;
 
@@ -211,7 +210,7 @@ async function openList() {
     if (!btn) return;
     activeFilter = (btn.dataset.filter || "all").trim().toLowerCase();
     syncFilterPills();
-    applyFilters(true);
+    applyFilters(false);
     syncUrl();
   });
 
@@ -223,7 +222,7 @@ async function openList() {
     searchInput.value = "";
     syncSearchClear();
     syncFilterPills();
-    applyFilters(true);
+    applyFilters(false);
     syncUrl();
     searchInput.focus();
   });

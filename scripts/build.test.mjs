@@ -48,9 +48,10 @@ test('addHeadingIds + toc', () => {
 test('stripHtml / esc / makeExcerpt', () => {
   assert.equal(stripHtml('<p>A &amp; B&nbsp;<b>C</b></p><script>x()</script>'), 'A & B C');
   assert.equal(esc(`"'<>&`), '&#34;&#39;&#60;&#62;&#38;');
-  const long = 'word '.repeat(100);
-  assert.ok(makeExcerpt(long, 50).length <= 51);
-  assert.match(makeExcerpt(long, 50), /…$/);
+  const long = '1. Key Global Maritime Choke Points connect strategic trade routes across oceans and seas.';
+  const ex = makeExcerpt(long, 50);
+  assert.ok(ex.length <= 51 && ex.length > 20);
+  assert.match(ex, /^1\. Key Global Maritime Choke Points.*…$/);
   assert.equal(jsonForScript({ a: '</script>' }), '{"a":"\\u003c/script>"}');
 });
 

@@ -1,5 +1,5 @@
 // Entry point for the home page.
-import { initTheme, showToast, startAnalytics, readSaved, setFooterYear, icon } from "/assets/site.js";
+import { initTheme, showToast, startAnalytics, setFooterYear, icon } from "/assets/site.js";
 import { getFirebase } from "/assets/firebase.js";
 import { latestWidgetMarkup } from "/assets/util.js";
 
@@ -33,22 +33,6 @@ document.addEventListener("click", (e) => {
   e.preventDefault();
   navigateWithFade(a.href);
 });
-
-/* ---------- build-time data (essay ids, latest essay) ---------- */
-let ssrHome = null;
-try { ssrHome = JSON.parse(document.getElementById("ssr-home").textContent); } catch { /* not built yet */ }
-
-// Saved pill: only count essays that still exist
-try {
-  const ids = ssrHome && Array.isArray(ssrHome.ids) ? new Set(ssrHome.ids) : null;
-  const saved = readSaved().filter((id) => !ids || ids.has(id));
-  const pill = document.getElementById("saved-topic-pill");
-  const text = document.getElementById("saved-count-text");
-  if (saved.length && pill && text) {
-    text.textContent = `Saved (${saved.length})`;
-    pill.hidden = false;
-  }
-} catch { /* ignore */ }
 
 // Latest essay: normally written into the page by the build. Fallback for local previews.
 try { localStorage.removeItem("cachedLatestEssay"); } catch { /* ignore */ }

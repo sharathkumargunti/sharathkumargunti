@@ -105,7 +105,7 @@ export function makeExcerpt(text, max = 240) {
   if (t.length <= max) return t;
   const cut = t.slice(0, max);
   const sp = cut.lastIndexOf(' ');
-  return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:.-\u2013\u2014]+$/, '') + '\u2026';
+  return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:.\-\u2013\u2014]+$/, '') + '\u2026';
 }
 
 export function formatDate(t) {
@@ -237,21 +237,22 @@ export function icon(name, className = '') {
 }
 
 /** Note summary shape used everywhere: {id, slug, href?, title, excerpt, tags, createdAt, updatedAt, mins} */
-export function noteCardMarkup(n, { featured = false, delay = 0, animate = true } = {}) {
+export function noteCardMarkup(n, { featured = false, delay = 0, animate = false } = {}) {
   const href = n.href || `${ESSAY_PATH}/${n.slug}`;
   const tag = (n.tags && n.tags[0]) || '';
   const cDate = formatDate(n.createdAt);
   const uDate = formatDate(n.updatedAt);
   const primaryDate = cDate || uDate;
   const showUpdated = Boolean(cDate && uDate && cDate !== uDate);
-  const style = animate ? ` style="animation-delay:${delay}s"` : ' style="animation:none;opacity:1"';
+  const excerpt = String(n.excerpt || '').trim();
+  const style = animate ? ` style="animation-delay:${delay}s"` : '';
   return (
     `<a href="${esc(href)}" class="note-card${featured ? ' featured' : ''}" data-id="${esc(n.id)}"${style}>` +
-    `<div><div class="note-meta"><span class="note-date">${primaryDate ? esc(primaryDate) + ' &bull; ' : ''}${esc(n.mins)} min read</span>` +
+    `<div class="note-card-top"><div class="note-meta"><span class="note-date">${primaryDate ? esc(primaryDate) + ' &bull; ' : ''}${esc(n.mins)} min read</span>` +
     `<div class="note-badges">${showUpdated ? `<span class="note-updated">Updated ${esc(uDate)}</span>` : ''}` +
     `${tag ? `<span class="note-tag-badge">${esc(tag)}</span>` : ''}</div></div>` +
     `<h3>${esc(n.title || 'Untitled')}</h3></div>` +
-    `<p class="note-preview">${esc(n.excerpt || '')}</p></a>`
+    `${excerpt ? `<p class="note-preview">${esc(excerpt)}</p>` : ''}</a>`
   );
 }
 
@@ -288,10 +289,7 @@ export function interestTagsMarkup(notes) {
   (notes || []).forEach((n) => tagsOf(n).forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
   const sorted = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
   const list = sorted.length ? sorted.slice(0, 8) : DEFAULT_INTEREST_TAGS;
-  return (
-    list.map((t) => `<a href="/notes?tag=${encodeURIComponent(t)}" class="tag">${esc(t)}</a>`).join('') +
-    `<a href="/notes?tag=saved" class="tag saved-pill" id="saved-topic-pill" hidden>${icon('bookmark')} <span id="saved-count-text">Saved</span></a>`
-  );
+  return list.map((t) => `<a href="/notes?tag=${encodeURIComponent(t)}" class="tag">${esc(t)}</a>`).join('');
 }
 
 /** Link used inside the home page "Latest essay" widget. */
