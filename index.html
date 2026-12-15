@@ -562,14 +562,9 @@
 
         /* Footer sits under the grid, not inside it */
         .site-footer {
-            display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-            gap: 6px 20px; padding: 22px 4px 0;
-            font-size: 0.84rem; color: var(--text-muted-bg);
+            max-width: 960px;
+            padding: 24px 4px 0;
         }
-        .site-footer p { margin: 0; }
-        .site-footer nav { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-        .site-footer a { color: var(--text-muted-bg); text-decoration: none; }
-        .site-footer a:hover { color: var(--text-main); text-decoration: underline; text-underline-offset: 3px; }
 
         /* Responsive Breakpoints */
         @media (max-width: 900px) {
@@ -761,9 +756,7 @@
                 <a href="/about">About</a>
                 <a href="/privacy">Privacy</a>
                 <a href="/rss.xml">RSS</a>
-                <a href="#contact">Contact</a>
             </nav>
-            <!--SSR:BUILD--><!--/SSR:BUILD-->
         </footer>
     </main>
 

@@ -4,8 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>About | Sharath Kumar Gunti</title>
-    <meta name="description" content="About Sharath Kumar Gunti — UPSC Civil Services aspirant writing on geopolitics, Indian defense, economics, and artificial intelligence.">
-
+    <meta name="description" content="Who writes this site: a UPSC aspirant writing about geopolitics, Indian defence, the economy and AI.">
     <link rel="canonical" href="https://sharathkumargunti.web.app/about">
     <meta name="theme-color" content="#FCE5CD" id="theme-color-meta">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -16,10 +15,27 @@
 
     <meta property="og:type" content="profile">
     <meta property="og:site_name" content="Sharath Kumar Gunti">
+    <meta property="og:locale" content="en_IN">
     <meta property="og:title" content="About | Sharath Kumar Gunti">
-    <meta property="og:description" content="UPSC Civil Services aspirant writing on geopolitics, Indian defense, economics, and artificial intelligence.">
-    <meta property="og:image" content="https://sharathkumargunti.web.app/og-default.png">
+    <meta property="og:description" content="Who writes this site: a UPSC aspirant writing about geopolitics, Indian defence, the economy and AI.">
     <meta property="og:url" content="https://sharathkumargunti.web.app/about">
+    <meta property="og:image" content="https://sharathkumargunti.web.app/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="About | Sharath Kumar Gunti">
+    <meta name="twitter:description" content="Who writes this site: a UPSC aspirant writing about geopolitics, Indian defence, the economy and AI.">
+    <meta name="twitter:image" content="https://sharathkumargunti.web.app/og-default.png">
+
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@graph":[
+      {"@type":"ProfilePage","@id":"https://sharathkumargunti.web.app/about","url":"https://sharathkumargunti.web.app/about","name":"About | Sharath Kumar Gunti","mainEntity":{"@id":"https://sharathkumargunti.web.app/#person"}},
+      {"@type":"BreadcrumbList","itemListElement":[
+        {"@type":"ListItem","position":1,"name":"Home","item":"https://sharathkumargunti.web.app/"},
+        {"@type":"ListItem","position":2,"name":"About","item":"https://sharathkumargunti.web.app/about"}
+      ]}
+    ]}
+    </script>
 
     <script src="/assets/theme-init.js"></script>
 
@@ -70,7 +86,7 @@
 </svg><!--/SSR:ICONS-->
 
     <nav class="top-nav" id="main-nav" aria-label="Site">
-        <a href="/" class="back-link" id="back-link">
+        <a href="/" class="back-link">
             <svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg> <span>Home</span>
         </a>
         <button type="button" class="theme-toggle" id="dark-mode-toggle" aria-label="Switch to dark theme" aria-pressed="false" title="Toggle theme">
@@ -79,50 +95,56 @@
         </button>
     </nav>
 
-    <main id="main" class="reading-wrapper">
-        <article class="page-card">
-            <h1>About</h1>
-            <p class="page-subtitle">Notes on statecraft, strategy, and technology from Hyderabad.</p>
+    <main id="main">
+        <div class="reading-wrapper">
+            <header class="page-intro">
+                <h1 class="article-title">About</h1>
+                <p class="page-sub">I write to understand the things I am studying, and I publish them because writing for someone else is the only way I have found to make it stick.</p>
+            </header>
 
-            <section class="page-section">
-                <h2>Overview</h2>
-                <p>I am Sharath Kumar Gunti, currently preparing for the UPSC Civil Services Examination. Alongside structured preparation across polity, economy, geography, and modern history, I use this site as a working notebook to synthesize complex topics into clear, durable essays.</p>
-            </section>
+            <div class="note-body">
+                <p>I am Sharath Kumar Gunti. I am preparing for the UPSC Civil Services Examination, and I write here about geopolitics, Indian defence, the economy and artificial intelligence.</p>
 
-            <section class="page-section">
+                <h2>What this site is</h2>
+                <p>It is a reading notebook that happens to be public. Each essay is something I had to work out for myself: how a procurement decision actually gets made, why a border dispute keeps returning, what a budget line means for the next five years. Where I am unsure, I try to say so. Where I am drawing on a report or a book, I try to name it.</p>
+
                 <h2>What I write about</h2>
                 <ul>
-                    <li><strong>Geopolitics &amp; Indian Defense:</strong> India's strategic neighborhood, maritime security, defense indigenization, and shifting multilateral alignments.</li>
-                    <li><strong>Economics &amp; Public Policy:</strong> Macroeconomic trends, fiscal architecture, digital public infrastructure, and developmental trade-offs.</li>
-                    <li><strong>Artificial Intelligence:</strong> Foundation models, AI governance, sovereign compute, and how emerging technologies reshape governance and security.</li>
+                    <li><strong>Geopolitics</strong> — how states, borders and alliances actually behave, as opposed to how they describe themselves.</li>
+                    <li><strong>Indian defence</strong> — procurement, doctrine, and the slow business of building an industrial base.</li>
+                    <li><strong>The economy</strong> — policy, budgets, and where the money ends up.</li>
+                    <li><strong>AI and technology</strong> — what these tools change, in India and outside it.</li>
                 </ul>
-            </section>
 
-            <section class="page-section">
-                <h2>How this site is built</h2>
-                <p>This website is built without heavy frameworks—using static HTML, modern CSS, ES modules, and a custom Node build pipeline that pre-renders Markdown essays into fast, searchable pages with RSS and clean typography.</p>
-            </section>
+                <h2>Right now</h2>
+                <p>Most of my week goes to the UPSC syllabus: polity, economy, history, and the current affairs that connect them. This site is where the overlap between the syllabus and my own curiosity gets written down.</p>
 
-            <div class="page-links">
-                <a href="/notes" class="btn-inline solid">Read notes &amp; essays</a>
-                <a href="https://github.com/sharathkumargunti" target="_blank" rel="noopener noreferrer" class="btn-inline">GitHub</a>
-                <a href="/#contact" class="btn-inline">Send a message</a>
+                <h2>Elsewhere</h2>
+                <ul class="about-socials">
+                    <li><a class="about-pill" href="https://x.com/sharath_gunti" target="_blank" rel="noopener noreferrer"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg> X</a></li>
+                    <li><a class="about-pill" href="https://youtube.com/@rightone01" target="_blank" rel="noopener noreferrer"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-youtube"></use></svg> YouTube</a></li>
+                    <li><a class="about-pill" href="https://www.instagram.com/sharathkumargunti" target="_blank" rel="noopener noreferrer"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-instagram"></use></svg> Instagram</a></li>
+                    <li><a class="about-pill" href="https://www.facebook.com/sharathkumargunti1" target="_blank" rel="noopener noreferrer"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-facebook"></use></svg> Facebook</a></li>
+                    <li><a class="about-pill" href="/rss.xml"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-rss"></use></svg> RSS</a></li>
+                </ul>
+
+                <h2>Get in touch</h2>
+                <p>Use the message form on the <a href="/#contact">home page</a>. I read everything and reply to most of it.</p>
             </div>
-        </article>
+        </div>
     </main>
 
     <footer class="site-footer">
-        <p>© <span data-year>2026</span> Sharath Kumar Gunti</p>
+        <p>&copy; <span data-year>2026</span> Sharath Kumar Gunti</p>
         <nav aria-label="Footer">
             <a href="/">Home</a>
             <a href="/notes">Notes</a>
             <a href="/privacy">Privacy</a>
             <a href="/rss.xml">RSS</a>
-            <a href="/#contact">Contact</a>
         </nav>
-        <!--SSR:BUILD--><!--/SSR:BUILD-->
     </footer>
 
+    <div id="toast-container" role="status" aria-live="polite"></div>
     <script type="module" src="/assets/page.js"></script>
 </body>
 </html>

@@ -21,7 +21,7 @@ import { SPRITE } from '../assets/icons.js';
 import {
   ESSAY_PATH, esc, stripHtml, toMs, toIso, tagsOf, readingMinutes, makeExcerpt, bylineDate, slugify,
   assignSlugs, addHeadingIds, tocMarkup, purifyHook, jsonForScript, noteCardMarkup,
-  filterBarMarkup, interestTagsMarkup, latestWidgetMarkup, relatedNotes, articleMarkup, formatDate,
+  filterBarMarkup, interestTagsMarkup, latestWidgetMarkup, relatedNotes, articleMarkup,
 } from '../assets/util.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -204,7 +204,6 @@ export function renderEssayPage(note, summaries, site = SITE, now = new Date()) 
   const defaultImage = `${site.url}/og-default.png`;
   const image = note.ogImage || defaultImage;
   const isDefaultImg = image === defaultImage;
-  const buildLabel = formatDate(now);
   const article = articleMarkup({
     id: note.id,
     title: note.title,
@@ -305,14 +304,12 @@ ${article}
 <footer class="site-footer">
   <p>© <span data-year>2026</span> ${esc(site.name)}</p>
   <nav aria-label="Footer">
-    <a href="/notes">All notes</a>
     <a href="/">Home</a>
+    <a href="/notes">Notes</a>
     <a href="/about">About</a>
     <a href="/privacy">Privacy</a>
     <a href="/rss.xml">RSS</a>
-    <a href="/#contact">Contact</a>
   </nav>
-  ${buildLabel ? `<span class="build-stamp">Updated ${esc(buildLabel)}</span>` : ''}
 </footer>
 <div id="toast-container" role="status" aria-live="polite"></div>
 <script type="module" src="/assets/essay.js"></script>
@@ -450,7 +447,6 @@ export async function build({ root = ROOT, rawNotes, render, site = SITE, now = 
   }
 
   const builtAt = now.toISOString();
-  const buildLabel = formatDate(now);
   const buildStamp = buildLabel ? `<span class="build-stamp">Updated ${esc(buildLabel)}</span>` : '';
 
   await fs.writeFile(path.join(root, 'notes-index.json'), JSON.stringify({ builtAt, notes: summaries }));
@@ -470,7 +466,6 @@ export async function build({ root = ROOT, rawNotes, render, site = SITE, now = 
   html = injectOptionalMarker(html, 'FILTERS', filterBarMarkup(summaries, [], 'all'));
   html = injectMarker(html, 'NOTESJSON', `<script type="application/json" id="ssr-notes">${jsonForScript(summaries)}</script>`);
   html = injectMarker(html, 'ICONS', SPRITE);
-  html = injectOptionalMarker(html, 'BUILD', buildStamp);
   await fs.writeFile(notesPage, html);
 
   const homePage = path.join(root, 'index.html');
@@ -482,7 +477,6 @@ export async function build({ root = ROOT, rawNotes, render, site = SITE, now = 
   html = injectOptionalMarker(html, 'TAGS', interestTagsMarkup(summaries));
   html = injectMarker(html, 'ICONS', SPRITE);
   html = injectMarker(html, 'HOME', `<script type="application/json" id="ssr-home">${jsonForScript({ builtAt, ids: summaries.map((n) => n.id) })}</script>`);
-  html = injectOptionalMarker(html, 'BUILD', buildStamp);
   await fs.writeFile(homePage, html);
 
   // Also update sprite and build stamp on static informational pages if present
@@ -491,7 +485,6 @@ export async function build({ root = ROOT, rawNotes, render, site = SITE, now = 
     try {
       let pageHtml = await fs.readFile(p, 'utf8');
       pageHtml = injectOptionalMarker(pageHtml, 'ICONS', SPRITE);
-      pageHtml = injectOptionalMarker(pageHtml, 'BUILD', buildStamp);
       await fs.writeFile(p, pageHtml);
     } catch { /* optional in isolated test dirs */ }
   }

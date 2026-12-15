@@ -524,54 +524,56 @@ html.dark-mode .filter-tag.active[data-filter="saved"] { background: #F59E0B; co
     .heading-anchor { opacity: 0.55; }
 }
 
-/* Minimal static content pages (/about, /privacy) */
-.page-card {
-    background: var(--surface);
-    border: 1px solid var(--border-light);
-    border-radius: 24px;
-    padding: 40px;
-    box-shadow: var(--shadow-sm);
+/* Minimal static content pages (/about, /privacy) — matches essay reading layout */
+.page-intro {
+    padding-bottom: 28px;
+    margin-bottom: 36px;
+    border-bottom: 1px solid var(--border-light);
 }
-.page-card h1 {
-    font-size: 2.4rem;
-    font-weight: 800;
-    letter-spacing: -1px;
-    margin-bottom: 10px;
-    line-height: 1.15;
-}
-.page-subtitle {
+.page-intro .article-title { margin-bottom: 14px; }
+.page-sub {
     font-family: var(--font-reading);
-    font-size: 1.12rem;
-    color: var(--text-muted);
-    margin-bottom: 32px;
-    line-height: 1.6;
-}
-.page-section { margin-bottom: 28px; }
-.page-section:last-child { margin-bottom: 0; }
-.page-section h2 {
     font-size: 1.15rem;
-    font-weight: 800;
-    margin-bottom: 10px;
-    letter-spacing: -0.3px;
+    line-height: 1.65;
+    color: var(--text-muted-bg);
 }
-.page-section p, .page-section li {
-    font-family: var(--font-reading);
-    font-size: 1.06rem;
-    line-height: 1.75;
-    color: var(--text-reading);
-}
-.page-section p + p { margin-top: 12px; }
-.page-section ul { margin-left: 1.35rem; display: grid; gap: 8px; }
-.page-section a { color: var(--text-main); text-decoration: underline; text-underline-offset: 3px; }
-.page-links {
+.about-socials {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    margin-top: 28px;
-    padding-top: 24px;
-    border-top: 1px solid var(--border-light);
+    list-style: none !important;
+    margin: 1rem 0 2rem !important;
+    padding: 0;
 }
-@media (max-width: 600px) {
-    .page-card { padding: 26px 22px; border-radius: 20px; }
-    .page-card h1 { font-size: 1.95rem; }
+.about-socials li { margin: 0 !important; padding: 0 !important; }
+.about-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 15px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    color: var(--text-main);
+    font: 600 0.88rem var(--font-ui);
+    text-decoration: none !important;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.about-pill:hover {
+    opacity: 1 !important;
+    border-color: var(--text-main);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+.last-updated {
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border-light);
+    font-family: var(--font-ui);
+    font-size: 0.88rem;
+    color: var(--text-muted-bg);
+}
+@media (hover: none) {
+    .about-pill:hover { transform: none; box-shadow: var(--shadow-sm); border-color: var(--border-light); }
 }
