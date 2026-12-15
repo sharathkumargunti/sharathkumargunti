@@ -1,0 +1,40 @@
+# Deploys the live site and syncs Firestore rules. Runs when you push to main, every 6 hours
+# (so edits made in the admin panel always go live), and when you press "Deploy site" in the
+# admin panel (or "Run workflow" on the Actions tab of GitHub).
+
+name: Deploy to Firebase Hosting on merge
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hosting-live
+  cancel-in-progress: false
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/build-site
+      - name: Deploy Firestore security rules
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SHARATHKUMARGUNTI_E14EA }}
+        run: |
+          printf '%s' "$SA_JSON" > "$RUNNER_TEMP/firebase-sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          npx --yes firebase-tools deploy --only firestore:rules --project sharathkumargunti-e14ea --non-interactive
+          rm -f "$RUNNER_TEMP/firebase-sa.json"
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SHARATHKUMARGUNTI_E14EA }}
+          channelId: live
+          projectId: sharathkumargunti-e14ea

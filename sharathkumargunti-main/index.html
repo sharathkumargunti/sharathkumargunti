@@ -38,24 +38,12 @@
     <script type="application/ld+json">
     {"@context":"https://schema.org","@graph":[
       {"@type":"WebSite","@id":"https://sharathkumargunti.web.app/#website","url":"https://sharathkumargunti.web.app/","name":"Sharath Kumar Gunti"},
-      {"@type":"Person","@id":"https://sharathkumargunti.web.app/#person","name":"Sharath Kumar Gunti","url":"https://sharathkumargunti.web.app/","image":"https://sharathkumargunti.web.app/profile_photo.jpg","description":"UPSC aspirant writing about geopolitics, Indian defense, economics and AI.","sameAs":["https://www.instagram.com/sharathkumargunti","https://youtube.com/@rightone01","https://www.snapchat.com/add/sharathkumar.g","https://www.pinterest.com/sharathkumargunti","https://x.com/sharath_gunti","https://www.facebook.com/sharathkumargunti1"]}
+      {"@type":"Person","@id":"https://sharathkumargunti.web.app/#person","name":"Sharath Kumar Gunti","url":"https://sharathkumargunti.web.app/","image":"https://sharathkumargunti.web.app/profile_photo.jpg","description":"UPSC aspirant writing about geopolitics, Indian defense, economics and AI.","sameAs":["https://www.instagram.com/sharathkumargunti","https://youtube.com/@rightone01","https://www.snapchat.com/add/sharathkumar.g","https://www.pinterest.com/sharathkumargunti","https://x.com/sharath_gunti","https://www.facebook.com/sharathkumargunti1","https://github.com/sharathkumargunti"]}
     ]}
     </script>
 
     <!-- 1. Theme Script & Core Styles FIRST to prevent any white flash while fonts load -->
-    <script>
-        (function() {
-            try {
-                const t = localStorage.getItem('theme');
-                const isDark = t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches);
-                if (isDark) {
-                    document.documentElement.classList.add('dark-mode');
-                    const meta = document.getElementById('theme-color-meta');
-                    if (meta) meta.setAttribute('content', '#121212');
-                }
-            } catch (e) {}
-        })();
-    </script>
+    <script src="/assets/theme-init.js"></script>
     <link rel="stylesheet" href="/assets/base.css">
     <style>
         :root {
@@ -713,14 +701,14 @@
             <!-- Card 3: Interests -->
             <div class="bento-card card-interests">
                 <h3><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-layers"></use></svg> Interests</h3>
-                <div class="tags" id="interest-tags">
+                <div class="tags" id="interest-tags"><!--SSR:TAGS-->
                     <a href="/notes?tag=UPSC%20CSE" class="tag">UPSC CSE</a>
                     <a href="/notes?tag=Geopolitics" class="tag">Geopolitics</a>
                     <a href="/notes?tag=AI%20%26%20Tech" class="tag">AI &amp; Tech</a>
                     <a href="/notes?tag=Defense" class="tag">Defense</a>
                     <a href="/notes?tag=Economy" class="tag">Economy</a>
                     <a href="/notes?tag=saved" class="tag saved-pill" id="saved-topic-pill" hidden><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-bookmark"></use></svg> <span id="saved-count-text">Saved</span></a>
-                </div>
+                <!--/SSR:TAGS--></div>
             </div>
 
             <!-- Card 4: Contact Form -->
@@ -770,9 +758,12 @@
             <p>© <span data-year>2026</span> Sharath Kumar Gunti</p>
             <nav aria-label="Footer">
                 <a href="/notes">Notes</a>
+                <a href="/about">About</a>
+                <a href="/privacy">Privacy</a>
                 <a href="/rss.xml">RSS</a>
                 <a href="#contact">Contact</a>
             </nav>
+            <!--SSR:BUILD--><!--/SSR:BUILD-->
         </footer>
     </main>
 

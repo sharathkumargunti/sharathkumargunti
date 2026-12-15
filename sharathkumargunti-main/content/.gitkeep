@@ -1,0 +1,7 @@
+# Drop optional Markdown essays (*.md) here with YAML frontmatter:
+# ---
+# title: Your Essay Title
+# tags: [UPSC CSE, Geopolitics]
+# createdAt: 2026-12-15
+# excerpt: Optional summary for cards and social previews
+# ---

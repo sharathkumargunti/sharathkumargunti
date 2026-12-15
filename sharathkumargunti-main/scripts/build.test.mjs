@@ -6,10 +6,10 @@ import os from 'node:os';
 import path from 'node:path';
 
 import {
-  slugify, assignSlugs, addHeadingIds, tocMarkup, stripHtml, esc, makeExcerpt, jsonForScript, purifyHook,
+  slugify, assignSlugs, addHeadingIds, tocMarkup, stripHtml, esc, makeExcerpt, jsonForScript, purifyHook, optimizeCloudinaryUrl, filterBarMarkup, interestTagsMarkup,
 } from '../assets/util.js';
 import {
-  decodeDocument, prepareNotes, buildSitemap, buildRss, injectMarker, renderEssayPage, build, fetchCollection,
+  decodeDocument, prepareNotes, buildSitemap, buildRss, injectMarker, renderEssayPage, build, fetchCollection, parseFrontmatter, firstImageUrl,
 } from './build.mjs';
 
 const fakeRender = (md) => md.split('\n\n')
@@ -164,7 +164,7 @@ test('build writes pages, indexes and fills the markers; refuses an empty site',
 
 test('public pages carry the inline icon sprite and no icon font', async () => {
   const root = path.resolve(import.meta.dirname, '..');
-  for (const file of ['index.html', 'notes.html']) {
+  for (const file of ['index.html', 'notes.html', 'about.html', 'privacy.html']) {
     const html = await fs.readFile(path.join(root, file), 'utf8');
     assert.match(html, /class="icon-sprite"/, `${file} is missing the sprite`);
     assert.doesNotMatch(html, /font-awesome|fa-solid|fa-brands/, `${file} still asks for the icon font`);
@@ -176,4 +176,36 @@ test('public pages carry the inline icon sprite and no icon font', async () => {
   assert.match(page, /class="icon-sprite"/);
   assert.doesNotMatch(page, /font-awesome|fa-solid|fa-brands/);
   assert.match(page, /class="site-footer"/);
+});
+
+
+test('parseFrontmatter, optimizeCloudinaryUrl and firstImageUrl', () => {
+  const parsed = parseFrontmatter('---\ntitle: "Test Note"\ntags: [UPSC CSE, AI]\ndraft: false\n---\nBody text.');
+  assert.equal(parsed.meta.title, 'Test Note');
+  assert.deepEqual(parsed.meta.tags, ['UPSC CSE', 'AI']);
+  assert.equal(parsed.meta.draft, false);
+  assert.equal(parsed.body, 'Body text.');
+
+  assert.equal(
+    optimizeCloudinaryUrl('https://res.cloudinary.com/demo/image/upload/v123/sample.jpg'),
+    'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto/v123/sample.jpg'
+  );
+  assert.equal(
+    optimizeCloudinaryUrl('https://res.cloudinary.com/demo/image/upload/f_auto,q_auto/v123/sample.jpg'),
+    'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto/v123/sample.jpg'
+  );
+
+  assert.equal(firstImageUrl('<p>Text</p><img src="https://res.cloudinary.com/demo/image/upload/a.jpg" alt="x">'), 'https://res.cloudinary.com/demo/image/upload/a.jpg');
+  assert.equal(firstImageUrl('<p>No image</p>'), '');
+});
+
+test('filterBarMarkup, interestTagsMarkup and sitemap routes', () => {
+  const sample = [{ id: '1', slug: 'a', title: 'A', tags: ['Defense', 'AI'], createdAt: '2026-01-01T00:00:00Z', mins: 2 }];
+  const filters = filterBarMarkup(sample);
+  assert.match(filters, /data-filter="Defense"/);
+  const homeTags = interestTagsMarkup(sample);
+  assert.match(homeTags, /href="\/notes\?tag=Defense"/);
+  const sm = buildSitemap(sample);
+  assert.match(sm, /<loc>https:\/\/sharathkumargunti\.web\.app\/about<\/loc>/);
+  assert.match(sm, /<loc>https:\/\/sharathkumargunti\.web\.app\/privacy<\/loc>/);
 });

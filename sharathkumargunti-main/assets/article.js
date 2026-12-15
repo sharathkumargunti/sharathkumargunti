@@ -1,6 +1,6 @@
 // Behaviour shared by the generated essay pages and the in-browser reader:
-// image lightbox, copy-code buttons, code highlighting, scroll progress,
-// bookmark and share buttons.
+// image lightbox, copy-code buttons, heading anchors, code highlighting,
+// scroll progress, bookmark and share buttons.
 import { showToast, readSaved, writeSaved, loadScript, loadStyle, LIBS, icon } from "/assets/site.js";
 
 /** Clipboard write with a fallback for in-app browsers that block the Clipboard API. */
@@ -48,6 +48,26 @@ export { closeLightbox };
 /* ---------------- article body enhancements ---------------- */
 export function enhanceArticle(body) {
   if (!body) return;
+
+  body.querySelectorAll("h2[id], h3[id]").forEach((h) => {
+    if (h.querySelector(".heading-anchor")) return;
+    const anchor = document.createElement("a");
+    anchor.className = "heading-anchor";
+    anchor.href = `#${h.id}`;
+    anchor.setAttribute("aria-label", `Copy link to section: ${h.textContent.trim()}`);
+    anchor.title = "Copy section link";
+    anchor.textContent = "#";
+    anchor.addEventListener("click", (e) => {
+      e.preventDefault();
+      const base = (document.querySelector('link[rel="canonical"]')?.href || location.href).split("#")[0];
+      const full = `${base}#${h.id}`;
+      history.replaceState(null, "", `#${h.id}`);
+      copyText(full).then((ok) => {
+        if (ok) showToast("Section link copied!");
+      });
+    });
+    h.appendChild(anchor);
+  });
 
   body.querySelectorAll("img").forEach((img) => {
     img.tabIndex = 0;

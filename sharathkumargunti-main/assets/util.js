@@ -5,9 +5,10 @@
 
 export const SITE_TZ = 'Asia/Kolkata';
 
-// Where the generated essay pages live: /essays/<slug>. (Not under /notes/, because /notes is the
-// list page and a folder with the same name as a page can confuse static hosting.)
+// Where the generated essay pages live: /essays/<slug>.
 export const ESSAY_PATH = '/essays';
+
+export const DEFAULT_INTEREST_TAGS = ['UPSC CSE', 'Geopolitics', 'AI & Tech', 'Defense', 'Economy'];
 
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
@@ -63,6 +64,19 @@ export function slugify(s) {
     .replace(/-+$/g, '');
 }
 
+/** Adds f_auto,q_auto optimization to Cloudinary upload URLs if not already present. */
+export function optimizeCloudinaryUrl(url) {
+  const s = String(url ?? '').trim();
+  const re = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)([^/]+\/)?(.*)$/i;
+  const m = s.match(re);
+  if (!m) return s;
+  const prefix = m[1];
+  const seg = m[2] || '';
+  const rest = m[3] || '';
+  if (/(^|,)(f_auto|q_auto)(,|$)/.test(seg.replace(/\/$/, ''))) return s;
+  return `${prefix}f_auto,q_auto/${seg}${rest}`;
+}
+
 /** Milliseconds from an ISO string, Date, number or Firestore Timestamp. */
 export function toMs(t) {
   if (!t) return 0;
@@ -91,7 +105,7 @@ export function makeExcerpt(text, max = 240) {
   if (t.length <= max) return t;
   const cut = t.slice(0, max);
   const sp = cut.lastIndexOf(' ');
-  return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:.\-\u2013\u2014]+$/, '') + '\u2026';
+  return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:.-\u2013\u2014]+$/, '') + '\u2026';
 }
 
 export function formatDate(t) {
@@ -226,14 +240,57 @@ export function icon(name, className = '') {
 export function noteCardMarkup(n, { featured = false, delay = 0, animate = true } = {}) {
   const href = n.href || `${ESSAY_PATH}/${n.slug}`;
   const tag = (n.tags && n.tags[0]) || '';
-  const date = formatDate(n.createdAt || n.updatedAt);
+  const cDate = formatDate(n.createdAt);
+  const uDate = formatDate(n.updatedAt);
+  const primaryDate = cDate || uDate;
+  const showUpdated = Boolean(cDate && uDate && cDate !== uDate);
   const style = animate ? ` style="animation-delay:${delay}s"` : ' style="animation:none;opacity:1"';
   return (
     `<a href="${esc(href)}" class="note-card${featured ? ' featured' : ''}" data-id="${esc(n.id)}"${style}>` +
-    `<div><div class="note-meta"><span class="note-date">${date ? esc(date) + ' &bull; ' : ''}${esc(n.mins)} min read</span>` +
-    `${tag ? `<span class="note-tag-badge">${esc(tag)}</span>` : ''}</div>` +
+    `<div><div class="note-meta"><span class="note-date">${primaryDate ? esc(primaryDate) + ' &bull; ' : ''}${esc(n.mins)} min read</span>` +
+    `<div class="note-badges">${showUpdated ? `<span class="note-updated">Updated ${esc(uDate)}</span>` : ''}` +
+    `${tag ? `<span class="note-tag-badge">${esc(tag)}</span>` : ''}</div></div>` +
     `<h3>${esc(n.title || 'Untitled')}</h3></div>` +
     `<p class="note-preview">${esc(n.excerpt || '')}</p></a>`
+  );
+}
+
+/** Topic filter pills shared between scripts/build.mjs and assets/notes.js. */
+export function filterBarMarkup(notes, savedIds = [], activeFilter = 'all') {
+  const counts = {};
+  notes.forEach((n) => tagsOf(n).forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
+  const tags = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+  const savedSet = new Set(savedIds);
+  const savedCount = notes.filter((n) => savedSet.has(n.id)).length;
+  const norm = String(activeFilter || 'all').trim().toLowerCase();
+
+  const pill = (filter, labelHtml, count) => {
+    const on = filter.toLowerCase() === norm;
+    return `<button type="button" class="filter-tag${on ? ' active' : ''}" data-filter="${esc(filter)}" aria-pressed="${on}">${labelHtml} <span class="pill-count"${filter === 'saved' ? ' id="saved-pill-count"' : ''}>${count}</span></button>`;
+  };
+
+  let html =
+    `<div class="filter-group">` +
+    pill('all', 'All Topics', notes.length) +
+    pill('saved', `${icon('bookmark')} Saved`, savedCount) +
+    `</div>`;
+  if (tags.length) {
+    html += `<div class="filter-divider"></div><div class="filter-group">` +
+      tags.map((t) => pill(t, esc(t), counts[t])).join('') +
+      `</div>`;
+  }
+  return html;
+}
+
+/** Home page Interest tags derived from published notes (with default fallback). */
+export function interestTagsMarkup(notes) {
+  const counts = {};
+  (notes || []).forEach((n) => tagsOf(n).forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
+  const sorted = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+  const list = sorted.length ? sorted.slice(0, 8) : DEFAULT_INTEREST_TAGS;
+  return (
+    list.map((t) => `<a href="/notes?tag=${encodeURIComponent(t)}" class="tag">${esc(t)}</a>`).join('') +
+    `<a href="/notes?tag=saved" class="tag saved-pill" id="saved-topic-pill" hidden>${icon('bookmark')} <span id="saved-count-text">Saved</span></a>`
   );
 }
 

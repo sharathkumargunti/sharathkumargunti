@@ -17,7 +17,6 @@ export function initTheme() {
   const sync = () => {
     const dark = root.classList.contains("dark-mode");
     btn.setAttribute("aria-pressed", String(dark));
-    // Name the action, not the current state: screen readers announce this label.
     btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
   };
   sync();
@@ -69,33 +68,40 @@ export function writeSaved(list) {
 
 /* ---------- lazy script / style loading ---------- */
 const loaded = new Map();
-export function loadScript(src, integrity = "") {
+export function loadScript(src, fallbackSrc = "") {
   if (!loaded.has(src)) {
     loaded.set(src, new Promise((resolve, reject) => {
       const s = document.createElement("script");
       s.src = src;
       s.async = true;
-      if (integrity) { s.integrity = integrity; s.crossOrigin = "anonymous"; }
       s.onload = resolve;
-      s.onerror = () => { loaded.delete(src); reject(new Error("Could not load " + src)); };
+      s.onerror = () => {
+        loaded.delete(src);
+        if (fallbackSrc) {
+          loadScript(fallbackSrc).then(resolve, reject);
+        } else {
+          reject(new Error("Could not load " + src));
+        }
+      };
       document.head.appendChild(s);
     }));
   }
   return loaded.get(src);
 }
-export function loadStyle(href, integrity = "") {
+export function loadStyle(href) {
   if (document.querySelector(`link[href="${href}"]`)) return;
   const l = document.createElement("link");
   l.rel = "stylesheet";
   l.href = href;
-  if (integrity) { l.integrity = integrity; l.crossOrigin = "anonymous"; }
   document.head.appendChild(l);
 }
 
-/* Pinned third-party libraries (only fetched where needed) */
+/* Vendored during build with CDN fallback for local unbuilt previews */
 export const LIBS = {
-  marked: "https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js",
-  purify: "https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js",
+  marked: "/assets/vendor/marked.min.js",
+  markedCdn: "https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js",
+  purify: "/assets/vendor/purify.min.js",
+  purifyCdn: "https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js",
   hljs: "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js",
   hljsCss: "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css",
 };

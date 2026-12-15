@@ -67,10 +67,12 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
-/* Animations scoped to wrappers so body never breaks backdrop-filter */
-.main-wrapper, .reading-wrapper {
-    opacity: 0;
-    animation: pageFadeIn 0.4s ease-out forwards;
+/* Animations scoped to wrappers only where cross-document view transitions are unsupported */
+@supports not (view-transition-name: none) {
+    .main-wrapper, .reading-wrapper {
+        opacity: 0;
+        animation: pageFadeIn 0.4s ease-out forwards;
+    }
 }
 
 @keyframes pageFadeIn {
@@ -467,4 +469,109 @@ html.dark-mode .filter-tag.active[data-filter="saved"] { background: #F59E0B; co
 @media (prefers-reduced-motion: reduce) {
   .main-wrapper, .reading-wrapper, .note-card { opacity: 1 !important; transform: none !important; animation: none !important; }
   .skeleton-card { animation: none; }
+}
+
+
+/* Search clear button (touch-friendly) */
+.search-clear {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 0;
+    background: var(--soft);
+    color: var(--text-muted);
+    font-size: 1rem;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+.search-clear:hover { background: var(--border-light); color: var(--text-main); }
+.search-clear:not([hidden]) + .search-kbd { opacity: 0; }
+
+/* Updated badge on note cards */
+.note-badges { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.note-updated {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--amber);
+    background: var(--soft);
+    padding: 3px 9px;
+    border-radius: 8px;
+}
+
+/* Section heading anchor links */
+.note-body h2, .note-body h3 { position: relative; }
+.heading-anchor {
+    margin-left: 8px;
+    font-weight: 600;
+    font-size: 0.85em;
+    color: var(--text-muted);
+    text-decoration: none !important;
+    opacity: 0;
+    transition: opacity 0.2s, color 0.2s;
+}
+.note-body h2:hover .heading-anchor,
+.note-body h3:hover .heading-anchor,
+.heading-anchor:focus-visible { opacity: 1; }
+.heading-anchor:hover { color: var(--text-main); opacity: 1; }
+@media (hover: none) {
+    .heading-anchor { opacity: 0.55; }
+}
+
+/* Minimal static content pages (/about, /privacy) */
+.page-card {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: 24px;
+    padding: 40px;
+    box-shadow: var(--shadow-sm);
+}
+.page-card h1 {
+    font-size: 2.4rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin-bottom: 10px;
+    line-height: 1.15;
+}
+.page-subtitle {
+    font-family: var(--font-reading);
+    font-size: 1.12rem;
+    color: var(--text-muted);
+    margin-bottom: 32px;
+    line-height: 1.6;
+}
+.page-section { margin-bottom: 28px; }
+.page-section:last-child { margin-bottom: 0; }
+.page-section h2 {
+    font-size: 1.15rem;
+    font-weight: 800;
+    margin-bottom: 10px;
+    letter-spacing: -0.3px;
+}
+.page-section p, .page-section li {
+    font-family: var(--font-reading);
+    font-size: 1.06rem;
+    line-height: 1.75;
+    color: var(--text-reading);
+}
+.page-section p + p { margin-top: 12px; }
+.page-section ul { margin-left: 1.35rem; display: grid; gap: 8px; }
+.page-section a { color: var(--text-main); text-decoration: underline; text-underline-offset: 3px; }
+.page-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border-light);
+}
+@media (max-width: 600px) {
+    .page-card { padding: 26px 22px; border-radius: 20px; }
+    .page-card h1 { font-size: 1.95rem; }
 }
