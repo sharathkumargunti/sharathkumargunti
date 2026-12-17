@@ -9,30 +9,17 @@ startAnalytics();
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// bfcache fix: coming back with the Back button must not show a faded-out page
-window.addEventListener("pageshow", () => document.body.classList.remove("fade-out"));
-
-// Cross-document view transitions (Chrome 126+) animate the whole navigation in CSS,
-// so the scripted fade is only needed where they are not supported.
-const nativeTransitions = typeof document.startViewTransition === "function";
-
-function navigateWithFade(url) {
-  if (reducedMotion || nativeTransitions) { window.location.href = url; return; }
-  document.body.classList.add("fade-out");
-  setTimeout(() => { window.location.href = url; }, 180);
+const contact = document.getElementById("contact");
+function syncContact() {
+  if (location.hash === "#contact" && !contact.open) contact.showModal();
+  if (location.hash !== "#contact" && contact.open) contact.close();
 }
-
-// Smooth fade for internal links (delegated so dynamically injected links work too)
-document.addEventListener("click", (e) => {
-  const a = e.target.closest("a");
-  if (!a) return;
-  if (a.target === "_blank" || a.hasAttribute("download") || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
-  if (!a.href || a.hostname !== location.hostname) return;
-  const u = new URL(a.href);
-  if (u.pathname === location.pathname && u.search === location.search && u.hash) return;
-  e.preventDefault();
-  navigateWithFade(a.href);
+document.getElementById("close-contact").onclick = () => contact.close();
+contact.addEventListener("close", () => {
+  if (location.hash === "#contact") history.replaceState(null, "", location.pathname + location.search);
 });
+window.addEventListener("hashchange", syncContact);
+syncContact();
 
 // Latest essay: normally written into the page by the build. Fallback for local previews.
 try { localStorage.removeItem("cachedLatestEssay"); } catch { /* ignore */ }
@@ -109,6 +96,7 @@ function sendingPopup() {
 
 contactForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (submitBtn.disabled) return;
 
   // Silent honeypot check
   if (honeypotInput && honeypotInput.value.trim() !== "") {
@@ -130,7 +118,6 @@ contactForm.addEventListener("submit", async (e) => {
     if (invalid && !firstInvalid) firstInvalid = field.input;
   }
   if (firstInvalid) {
-    showToast("Please fill out the highlighted fields.", "warning");
     firstInvalid.focus();
     return;
   }
@@ -138,7 +125,8 @@ contactForm.addEventListener("submit", async (e) => {
   let lastMsgAt = 0;
   try { lastMsgAt = parseInt(localStorage.getItem("lastMsgAt") || "0", 10); } catch { /* ignore */ }
   if (Date.now() - lastMsgAt < 30000) {
-    showToast("Please wait a moment before sending another message.", "warning");
+    fallbackNote.hidden = false;
+    fallbackNote.textContent = "Please wait a moment before sending another message.";
     return;
   }
 
@@ -150,6 +138,7 @@ contactForm.addEventListener("submit", async (e) => {
   try {
     const { db, collection, addDoc, serverTimestamp } = await getFirebase();
     await addDoc(collection(db, "messages"), { name, message, timestamp: serverTimestamp() });
+    contact.close();
     if (popup.open) {
       popup.classList.add("done");
       const text = popup.querySelector(".send-text");

@@ -10,6 +10,8 @@ Essays can be written either in the browser admin panel (stored in Firestore) or
 
 > **Code is MIT. Personal content is not.** The code is free to reuse. My name, photo, images, bio and essays are © Sharath Kumar Gunti and are not licensed for reuse. See [License](#license).
 
+[Update the existing site and use the writing studio](UPDATE.md)
+
 ## How it works
 
 1. **Write & publish:** Create essays in `adminwithpassword.html` (saved in Firestore `notes` / `drafts`) or add local Markdown files in `content/*.md` with frontmatter (`title`, `tags`, `slug`, `createdAt`, `excerpt`).
@@ -22,11 +24,11 @@ Essays can be written either in the browser admin panel (stored in Firestore) or
 | --- | --- |
 | `index.html`, `notes.html`, `about.html`, `privacy.html`, `404.html` | Public pages |
 | `content/*.md` | Optional local Markdown essays with YAML frontmatter (merged at build time) |
-| `adminwithpassword.html`, `assets/admin.js` | Admin studio (protected by Firebase Auth + `firestore.rules`, externalized module for strict CSP) |
+| `adminwithpassword.html`, `assets/admin.js`, `assets/admin.css`, `assets/studio-adapter.js` | Admin studio (protected by Firebase Auth + `firestore.rules`, externalized module for strict CSP) |
 | `assets/firebase-config.js` | Firebase project settings and site switches |
 | `assets/util.js` | Slugs, Cloudinary URL optimizer, excerpts, filters, and shared HTML markup |
 | `assets/theme-init.js`, `assets/redirect-404.js` | Externalized head scripts so CSP runs without `'unsafe-inline'` in `script-src` |
-| `assets/site.css`, `assets/base.css` | Shared styles, view transitions, and accessibility rules |
+| `assets/site.css`, `assets/base.css`, `assets/home.css` | Shared styles, view transitions, and accessibility rules |
 | `assets/icons.js` | Inline SVG sprite shared across public pages and the admin studio |
 | `assets/home.js`, `notes.js`, `essay.js`, `article.js`, `page.js`, `site.js`, `firebase.js` | Page scripts |
 | `scripts/build.mjs`, `scripts/build.test.mjs` | Static build pipeline and unit tests |
@@ -36,10 +38,10 @@ Essays can be written either in the browser admin panel (stored in Firestore) or
 ## Run it locally
 
 ```bash
-npm install
-npm test            # runs unit tests in scripts/build.test.mjs
-npm run build       # optional: pre-renders essays from Firestore + content/*.md
-python3 -m http.server 8000
+npm ci
+npm test
+npm run build       # pre-renders essays from Firestore + content/*.md
+npm run preview     # http://localhost:3000 with local-only studio writes
 ```
 
 ## License

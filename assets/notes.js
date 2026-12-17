@@ -4,7 +4,7 @@ import { initTheme, startAnalytics, readSaved, loadScript, LIBS, icon, setFooter
 import { SITE } from "/assets/firebase-config.js";
 import { getFirebase } from "/assets/firebase.js";
 import {
-  ESSAY_PATH, esc, tagsOf, toIso, bylineDate, readingMinutes, makeExcerpt, roughPlainFromMarkdown, stripHtml,
+  ESSAY_PATH, esc, tagsOf, publicTags, toIso, bylineDate, readingMinutes, makeExcerpt, roughPlainFromMarkdown, stripHtml,
   baseSlug, assignSlugs, noteCardMarkup, filterBarMarkup, articleMarkup, addHeadingIds, tocMarkup, purifyHook, relatedNotes,
 } from "/assets/util.js";
 import { enhanceArticle, initArticleUi, syncBookmark } from "/assets/article.js";
@@ -17,8 +17,7 @@ const filterBar = $("filter-bar");
 const searchInput = $("note-search");
 const searchClear = $("search-clear");
 const resultsMeta = $("results-meta");
-const backLink = $("back-link");
-const backText = $("back-text");
+
 const progressBox = $("progress-container");
 
 initTheme();
@@ -65,15 +64,15 @@ function syncSearchClear() {
 
 function toSummary(n, slug, plain) {
   return {
-    id: n.id, slug,
+    id: n.id, slug, art: n.art,
     href: `/notes?id=${encodeURIComponent(n.id)}`,
     title: n.title || "Untitled",
     excerpt: (n.excerpt || "").trim() || makeExcerpt(plain, 240),
-    tags: tagsOf(n),
+    tags: publicTags(n),
     createdAt: toIso(n.createdAt),
     updatedAt: toIso(n.updatedAt),
     mins: readingMinutes(plain),
-    _plain: plain.toLowerCase().slice(0, 8000),
+    _plain: plain.toLowerCase(),
   };
 }
 
@@ -100,6 +99,28 @@ function loadSearchIndex() {
 function buildFilters() {
   filterBar.innerHTML = filterBarMarkup(notes, saved, activeFilter);
   syncFilterPills();
+  const selected = filterBar.querySelector('.active');
+  if (selected && filterBar.scrollWidth > filterBar.clientWidth) {
+    filterBar.scrollLeft = selected.offsetLeft - filterBar.clientWidth / 2 + selected.offsetWidth / 2;
+  }
+}
+
+function showLastRead() {
+  document.querySelector('.last-read')?.remove();
+  if (activeFilter !== 'all' || searchText) return;
+  try {
+    const id = localStorage.getItem('last-read');
+    const n = notes.find(n => n.id === id);
+    const p = Number(localStorage.getItem('position:' + id));
+    if (!n || p <= .015 || p >= .985 || !Number.isFinite(p)) return;
+    const link = document.createElement('a');
+    const url = new URL(n.href || ESSAY_PATH + '/' + n.slug, location.origin);
+    url.searchParams.set('resume', '1');
+    link.href = url;
+    link.className = 'last-read';
+    link.innerHTML = `${icon('bookmark')}<span>Continue reading · ${Math.round(p * 100)}%</span><strong>${esc(n.title)}</strong>${icon('arrow-right')}`;
+    listEl.before(link);
+  } catch { /* optional per-device shortcut */ }
 }
 
 function syncFilterPills() {
@@ -131,6 +152,7 @@ function matches(n, terms) {
 }
 
 function applyFilters(animate = true) {
+  showLastRead();
   // First paint enters; later filter/search re-renders swap quietly
   listEl.dataset.motion = listEl.dataset.ready ? "swap" : "enter";
   listEl.dataset.ready = "1";
@@ -207,9 +229,16 @@ async function openList() {
   // The build already painted these cards and they are still animating in. Keep them:
   // swapping the DOM would restart the entrance and make the cards flash twice.
   const keepSsrCards = ssr && activeFilter === "all" && !searchText && listEl.querySelector(".note-card");
-  if (keepSsrCards) { listEl.dataset.motion = "enter"; listEl.dataset.ready = "1"; listEl.setAttribute("aria-busy", "false"); }
+  if (keepSsrCards) { showLastRead(); listEl.dataset.motion = "enter"; listEl.dataset.ready = "1"; listEl.setAttribute("aria-busy", "false"); }
   else applyFilters(true);
   if (listBound) return;
+  window.addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    saved = readSaved();
+    buildFilters();
+    showLastRead();
+    if (activeFilter === 'saved') applyFilters(false);
+  });
   listBound = true;
 
   filterBar.addEventListener("click", (e) => {
@@ -306,7 +335,7 @@ async function renderReader(note) {
   const clean = window.DOMPurify.sanitize(window.marked.parse(String(note.content || "")));
   const { html: bodyHtml, headings } = addHeadingIds(clean);
   const mins = readingMinutes(stripHtml(clean));
-  const tags = tagsOf(note);
+  const tags = publicTags(note);
   const title = note.title || "Untitled";
   const slug = note.slug || baseSlug(note);
 
@@ -336,8 +365,8 @@ async function openReader(id, slug) {
   gridView.style.display = "none";
   singleNote.style.display = "block";
   progressBox.style.display = "";
-  backLink.href = "/notes";
-  backText.textContent = "All Notes";
+  const menu = document.querySelector(".nav-links");
+  menu.innerHTML = `<a class="back-link" href="/notes">${icon("arrow-left")} All notes</a>`;
   document.title = "Loading essay | Sharath Kumar Gunti";
   const robots = document.createElement("meta");
   robots.name = "robots";

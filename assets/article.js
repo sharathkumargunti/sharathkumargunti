@@ -48,6 +48,7 @@ export { closeLightbox };
 /* ---------------- article body enhancements ---------------- */
 export function enhanceArticle(body) {
   if (!body) return;
+  setupReader(body);
 
   body.querySelectorAll("h2[id], h3[id]").forEach((h) => {
     if (h.querySelector(".heading-anchor")) return;
@@ -123,30 +124,34 @@ function noteInfo() {
 }
 
 export function syncBookmark() {
-  const btn = document.getElementById("bookmark-btn");
-  if (!btn) return;
+  const buttons = document.querySelectorAll("#bookmark-btn, #save-at-top");
   const { id } = noteInfo();
   const on = !!id && readSaved().includes(id);
-  btn.classList.toggle("bookmarked", on);
-  btn.setAttribute("aria-pressed", String(on));
-  btn.setAttribute("aria-label", on ? "Remove from saved" : "Save for later");
-  btn.title = on ? "Remove from saved" : "Save for later";
-  btn.innerHTML = icon(on ? "bookmark-solid" : "bookmark");
+  for (const btn of buttons) {
+    btn.classList.toggle("bookmarked", on);
+    btn.setAttribute("aria-pressed", String(on));
+    btn.setAttribute("aria-label", on ? "Remove from saved" : "Save for later");
+    btn.title = on ? "Remove from saved" : "Save for later";
+    btn.innerHTML = icon(on ? "bookmark-solid" : "bookmark");
+  }
   const nativeBtn = document.getElementById("share-native-btn");
   if (nativeBtn && navigator.share) nativeBtn.hidden = false;
 }
 
 function onShareClick(e) {
-  const btn = e.target.closest("#bookmark-btn, #copy-link-btn, #share-x-btn, #share-wa-btn, #share-tg-btn, #share-native-btn");
+  const btn = e.target.closest("#save-at-top, #bookmark-btn, #copy-link-btn, #share-x-btn, #share-wa-btn, #share-tg-btn, #share-native-btn");
   if (!btn) return;
   const { id, title, url } = noteInfo();
   switch (btn.id) {
+    case "save-at-top":
     case "bookmark-btn": {
       if (!id) return;
       let list = readSaved();
-      if (list.includes(id)) { list = list.filter((x) => x !== id); showToast("Removed from saved notes"); }
-      else { list.push(id); showToast("Saved for later!"); }
-      writeSaved(list);
+      const removing = list.includes(id);
+      if (removing) list = list.filter((x) => x !== id);
+      else list.push(id);
+      if (!writeSaved(list)) return showToast("Browser storage is unavailable.", "error");
+      showToast(removing ? "Removed from saved notes" : "Saved for later");
       syncBookmark();
       break;
     }
@@ -194,6 +199,7 @@ export function initArticleUi({ progress = true } = {}) {
       p = span > 0 ? (vh * 0.15 - r.top) / span : (h > 0 ? y / h : 0);
       p = Math.min(1, Math.max(0, p));
     }
+    updatePosition?.(p);
     if (bar) bar.style.transform = "scaleX(" + p.toFixed(4) + ")";
     if (barBox) barBox.classList.toggle("on", p > 0.004);
     if (nav) nav.classList.toggle("scrolled", y > 50);
@@ -205,7 +211,7 @@ export function initArticleUi({ progress = true } = {}) {
   window.addEventListener("resize", update);
   paint();
 
-  if (top) top.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  if (top) top.addEventListener("click", () => window.scrollTo({ top: 0 }));
 
   const box = document.getElementById("lightbox");
   if (box) box.addEventListener("click", closeLightbox);
@@ -213,4 +219,123 @@ export function initArticleUi({ progress = true } = {}) {
 
   document.addEventListener("click", onShareClick);
   return update;
+}
+
+let updatePosition;
+function setupReader(body) {
+  const nav = document.querySelector('.nav-tools');
+  if (!nav || nav.querySelector('#save-at-top')) return;
+  const toc = document.querySelector('.toc-card ul');
+  const id = noteInfo().id;
+  const key = 'position:' + id;
+  nav.insertAdjacentHTML('afterbegin', `
+    ${toc ? `<details class="reader-menu"><summary aria-label="Jump to section" title="Jump to section">${icon('list')}</summary>
+      <div class="menu-panel sections"></div></details>` : ''}
+    <details class="reader-menu">
+      <summary aria-label="Reading preferences" title="Reading preferences">Aa</summary>
+      <div class="menu-panel preferences">
+        <b>Text size</b>
+        <div><button data-step="-1" aria-label="Smaller text">A−</button><output></output><button data-step="1" aria-label="Larger text">A+</button></div>
+        <b>Typeface</b>
+        <div><button data-face="serif">Serif</button><button data-face="sans">Sans</button></div>
+      </div>
+    </details>
+    <button type="button" id="save-at-top" aria-label="Save for later">${icon('bookmark')}</button>`);
+  if (toc) nav.querySelector('.sections').append(toc.cloneNode(true));
+
+  const menus = [...nav.querySelectorAll('details')];
+  document.addEventListener('click', e => {
+    for (const menu of menus) {
+      if (!menu.contains(e.target) || e.target.closest('a')) menu.open = false;
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    for (const menu of menus) {
+      if (menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+    }
+  });
+
+  const prefs = nav.querySelector('.preferences');
+  let step = 0;
+  let face = 'serif';
+  try {
+    const saved = JSON.parse(localStorage.getItem('reading-style'));
+    if (Number.isInteger(saved?.step) && Math.abs(saved.step) <= 2) step = saved.step;
+    if (saved?.face === 'sans') face = 'sans';
+  } catch { /* use the default type */ }
+  function paintPreferences() {
+    body.style.setProperty('--text-step', String(step));
+    body.classList.toggle('sans', face === 'sans');
+    prefs.querySelector('output').textContent = (100 + step * 10) + '%';
+    prefs.querySelectorAll('[data-face]').forEach(b => b.setAttribute('aria-pressed', b.dataset.face === face));
+    prefs.querySelectorAll('[data-step]').forEach(b => b.disabled = Math.abs(step + Number(b.dataset.step)) > 2);
+  }
+  paintPreferences();
+  prefs.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const anchor = document.elementFromPoint(innerWidth / 2, innerHeight / 3);
+    const oldY = anchor?.getBoundingClientRect().top;
+    if (b.dataset.face) face = b.dataset.face;
+    else step += Number(b.dataset.step);
+    paintPreferences();
+    if (body.contains(anchor)) window.scrollBy({ top: anchor.getBoundingClientRect().top - oldY, behavior: 'instant' });
+    try { localStorage.setItem('reading-style', JSON.stringify({ step, face })); } catch { /* private browsing */ }
+  });
+
+  // Retain the last meaningful position until the reader chooses to resume
+  // or starts reading again. Deep links always take priority.
+  let saved = 0;
+  try { saved = Number(localStorage.getItem(key)); } catch { /* storage unavailable */ }
+  const resume = document.createElement('button');
+  const requested = new URLSearchParams(location.search).has('resume');
+  if (saved > .015 && saved < .985 && !location.hash) {
+    resume.className = 'btn-inline resume';
+    resume.innerHTML = `${icon('bookmark')} Continue reading · ${Math.round(saved * 100)}% ${icon('arrow-right')}`;
+    body.before(resume);
+    resume.onclick = () => {
+      resume.remove();
+      const rect = body.getBoundingClientRect();
+      window.scrollBy({ top: rect.top - innerHeight * .15 + saved * (rect.height - innerHeight * .35), behavior: 'instant' });
+    };
+    if (requested) {
+      const url = new URL(location.href);
+      url.searchParams.delete('resume');
+      history.replaceState(null, '', url);
+      document.fonts.ready.then(() => { if (resume.isConnected) resume.click(); });
+    }
+  }
+  const links = [...nav.querySelectorAll('.sections a')];
+  const sections = links.map(a => document.getElementById(a.hash.slice(1)));
+  let timer, pending = null, activeSection = -1;
+  function persist() {
+    if (pending === null) return;
+    try {
+      if (pending >= .985) {
+        localStorage.removeItem(key);
+        if (localStorage.getItem('last-read') === id) localStorage.removeItem('last-read');
+      } else {
+        localStorage.setItem(key, pending.toFixed(5));
+        localStorage.setItem('last-read', id);
+      }
+    } catch { /* optional local position */ }
+    pending = null;
+  }
+  updatePosition = p => {
+    if (links.length) {
+      const active = sections.findLastIndex(h => h && h.getBoundingClientRect().top <= Math.max(innerHeight * .25, 110));
+      if (active !== activeSection) links.forEach((a,i) => {
+        if (i === active) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+      activeSection = active;
+    }
+    if (p <= .015 || body.offsetHeight < innerHeight * 2) return;
+    pending = p;
+    clearTimeout(timer);
+    timer = setTimeout(persist, 450);
+  };
+  window.addEventListener('pagehide', persist);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
 }

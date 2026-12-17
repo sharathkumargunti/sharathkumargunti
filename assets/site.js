@@ -23,7 +23,7 @@ export function initTheme() {
   btn.addEventListener("click", () => {
     const dark = root.classList.toggle("dark-mode");
     try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* private mode */ }
-    if (meta) meta.setAttribute("content", dark ? "#121212" : "#FCE5CD");
+    if (meta) meta.setAttribute("content", dark ? "#171e1d" : "#f5f4ef");
     sync();
   });
 }
@@ -63,7 +63,7 @@ export function readSaved() {
   } catch { return []; }
 }
 export function writeSaved(list) {
-  try { localStorage.setItem("savedNotes", JSON.stringify(list)); } catch { /* ignore */ }
+  try { localStorage.setItem("savedNotes", JSON.stringify(list)); return true; } catch { return false; }
 }
 
 /* ---------- lazy script / style loading ---------- */
@@ -108,7 +108,7 @@ export const LIBS = {
 
 /* ---------- analytics (public pages only, after the page is idle) ---------- */
 export function startAnalytics() {
-  if (!SITE.analytics) return;
+  if (!SITE.analytics || location.hostname !== new URL(SITE.url).hostname) return;
   const dnt = navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl === true;
   if (dnt) return;
   const run = async () => {

@@ -51,8 +51,8 @@ html.dark-mode { --focus: #f9fafb; }
 
 /* ---- page transitions ---------------------------------------------------
    Where the browser supports them (Chrome 126+), moving between pages is a
-   short cross-fade handled natively; everywhere else home.js keeps its fade. */
-@view-transition { navigation: auto; }
+   short cross-fade handled natively. */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.2s;
@@ -85,46 +85,6 @@ html.dark-mode { --focus: #f9fafb; }
 }
 .ic-spin { animation: icSpin 1s linear infinite; }
 @keyframes icSpin { to { transform: rotate(360deg); } }
-
-/* ---- footer ------------------------------------------------------------ */
-.site-footer {
-  display: flex;
-  justify-content: center;
-  padding: 4px 20px 44px;
-}
-.site-footer nav {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 6px 8px;
-  border-radius: 99px;
-  background: var(--bg-surface, #ffffff);
-  border: 1px solid var(--border-light, #e5e7eb);
-  box-shadow: var(--shadow-sm, 0 4px 12px rgba(0, 0, 0, 0.05));
-}
-.site-footer a {
-  color: var(--text-muted, #6b7280);
-  text-decoration: none;
-  font-size: 0.83rem;
-  font-weight: 600;
-  padding: 6px 13px;
-  border-radius: 99px;
-  transition: color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
-}
-.site-footer a:hover {
-  color: var(--text-main, #111827);
-  background: var(--soft, rgba(17, 24, 39, 0.05));
-}
-.site-footer a:active {
-  transform: scale(0.96);
-}
-
-@media (max-width: 650px) {
-  .site-footer { padding: 0 16px 32px; }
-  .site-footer a { font-size: 0.8rem; padding: 6px 11px; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }

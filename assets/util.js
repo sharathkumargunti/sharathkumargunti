@@ -163,7 +163,7 @@ export function assignSlugs(notes) {
 const RESERVED_IDS = new Set([
   'main', 'article-title', 'article-body', 'lightbox', 'lightbox-img', 'toast-container',
   'progress-bar', 'progress-container', 'main-nav', 'back-link', 'notes-list', 'read-next-grid',
-  'rn-title', 'toc-title', 'bookmark-btn', 'scroll-top', 'dark-mode-toggle',
+  'rn-title', 'toc-title', 'save-at-top', 'copy-link-btn', 'bookmark-btn', 'scroll-top', 'dark-mode-toggle',
 ]);
 
 /** Adds stable, readable ids to h2/h3 and returns them for a table of contents. */
@@ -195,7 +195,7 @@ export function tocMarkup(headings) {
   const items = headings
     .map((h) => `<li${h.level === 3 ? ' class="toc-h3"' : ''}><a href="#${esc(h.id)}">${esc(h.text)}</a></li>`)
     .join('');
-  return `<nav class="toc-card" aria-labelledby="toc-title"><div class="toc-title" id="toc-title">Table of contents</div><ul>${items}</ul></nav>`;
+  return `<nav class="toc-card" aria-labelledby="toc-title"><details><summary class="toc-title" id="toc-title">Table of contents</summary><ul>${items}</ul></details></nav>`;
 }
 
 /**
@@ -239,7 +239,7 @@ export function icon(name, className = '') {
 /** Note summary shape used everywhere: {id, slug, href?, title, excerpt, tags, createdAt, updatedAt, mins} */
 export function noteCardMarkup(n, { featured = false, index = 0, animate = true } = {}) {
   const href = n.href || `${ESSAY_PATH}/${n.slug}`;
-  const tag = (n.tags && n.tags[0]) || '';
+  const tag = n.tags?.at(-1) || '';
   const cDate = formatDate(n.createdAt);
   const uDate = formatDate(n.updatedAt);
   const primaryDate = cDate || uDate;
@@ -250,6 +250,7 @@ export function noteCardMarkup(n, { featured = false, index = 0, animate = true 
   const style = animate ? ` style="--i:${idx}"` : '';
   return (
     `<a href="${esc(href)}" class="${cls}" data-id="${esc(n.id)}"${style}>` +
+    (featured ? `<img class="cover ${illustration(n)}" src="/assets/art/${illustration(n)}.webp" alt="">` : '' ) +
     `<div class="note-card-top"><div class="note-meta"><span class="note-date">${primaryDate ? esc(primaryDate) + ' &bull; ' : ''}${esc(n.mins)} min read</span>` +
     `<div class="note-badges">${showUpdated ? `<span class="note-updated">Updated ${esc(uDate)}</span>` : ''}` +
     `${tag ? `<span class="note-tag-badge">${esc(tag)}</span>` : ''}</div></div>` +
@@ -260,7 +261,7 @@ export function noteCardMarkup(n, { featured = false, index = 0, animate = true 
 
 /** Topic filter pills shared between scripts/build.mjs and assets/notes.js. */
 export function filterBarMarkup(notes, savedIds = [], activeFilter = 'all') {
-  const counts = {};
+  const counts = Object.create(null);
   notes.forEach((n) => tagsOf(n).forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
   const tags = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
   const savedSet = new Set(savedIds);
@@ -287,22 +288,24 @@ export function filterBarMarkup(notes, savedIds = [], activeFilter = 'all') {
 
 /** Home page Interest tags derived from published notes (with default fallback). */
 export function interestTagsMarkup(notes) {
-  const counts = {};
+  const counts = Object.create(null);
   (notes || []).forEach((n) => tagsOf(n).forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
   const sorted = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
-  const list = sorted.length ? sorted.slice(0, 8) : DEFAULT_INTEREST_TAGS;
-  return list.map((t) => `<a href="/notes?tag=${encodeURIComponent(t)}" class="tag">${esc(t)}</a>`).join('');
+  const list = sorted.length ? sorted.slice(0, 8) : [...DEFAULT_INTEREST_TAGS];
+  const order = ['UPSC CSE', 'History', 'Polity', 'Geopolitics', 'Science & Tech', 'Defense', 'Economy'];
+  list.sort((a,b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+  return list.map(topicLink).join('');
 }
 
 /** Link used inside the home page "Latest essay" widget. */
 export function latestWidgetMarkup(n) {
-  const tag = (n.tags && n.tags[0]) || '';
-  return (
-    `<a class="latest-link" href="${esc(n.href || ESSAY_PATH + '/' + n.slug)}">` +
-    `<span class="latest-header"><span class="latest-label">Latest essay</span>` +
-    `<span class="latest-meta">${tag ? esc(tag) + ' &bull; ' : ''}${esc(n.mins)} min read</span></span>` +
-    `<span class="latest-title">${esc(n.title || 'Untitled')}</span></a>`
-  );
+  return `<a class="latest-link" href="${esc(n.href || ESSAY_PATH + '/' + n.slug)}">
+    <span class="latest-label">${icon('feather')} Latest essay</span>
+    <span class="jump">${icon('diagonal')}</span>
+    <strong class="latest-title">${esc(n.title || 'Untitled')}</strong>
+    ${noteDetails(n)}
+    <img class="feature-art ${illustration(n)}" src="/assets/art/${illustration(n)}.webp" alt="">
+  </a>`;
 }
 
 export function relatedNotes(all, current, count = 2) {
@@ -348,4 +351,91 @@ export function articleMarkup({ id, title, tags = [], dateLine, bodyHtml, tocHtm
     rel +
     `</article>`
   );
+}
+
+// Additional subjects for older entries filed only under UPSC. These affect
+// discovery on the public site. The original documents stay untouched.
+const subjects = new Map([
+  ['ClY569gCDkvIYWnQgGEg', 'Geopolitics'],
+  ['r4eUqJbYqUhJTI0kj5AC', 'History'],
+  ['nuPlSSx2C448Gv80JcMN', 'History'],
+  ['L8DVtWQ0riRqcQFgATGm', 'History'],
+  ['bgv57ZIkMWWoVCIc0gFM', 'Science & Tech'],
+  ['pp69uIV1PwWykrr8BoYo', 'Polity'],
+  ['geVFfONPHdmRIJM7eIBf', 'Economy'],
+  ['q2nH9eI48B9rqFSOfzC4', 'Geopolitics'],
+]);
+
+export function publicTags(note) {
+  const tags = tagsOf(note);
+  const subject = subjects.get(note.id);
+  if (subject && tags.every(t => ['UPSC CSE', 'Defense'].includes(t))) tags.push(subject);
+  return tags;
+}
+
+const glyphs = {
+  'upsc cse': ['book', 'blue'],
+  'geopolitics': ['globe', 'jade'],
+  'history': ['temple', 'clay'],
+  'defense': ['shield', 'gray'],
+  'economy': ['chart', 'gold'],
+  'polity': ['scale', 'violet'],
+  'science & tech': ['atom', 'blue'],
+  'ai & tech': ['atom', 'blue'],
+};
+
+function topicLink(t) {
+  const [glyph, tone] = (Object.hasOwn(glyphs, t.toLowerCase()) && glyphs[t.toLowerCase()]) || ['layers', 'jade'];
+  return `<a href="/notes?tag=${encodeURIComponent(t)}" class="tag ${tone}">${icon(glyph)}${esc(t)}</a>`;
+}
+
+export const illustrations = ['maritime','history','exam','tree','night','hills'];
+
+export function illustration(n) {
+  if (illustrations.includes(n.art)) return n.art;
+  if (n.id === 'ClY569gCDkvIYWnQgGEg') return 'maritime';
+  if (n.id === 'nuPlSSx2C448Gv80JcMN') return 'tree';
+  if (tagsOf(n).includes('History')) return 'history';
+  return 'exam';
+}
+
+function noteDetails(n) {
+  const date = formatDate(n.createdAt || n.updatedAt);
+  return `<span class="note-details">${date ? esc(date) + '<b>·</b>' : ''}${esc(n.mins)} min read</span>`;
+}
+
+export function recentMarkup(notes) {
+  return notes.slice(1, 4).map(n => `
+    <a class="recent-link" href="${esc(n.href || ESSAY_PATH + '/' + n.slug)}">
+      <img src="/assets/art/${illustration(n)}.webp" width="82" height="68" alt="">
+      <span><strong>${esc(n.title || 'Untitled')}</strong>${noteDetails(n)}</span>
+      ${icon('diagonal')}
+    </a>`).join('');
+}
+
+export function masthead(current) {
+  const reader = current === 'essay';
+  const links = [['/', 'Home'], ['/notes', 'Notes'], ['/about', 'About'], ['/#contact', 'Contact']];
+  return `<nav class="top-nav" id="main-nav" aria-label="Site">
+    <div class="nav-inner">
+      <a class="monogram" href="/" aria-label="Sharath Kumar Gunti home">SKG<span>.</span></a>
+      ${reader ? `<a href="/notes" class="back-link" id="back-link">${icon('arrow-left')} All notes</a>` :
+      `<div class="nav-links">${links.map(([path, label]) =>
+        `<a href="${path}"${current === path ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</div>`}
+      <div class="nav-tools">
+        <button type="button" class="theme-toggle" id="dark-mode-toggle" aria-label="Switch to dark theme" aria-pressed="false" title="Toggle theme">${icon('sun','ic-sun')}${icon('moon','ic-moon')}</button>
+      </div>
+    </div>
+  </nav>`;
+}
+
+export function footer() {
+  return `<footer class="site-footer">
+    <small>© <span data-year></span> Sharath Kumar Gunti</small>
+    <nav aria-label="Footer">
+      <a href="/notes?tag=saved">${icon('bookmark')} Saved</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/rss.xml">${icon('rss')} RSS</a>
+    </nav>
+  </footer>`;
 }

@@ -5,7 +5,7 @@
     if (dark) {
       document.documentElement.classList.add('dark-mode');
       var m = document.getElementById('theme-color-meta');
-      if (m) m.setAttribute('content', '#121212');
+      if (m) m.setAttribute('content', '#171e1d');
     }
   } catch (e) {}
 })();

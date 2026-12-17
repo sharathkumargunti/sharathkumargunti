@@ -1,5 +1,6 @@
-import { firebaseConfig, SITE } from "/assets/firebase-config.js";
-import { ESSAY_PATH, esc, slugify, baseSlug, assignSlugs, optimizeCloudinaryUrl } from "/assets/util.js";
+import { SITE } from "/assets/firebase-config.js";
+import { exportMarkdown, importMarkdown, formatRange } from "/assets/markdown.js";
+import { icon, illustration, publicTags, ESSAY_PATH, esc, slugify, baseSlug, assignSlugs, optimizeCloudinaryUrl } from "/assets/util.js";
 import { SPRITE } from "/assets/icons.js";
 
 const ADMIN_SPRITE = `<svg xmlns="http://www.w3.org/2000/svg" class="icon-sprite" width="0" height="0" aria-hidden="true" focusable="false">
@@ -38,19 +39,14 @@ const ADMIN_SPRITE = `<svg xmlns="http://www.w3.org/2000/svg" class="icon-sprite
 document.body.insertAdjacentHTML("afterbegin", SPRITE + ADMIN_SPRITE);
 
 
-// One Firebase version for the whole site (see assets/firebase-config.js)
-const FB = `https://www.gstatic.com/firebasejs/${SITE.firebaseVersion}`;
-const { initializeApp } = await import(`${FB}/firebase-app.js`);
-const { getFirestore, collection, doc, addDoc, setDoc, getDocs, updateDoc, deleteDoc, query, orderBy, limit, writeBatch, arrayUnion, serverTimestamp } = await import(`${FB}/firebase-firestore.js`);
-const { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut } = await import(`${FB}/firebase-auth.js`);
-
-const app = initializeApp(firebaseConfig);
-
-const db = getFirestore(app);
-const auth = getAuth(app);
-
-const DEFAULT_TAGS = ['UPSC CSE', 'Geopolitics', 'Defense', 'Economy', 'AI & Tech', 'Personal'];
-const KEY = 'admin-draft';
+const adapter = await import('./studio-adapter.js').then(module => module.default).catch(error => {
+  document.getElementById('boot').innerHTML = '<p>Could not connect to the writing studio. Check your connection and <a href="/adminwithpassword">try again</a>.</p>';
+  throw error;
+});
+const { local, auth, db, getDoc, collection, doc, addDoc, setDoc, getDocs, updateDoc, deleteDoc,
+  query, orderBy, limit, writeBatch, arrayUnion, serverTimestamp,
+  signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut } = adapter;
+const DEFAULT_TAGS = ['UPSC CSE','History','Geopolitics','Defense','Economy','Polity','Science & Tech','AI & Tech','Personal'];
 let slugTouched = false; // true once the link was typed by hand (or loaded from a saved essay)
 
 /* ---------- helpers ---------- */
@@ -71,7 +67,6 @@ const ago = t => {
 };
 
 const words = s => s.trim().split(/\s+/).filter(Boolean).length;
-const paras = s => s.trim() ? s.trim().split(/\n\s*\n/).filter(Boolean).length : 0;
 const mins = s => Math.max(1, Math.round(words(s) / 200));
 
 const snippetCache = new Map();
@@ -107,7 +102,7 @@ const ask = o => new Promise(res => {
   $('dp').textContent = o.text ? o.text : '';
   $('df').innerHTML = fs.map(f => `<input id="f-${f.id}" type="${f.type || 'text'}" placeholder="${esc(f.label)}" aria-label="${esc(f.label)}" value="${esc(f.value || '')}" autocomplete="off">`).join('');
   const y = $('dyes');
-  y.innerHTML = o.ok ? o.ok : 'OK';
+  y.textContent = o.ok || 'OK';
   y.className = o.danger ? 'danger' : 'primary';
   dlg.onclose = () => {
     if (dlg.returnValue === 'ok') {
@@ -124,7 +119,7 @@ const errMsg = e => {
   return e && e.message ? e.message : 'Something went wrong.';
 };
 
-const view = slug => ({ label: 'View', fn: () => open(ESSAY_PATH + '/' + encodeURIComponent(slug), '_blank', 'noopener') });
+const view = slug => local ? null : ({ label: 'View', fn: () => open(ESSAY_PATH + '/' + encodeURIComponent(slug), '_blank', 'noopener') });
 
 /* ---------- multi-tag selector ---------- */
 let availableTags = [...DEFAULT_TAGS];
@@ -134,7 +129,7 @@ function renderTagPills() {
   const box = $('tag-pills');
   box.innerHTML = availableTags.map(t => {
     const isAct = selectedTags.includes(t);
-    return `<button type="button" class="tag-pill ${isAct ? 'active' : ''}" data-tag-pill="${esc(t)}">${esc(t)}</button>`;
+    return `<button type="button" class="tag-pill ${isAct ? 'active' : ''}" aria-pressed="${isAct}" data-tag-pill="${esc(t)}">${esc(t)}</button>`;
   }).join('');
 }
 
@@ -201,7 +196,7 @@ $('auth').onsubmit = async e => {
     m.textContent = loginErr[x.code] ? loginErr[x.code] : (badLogin.includes(x.code) ? 'Wrong credentials.' : 'Login failed.');
     m.hidden = false;
   } finally {
-    b.disabled = false; b.textContent = 'Log in';
+    b.disabled = false; b.textContent = 'Sign in';
   }
 };
 
@@ -225,10 +220,11 @@ $('forgot').onclick = async () => {
 
 $('logout').onclick = async () => {
   if (dirty) {
-    const confirmation = await ask({ title: 'Log out?', text: 'Unsaved changes will be lost.', ok: 'Log out', danger: true });
+    const confirmation = await ask({ title: 'Log out?', text: 'A local recovery copy will remain on this device.', ok: 'Log out', danger: true });
     if (!confirmation) return;
   }
-  signOut(auth);
+  if (dirty) backup();
+  await signOut(auth);
 };
 
 /* ---------- tabs ---------- */
@@ -239,327 +235,370 @@ const showTab = n => {
 };
 tabs.forEach(b => { b.onclick = () => showTab(b.dataset.tab); });
 
-/* ---------- editor ---------- */
+/* ---------- manuscript ---------- */
 const ta = $('content');
+const title = $('title');
 const pv = $('preview');
-let cur = null, dirty = false, timer, previewTimer;
-
-const resizeTa = () => {
-  if ($('workspace').classList.contains('split')) {
-    ta.style.height = 'auto';
-    return;
-  }
-  const scrollPos = window.scrollY;
-  ta.style.height = 'auto';
-  ta.style.height = Math.max(540, ta.scrollHeight + 4) + 'px';
-  window.scrollTo({ top: scrollPos, behavior: 'instant' });
-};
-ta.addEventListener('input', resizeTa);
-window.addEventListener('resize', () => {
-  if (!pv.hidden) {
-    const w = $('workspace');
-    if (window.innerWidth >= 768) {
-      ta.hidden = false;
-      w.classList.add('split');
-      $('prev').innerHTML = '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-eye-slash"></use></svg> Close';
-    } else {
-      ta.hidden = true;
-      w.classList.remove('split');
-      $('prev').innerHTML = '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-edit"></use></svg> Edit';
-    }
-  }
-  resizeTa();
-});
-
-// Proportional Scroll Sync in Split Preview Mode
-ta.addEventListener('scroll', () => {
-  if (pv.hidden || !$('workspace').classList.contains('split')) return;
-  const maxTa = ta.scrollHeight - ta.clientHeight;
-  const maxPv = pv.scrollHeight - pv.clientHeight;
-  if (maxTa > 0 && maxPv > 0) {
-    pv.scrollTop = (ta.scrollTop / maxTa) * maxPv;
-  }
-});
-
-// Build Live Section Outline Menu for quick cursor jumping
-function updateOutlineMenu() {
-  const menu = $('outline-menu');
-  const lines = ta.value.split('\n');
-  let pos = 0;
-  const items = [];
-
-  lines.forEach(line => {
-    const m = line.match(/^(#{2,3})\s+(.+)$/);
-    if (m) {
-      items.push({ level: m[1].length, text: m[2].trim(), index: pos });
-    }
-    pos += line.length + 1;
-  });
-
-  if (items.length === 0) {
-    menu.innerHTML = `<div class="outline-empty">Add ## headings to build an outline</div>`;
-    return;
-  }
-
-  menu.innerHTML = items.map(it => 
-    `<button type="button" class="${it.level === 3 ? 'h3-item' : ''}" data-jump="${it.index}">${esc(it.text)}</button>`
-  ).join('');
-}
-
-$('outline-menu').addEventListener('click', e => {
-  const btn = e.target.closest('[data-jump]');
-  if (!btn) return;
-  const idx = parseInt(btn.dataset.jump, 10);
-  $('outline-dropdown').removeAttribute('open');
-  ta.focus();
-  ta.setSelectionRange(idx, idx);
-  const ratio = idx / Math.max(1, ta.value.length);
-  if ($('workspace').classList.contains('split')) {
-    ta.scrollTop = ratio * ta.scrollHeight;
-  } else {
-    const rect = ta.getBoundingClientRect();
-    window.scrollTo({ top: window.scrollY + rect.top + (ratio * ta.scrollHeight) - 140, behavior: 'smooth' });
-  }
-});
-
-const updatePreview = () => {
-  if (pv.hidden) return;
-  const d = formData();
-  const displayTitle = d.title ? d.title : 'Untitled Essay';
-  const displayContent = ta.value ? ta.value : '*Start writing to see your live preview...*';
-  const tagsHTML = d.tags.length ? `<div class="atags">${d.tags.map(t => `<span class="atag">${esc(t)}</span>`).join('')}</div>` : '';
-  
-  const temp = document.createElement('div');
-  temp.innerHTML = DOMPurify.sanitize(marked.parse(displayContent));
-  
-  let tocHTML = '';
-  const headings = temp.querySelectorAll('h2, h3');
-  if (headings.length > 2) {
-    tocHTML = `<div class="ptoc"><h4>Table of Contents</h4><ul>` +
-      Array.from(headings).map(h => `<li class="${h.tagName === 'H3' ? 'sub' : ''}">${esc(h.innerText)}</li>`).join('') +
-      `</ul></div>`;
-  }
-
-  pv.innerHTML = `${tagsHTML}<h1 class="atitle">${esc(displayTitle)}</h1>${tocHTML}<div class="nbody">${temp.innerHTML}</div>`;
-  if (typeof hljs !== 'undefined') {
-    pv.querySelectorAll('pre code').forEach(b => hljs.highlightElement(b));
-  }
-};
-
-const count = () => {
-  const w = words(ta.value);
-  const p = paras(ta.value);
-  $('count').textContent = `${w} words • ${p} ${p === 1 ? 'para' : 'paras'} • ${mins(ta.value)} min read`;
-};
-
-const wipeLocal = () => { try { localStorage.removeItem(KEY); } catch (e) {} };
-
-const mark = () => {
-  dirty = true;
-  count();
-  updateOutlineMenu();
-  $('auto').textContent = '• Unsaved changes';
-  resizeTa();
-  clearTimeout(previewTimer);
-  previewTimer = setTimeout(updatePreview, 220);
-  clearTimeout(timer);
-  timer = setTimeout(() => {
-    if (cur) return;
-    const d = formData();
-    try {
-      if (d.title || d.content) {
-        localStorage.setItem(KEY, JSON.stringify(d));
-        const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-        $('auto').textContent = `• Autosaved locally (${nowStr})`;
-      } else {
-        wipeLocal();
-        $('auto').textContent = '';
-      }
-    } catch (e) {}
-  }, 500);
-};
-
-['title', 'content', 'excerpt'].forEach(id => { $(id).addEventListener('input', mark); });
-$('title').addEventListener('input', () => { if (!slugTouched) $('slug').value = slugify($('title').value); });
-$('slug').addEventListener('input', () => { slugTouched = true; mark(); });
-$('title').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); ta.focus(); }
-});
-
-function restoreLocal() {
-  if (dirty || cur) return;
-  try {
-    const rawData = localStorage.getItem(KEY);
-    if (!rawData) return;
-    const d = JSON.parse(rawData);
-    if (!d || (!d.title && !d.content)) return;
-    $('title').value = d.title ? d.title : '';
-    ta.value = d.content ? d.content : '';
-    setTagsSelection(d.tags && d.tags.length ? d.tags : (d.tag ? [d.tag] : [DEFAULT_TAGS[0]]));
-    $('excerpt').value = d.excerpt || '';
-    slugTouched = !!d.slug; $('slug').value = d.slug || slugify(d.title || '');
-    dirty = true; count(); updateOutlineMenu(); resizeTa(); toast('Restored unsaved local draft.');
-  } catch (e) {}
-}
-addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; }});
-
-const wrap = m => {
-  const parts = m.split('|');
-  const s = ta.selectionStart; const x = ta.selectionEnd;
-  let text = ta.value.slice(s, x); if (!text) text = 'text';
-  ta.setRangeText(parts[0] + text + parts[1], s, x, 'select');
-  ta.focus(); mark();
-};
-
-$('tool').onclick = e => {
-  const btn = e.target.closest('button[data-md]');
-  if (btn) wrap(btn.dataset.md);
-};
-
-$('hr-btn').onclick = () => {
-  ta.setRangeText('\n\n---\n\n', ta.selectionStart, ta.selectionEnd, 'end');
-  ta.focus(); mark();
-};
-
-// Smart Paste: Pasting a URL over selected text makes [text](url); pasting a standalone image URL embeds ![image](url)
-ta.addEventListener('paste', e => {
-  const s = ta.selectionStart, x = ta.selectionEnd;
-  const clip = (e.clipboardData || window.clipboardData).getData('text').trim();
-  if (!/^https?:\/\/\S+$/i.test(clip)) return;
-  if (s !== x) {
-    e.preventDefault();
-    const sel = ta.value.slice(s, x);
-    ta.setRangeText(`[${sel}](${clip})`, s, x, 'end');
-    mark();
-    return;
-  }
-  const isImageUrl = /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//i.test(clip)
-    || /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(clip);
-  if (isImageUrl) {
-    e.preventDefault();
-    const optUrl = optimizeCloudinaryUrl(clip);
-    ta.setRangeText(`\n\n![image](${optUrl})\n\n`, s, x, 'end');
-    mark();
-    toast('Image embedded.');
-  }
-});
-
-const SHORT = { b: '**|**', i: '*|*', k: '[|](https://)' };
-ta.addEventListener('keydown', e => {
-  if (e.key === 'Tab') { e.preventDefault(); return wrap('  |'); }
-  let k = e.key ? e.key.toLowerCase() : '';
-  if ((e.ctrlKey || e.metaKey) && SHORT[k]) { e.preventDefault(); return wrap(SHORT[k]); }
-  
-  if (e.key !== 'Enter' || e.isComposing || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || ta.selectionStart !== ta.selectionEnd) return;
-  const p = ta.selectionStart, ls = ta.value.lastIndexOf('\n', p - 1) + 1;
-  const mMatch = ta.value.slice(ls, p).match(/^(\s*)(?:([-*])|(\d+)\.)\s+(.*)$/);
-  if (!mMatch) return;
-  e.preventDefault();
-  if (mMatch[4]) {
-    let bullet = mMatch[2] ? mMatch[2] : (parseInt(mMatch[3], 10) + 1) + '.';
-    ta.setRangeText('\n' + mMatch[1] + bullet + ' ', p, p, 'end');
-  } else ta.setRangeText('', ls, p, 'end');
-  mark();
-});
-
-// Image Upload
-$('img').onclick = async () => {
-  const r = await ask({ title: 'Insert image', text: 'Paste web address or local path (/images/x.jpg)', ok: 'Insert', fields: [{id: 'u', label: 'Image address'}, {id: 'a', label: 'Alt description'}] });
-  if (!r) return;
-  let url = r.u ? optimizeCloudinaryUrl(r.u.replace(/\s/g, '%20')) : '';
-  if (!/^(https:\/\/|\/)/.test(url)) return toast('Address must start with https:// or /', 'error');
-  ta.setRangeText(`\n\n![${r.a ? r.a : 'image'}](${url})\n\n`, ta.selectionStart, ta.selectionEnd, 'end');
-  ta.focus(); mark();
-};
-
-// Zen & Split Preview
-const toggleZen = (forceState) => {
-  const b = document.body;
-  const isZen = typeof forceState === 'boolean' ? b.classList.toggle('zen-mode', forceState) : b.classList.toggle('zen-mode');
-  $('zen').innerHTML = isZen ? '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-minimize"></use></svg> Exit Zen' : '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-maximize"></use></svg> Zen';
-  setTimeout(resizeTa, 200);
-};
-$('zen').onclick = () => toggleZen();
-
-$('prev').onclick = () => {
-  const w = $('workspace');
-  const isDesktop = window.innerWidth >= 768;
-  
-  pv.hidden = !pv.hidden;
-  if (isDesktop) {
-    ta.hidden = false;
-    if (pv.hidden) { w.classList.remove('split'); $('prev').innerHTML = '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-columns"></use></svg> Preview'; } 
-    else { w.classList.add('split'); $('prev').innerHTML = '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-eye-slash"></use></svg> Close'; }
-  } else {
-    ta.hidden = !pv.hidden; w.classList.remove('split');
-    $('prev').innerHTML = pv.hidden ? '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-eye"></use></svg> Preview' : '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-edit"></use></svg> Edit';
-  }
-  resizeTa();
-  if (!pv.hidden) updatePreview();
-};
-
-$('tbl').onclick = () => { ta.setRangeText('\n\n| Column 1 | Column 2 |\n| --- | --- |\n| Point | Analysis |\n\n', ta.selectionStart, ta.selectionEnd, 'end'); ta.focus(); mark(); };
-
-$('imp').onclick = () => $('mdfile').click();
-$('mdfile').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try {
-    let t = await f.text();
-    const h = t.match(/^#[ \t]+(.+)\r?\n+/);
-    if (h && !$('title').value.trim()) {
-      $('title').value = h[1].trim();
-      if (!slugTouched) $('slug').value = slugify($('title').value);
-      t = t.slice(h[0].length);
-    }
-    ta.value = t; mark(); resizeTa(); toast('Markdown loaded.');
-  } catch (err) { toast('Failed to read file.', 'error'); }
-};
-
-$('exp').onclick = () => {
-  const d = formData();
-  let title = d.title ? d.title : 'Untitled Draft';
-  let text = `# ${title}\n`;
-  if (d.tags.length > 0) text += `Tags: ${d.tags.join(', ')}\n`;
-  text += `\n${d.content}`;
-  const blob = new Blob([text], { type: 'text/markdown' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${title.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.md`;
-  a.click(); URL.revokeObjectURL(a.href);
-};
-
+const narrow = matchMedia('(max-width: 767px)');
+let cur = null, dirty = false, timer, previewTimer, goal = 0, revision = 0;
+let owner = '', lastVersion = 0, busy = false;
 const formData = () => {
   const tags = selectedTags.length ? [...selectedTags] : [DEFAULT_TAGS[0]];
-  return { title: $('title').value.trim(), content: ta.value, tag: tags[0], tags, slug: $('slug').value.trim(), excerpt: $('excerpt').value.trim() };
+  return { art: $('art').value, title: title.value.trim(), content: ta.value, tag: tags[0], tags,
+    slug: $('slug').value.trim(), excerpt: $('excerpt').value.trim() };
 };
 
-const editing = (coll, id, titleStr) => {
-  cur = { coll: coll, id: id }; $('editing').hidden = false;
-  $('editing-label').innerHTML = `<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-edit"></use></svg> Editing ${coll === 'notes' ? 'published essay' : 'draft'}: <strong>${esc(titleStr)}</strong>`;
-  $('pub').innerHTML = coll === 'notes' ? '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-retry"></use></svg> Update Essay' : '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg> Publish';
-  $('draft').hidden = coll === 'notes';
-};
-
-function reset() {
-  cur = null; dirty = false; clearTimeout(timer); wipeLocal();
-  pv.hidden = true; ta.hidden = false; $('workspace').classList.remove('split'); $('prev').innerHTML = '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-columns"></use></svg> Preview';
-  $('title').value = ''; ta.value = ''; setTagsSelection([DEFAULT_TAGS[0]]); $('auto').textContent = '';
-  $('slug').value = ''; $('excerpt').value = ''; slugTouched = false;
-  $('editing').hidden = true; $('pub').innerHTML = '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg> Publish'; $('draft').hidden = false;
-  count(); updateOutlineMenu(); resizeTa();
+function sizeTitle() {
+  if (!title.clientWidth || CSS.supports('field-sizing', 'content')) return;
+  title.style.height = 'auto';
+  title.style.height = title.scrollHeight + 'px';
+}
+window.addEventListener('resize', sizeTitle);
+title.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); ta.focus(); }
+});
+function showArt() {
+  const note = { ...formData(), id:cur?.id };
+  const src = '/assets/art/' + illustration({ ...note, tags:publicTags(note) }) + '.webp';
+  if ($('art-sample').getAttribute('src') !== src) $('art-sample').src = src;
+}
+function count() {
+  const w = words(ta.value.replace(/^(?:#{1,6}|[-*>]|\d+\.)\s+/gm, ''));
+  $('count').textContent = `${w.toLocaleString()} ${w === 1 ? 'word' : 'words'} · ${Math.max(1, Math.round(w / 200))} min read`;
+  showArt();
+  $('limit').textContent = `${$('excerpt').value.length}/240`;
+  $('goal').textContent = goal ? `${Math.floor(w / goal * 100)}% of ${goal.toLocaleString()} words` : 'Set word goal';
+  $('goal-meter').hidden = !goal;
+  $('goal-meter').max = goal || 1;
+  $('goal-meter').value = w;
+  sizeTitle();
 }
 
-$('clear-btn').onclick = async () => {
-  if (dirty || $('title').value || ta.value) {
-    const c = await ask({ title: 'Clear editor?', text: 'Current text in the editor will be cleared.', ok: 'Clear', danger: true });
-    if (!c) return;
-  }
-  reset();
+$('goal').onclick = async () => {
+  const result = await ask({ title:'Word goal', text:'Set a target for this essay. Leave empty to remove it.',
+    fields:[{id:'goal',type:'number',label:'Words',value:goal}],ok:'Apply' });
+  if (!result) return;
+  const next = Number(result.goal);
+  if (!Number.isSafeInteger(next) || next < 0) return toast('Choose a positive whole number.', 'error');
+  goal = next;
+  count();
+  backup();
 };
 
-$('cancel-edit').onclick = async () => {
-  if (dirty) { const c = await ask({ title: 'Discard edits?', text: 'Changes will be lost.', ok: 'Discard', danger: true }); if (!c) return; }
+function outline() {
+  const items = [];
+  let fenced = false, index = 0;
+  for (const line of ta.value.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    const h = !fenced && line.match(/^(#{2,3})\s+(.+)/);
+    if (h) items.push(`<button class="${h[1].length === 3 ? 'h3-item' : ''}" data-jump="${index}">${esc(h[2])}</button>`);
+    index += line.length + 1;
+  }
+  $('outline-menu').innerHTML = items.join('') || '<div class="outline-empty">Use ## and ### for section headings.</div>';
+}
+function selectRange(start, end = start) {
+  if (ta.parentElement.hidden) preview(false);
+  ta.focus();
+  ta.setSelectionRange(start, end);
+  // Measure wrapped lines with a matching textarea, independent of document length.
+  const mirror = ta.cloneNode();
+  mirror.removeAttribute('id');
+  const style = getComputedStyle(ta);
+  mirror.style.cssText = 'position:fixed;visibility:hidden;height:0;min-height:0;top:0;border:0';
+  for (const k of ['font','padding','lineHeight','letterSpacing','tabSize']) mirror.style[k] = style[k];
+  mirror.style.width = ta.clientWidth + 'px';
+  mirror.value = ta.value.slice(0, start) + '.';
+  document.body.append(mirror);
+  ta.scrollTop = mirror.scrollHeight - parseFloat(style.paddingBottom) - ta.clientHeight * .35;
+  mirror.remove();
+  ta.scrollIntoView({ block: 'nearest' });
+}
+$('outline-menu').onclick = e => {
+  const button = e.target.closest('[data-jump]');
+  if (button) selectRange(+button.dataset.jump);
+};
+
+function refreshPreview() {
+  if (pv.hidden) return;
+  const data = formData();
+  const body = DOMPurify.sanitize(marked.parse(ta.value || '*Start writing to see your preview.*'), {
+    USE_PROFILES: { html:true }, FORBID_TAGS:['style','form','input','button','textarea','select'],
+    FORBID_ATTR:['style','id','name']
+  });
+  pv.innerHTML = `<div class="atags">${data.tags.map(t => `<span class="atag">${esc(t)}</span>`).join('')}</div>
+    <h1 class="atitle">${esc(data.title || 'Untitled essay')}</h1><div class="nbody">${body}</div>`;
+  pv.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+}
+function preview(open) {
+  pv.hidden = !open;
+  ta.parentElement.hidden = open && narrow.matches;
+  $('workspace').classList.toggle('split', open && !narrow.matches);
+  $('prev').setAttribute('aria-pressed', open);
+  $('prev').innerHTML = open ? icon('edit') + (narrow.matches ? ' Edit' : ' Close preview') : icon('columns') + ' Preview';
+  $('tool').hidden = ta.parentElement.hidden;
+  if (ta.parentElement.hidden) $('find-panel').hidden = true;
+  sizeTitle();
+  refreshPreview();
+}
+narrow.addEventListener('change', () => preview(!pv.hidden));
+$('prev').onclick = () => preview(pv.hidden);
+ta.addEventListener('scroll', () => {
+  const distance = ta.scrollHeight - ta.clientHeight;
+  if (!pv.hidden && distance > 0) pv.scrollTop = (ta.scrollTop / distance) * (pv.scrollHeight - pv.clientHeight);
+});
+function toggleZen(on) {
+  document.body.classList.toggle('zen-mode', on);
+  $('zen').innerHTML = on ? icon('minimize') + ' Exit focus' : icon('maximize') + ' Focus';
+  $('zen').setAttribute('aria-pressed', on);
+  sizeTitle();
+  if (!ta.parentElement.hidden) ta.focus();
+}
+$('zen').onclick = () => toggleZen(!document.body.classList.contains('zen-mode'));
+
+/* ---------- local recovery and bounded snapshots ---------- */
+const recoveryKey = () => 'studio:recovery:' + owner;
+const versionsKey = () => 'studio:history:' + owner;
+function readLocal(key, fallback = null) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+}
+function wipeLocal() {
+  clearTimeout(timer);
+  if (owner) try { localStorage.removeItem(recoveryKey()); } catch { /* storage disabled */ }
+}
+function snapshot() {
+  if (!owner || !(ta.value || title.value)) return;
+  const list = readLocal(versionsKey(), []);
+  const item = { ...formData(), cur, goal, slugTouched, time:Date.now() };
+  if (list[0]?.art === item.art && list[0]?.title === item.title && list[0]?.content === item.content &&
+      list[0]?.slug === item.slug && list[0]?.excerpt === item.excerpt && String(list[0]?.tags) === String(item.tags)) return;
+  const versions = [item, ...list.slice(0, 5)];
+  while (versions.length) {
+    try { localStorage.setItem(versionsKey(), JSON.stringify(versions)); lastVersion = item.time; return; }
+    catch { versions.pop(); }
+  }
+}
+function backup() {
+  if (!owner) return;
+  clearTimeout(timer);
+  try {
+    localStorage.setItem(recoveryKey(), JSON.stringify({ ...formData(), cur, goal, slugTouched }));
+    $('auto').textContent = 'Saved on this device';
+    if (Date.now() - lastVersion >= 60000) snapshot();
+  } catch { $('auto').textContent = 'Local storage unavailable · export a copy'; }
+}
+const mark = () => {
+  dirty = true;
+  revision++;
+  count();
+  $('auto').textContent = 'Editing…';
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => { outline(); refreshPreview(); }, 180);
+  clearTimeout(timer);
+  timer = setTimeout(backup, 450);
+};
+title.addEventListener('input', () => {
+  if (title.value.includes('\n')) title.value = title.value.replace(/\n/g, ' ');
+  if (!slugTouched) $('slug').value = slugify(title.value);
+  mark();
+});
+$('slug').oninput = () => { slugTouched = !!$('slug').value; mark(); };
+ta.addEventListener('input', mark);
+$('excerpt').oninput = mark;
+$('art').onchange = mark;
+addEventListener('pagehide', () => { if (dirty) backup(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) backup(); });
+addEventListener('beforeunload', e => {
+  if (dirty || busy) { if (dirty) backup(); e.preventDefault(); e.returnValue = ''; }
+});
+
+function editing(coll, id) {
+  cur = { coll, id };
+  showArt();
+  $('editing').hidden = false;
+  $('editing-label').textContent = coll === 'notes' ? 'Published essay' : 'Draft';
+  $('pub').innerHTML = coll === 'notes' ? icon('retry') + ' Update' : icon('send') + ' Publish';
+  $('draft').hidden = coll === 'notes';
+}
+function reset() {
+  revision++;
+  cur = null; dirty = false; goal = 0; lastVersion = 0;
+  clearTimeout(previewTimer);
+  wipeLocal();
+  preview(false);
+  title.value = ''; ta.value = ''; setTagsSelection([DEFAULT_TAGS[0]]); $('auto').textContent = '';
+  $('art').value = ''; $('slug').value = ''; $('excerpt').value = ''; slugTouched = false;
+  $('editing').hidden = true; $('pub').innerHTML = icon('send') + ' Publish'; $('draft').hidden = false;
+  $('find-panel').hidden = true;
+  count(); outline();
+}
+function populate(d) {
+  title.value = d.title || '';
+  ta.value = d.content || '';
+  setTagsSelection(d.tags?.length ? d.tags : d.tag);
+  goal = d.goal || 0;
+  $('art').value = d.art || '';
+  $('excerpt').value = d.excerpt || '';
+  slugTouched = d.slugTouched ?? !!d.slug;
+  $('slug').value = d.slug || slugify(title.value);
+  count(); outline();
+}
+function restoreLocal() {
+  const legacy = !adapter.local && readLocal('admin-draft');
+  const d = readLocal(recoveryKey()) || legacy;
+  if (!d || dirty || cur) return;
+  populate(d);
+  const target = d.cur;
+  if (target && data[target.coll]?.some(x => x.id === target.id)) editing(target.coll, target.id);
+  dirty = true;
+  backup();
+  if (d === legacy && readLocal(recoveryKey())) localStorage.removeItem('admin-draft');
+  toast(target && !cur ? 'Original unavailable. Recovered as a new essay.' : 'Recovered your local changes.');
+}
+async function replaceEditor() {
+  if (busy) return false;
+  if (dirty && !await ask({ title:'Replace your work?', text:'Unsaved changes in the editor will be replaced. Export a copy first if needed.', ok:'Replace', danger:true })) return false;
+  if (dirty) snapshot();
   reset();
+  return true;
+}
+$('clear-btn').onclick = $('cancel-edit').onclick = async () => { if (await replaceEditor()) title.focus(); };
+$('history').onclick = () => {
+  const versions = readLocal(versionsKey(), []);
+  const modal = document.createElement('dialog');
+  modal.innerHTML = '<h2>Version history</h2><p class="meta">Up to six recent versions are kept in this browser. Restore a version as a new essay.</p><div class="stack"></div><div class="acts end"><button id="forget">Clear history</button><button id="dismiss">Close</button></div>';
+  for (const d of versions) {
+    const button = document.createElement('button');
+    button.className = 'version';
+    button.innerHTML = `<strong>${esc(d.title || 'Untitled essay')}</strong><span class="meta">${esc(new Date(d.time).toLocaleString())} · ${words(d.content)} words</span><span>${esc(d.content.slice(0,85))}</span>`;
+    button.onclick = async () => {
+      modal.close();
+      if (!await replaceEditor()) return;
+      populate(d); mark(); toast('Restored as a new essay.');
+    };
+    modal.querySelector('.stack').append(button);
+  }
+  if (!versions.length) modal.querySelector('.stack').textContent = 'No versions yet.';
+  modal.querySelector('#dismiss').onclick = () => modal.close();
+  modal.querySelector('#forget').onclick = async () => {
+    if (await ask({ title:'Clear local history?',text:'Your current work and saved drafts will remain.',ok:'Clear',danger:true })) {
+      localStorage.removeItem(versionsKey()); modal.close();
+    }
+  };
+  modal.onclose = () => modal.remove();
+  document.body.append(modal);
+  modal.showModal();
+};
+
+/* ---------- native text editing ---------- */
+function insert(text, start = ta.selectionStart, end = ta.selectionEnd, from = text.length, to = from) {
+  ta.focus(); ta.setSelectionRange(start, end);
+  const old = revision;
+  const done = document.execCommand(text ? 'insertText' : 'delete', false, text);
+  if (!done && old === revision) ta.setRangeText(text, start, end, 'end');
+  if (old === revision) mark();
+  ta.setSelectionRange(start + from, start + to);
+}
+function wrap(pattern) {
+  const m = formatRange(ta.value, ta.selectionStart, ta.selectionEnd, pattern);
+  insert(m.text, m.start, m.end, m.from, m.to);
+}
+$('tool').onclick = e => {
+  const button = e.target.closest('button[data-md]');
+  if (button) wrap(button.dataset.md);
+};
+for (const cmd of ['undo','redo']) $(cmd).onclick = () => { ta.focus(); document.execCommand(cmd); };
+$('hr-btn').onclick = () => insert('\n\n---\n\n');
+$('tbl').onclick = () => insert('\n\n| Column 1 | Column 2 |\n| --- | --- |\n| Point | Analysis |\n\n');
+$('img').onclick = async () => {
+  const r = await ask({ title:'Insert image', text:'Use a secure image URL or a file in the repository.',
+    ok:'Insert', fields:[{id:'u',label:'Image address'}, {id:'a',label:'Alt description'}] });
+  if (!r) return;
+  const url = optimizeCloudinaryUrl(r.u.replace(/\s/g,'%20'));
+  if (!/^(https:\/\/|\/(?!\/))/.test(url)) return toast('Use an https:// address or a local /path.', 'error');
+  insert(`\n\n![${r.a || 'image'}](${url})\n\n`);
+};
+ta.addEventListener('paste', e => {
+  const clip = e.clipboardData.getData('text').trim();
+  if (!/^https?:\/\/\S+$/i.test(clip)) return;
+  const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
+  if (sel) {
+    e.preventDefault(); insert(`[${sel}](${clip})`);
+  } else if (/^https:\/\/res\.cloudinary\.com\/.+\/image\/upload\/|\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(clip)) {
+    e.preventDefault(); insert(`\n\n![image](${optimizeCloudinaryUrl(clip)})\n\n`);
+  }
+});
+const SHORT = { b:'**|**', i:'*|*', k:'[|](https://)' };
+ta.addEventListener('keydown', e => {
+  if (e.isComposing) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && SHORT[k]) { e.preventDefault(); return wrap(SHORT[k]); }
+  if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || ta.selectionStart !== ta.selectionEnd) return;
+  const p = ta.selectionStart, ls = ta.value.lastIndexOf('\n', p - 1) + 1;
+  const m = ta.value.slice(ls, p).match(/^(\s*)(?:([-*])|(\d+)\.)\s+(.*)$/);
+  if (!m) return;
+  e.preventDefault();
+  if (m[4]) insert('\n' + m[1] + (m[2] || (Number(m[3]) + 1) + '.') + ' ');
+  else insert('', ls, p);
+});
+
+/* ---------- find, replace, keyboard help ---------- */
+const find = $('find-text');
+function findNext(start = ta.selectionEnd) {
+  const term = find.value;
+  if (!term) return;
+  const hits = ta.value.split(term).length - 1;
+  let i = ta.value.indexOf(term, start);
+  if (i < 0) i = ta.value.indexOf(term);
+  $('matches').textContent = hits + (hits === 1 ? ' match' : ' matches');
+  if (i >= 0) selectRange(i, i + term.length);
+}
+function openFind() {
+  if (ta.parentElement.hidden) preview(false);
+  $('find-panel').hidden = false;
+  find.value = ta.value.slice(ta.selectionStart, ta.selectionEnd);
+  $('matches').textContent = '';
+  find.focus(); find.select();
+}
+$('find-open').onclick = openFind;
+$('find-close').onclick = () => { $('find-panel').hidden = true; ta.focus(); };
+find.onkeydown = e => { if (e.key === 'Enter') findNext(); };
+find.oninput = () => { $('matches').textContent = ''; };
+$('find-next').onclick = () => findNext();
+$('replace').onclick = () => {
+  if (!find.value) return;
+  if (ta.value.slice(ta.selectionStart, ta.selectionEnd) === find.value) insert($('replacement').value);
+  findNext();
+};
+$('replace-all').onclick = async () => {
+  if (!find.value) return;
+  const pieces = ta.value.split(find.value);
+  if (pieces.length === 1) return findNext();
+  if (await ask({title:'Replace all matches?', text:`Replace ${pieces.length-1} occurrences of “${find.value}” in the essay body.`,ok:'Replace all'})) {
+    snapshot(); insert(pieces.join($('replacement').value), 0, ta.value.length);
+    $('matches').textContent = 'Replaced';
+  }
+};
+$('help').onclick = () => ask({
+  title:'Writing shortcuts',
+  text:'Use Ctrl or ⌘ on Mac.\n\nB  ·  Bold\nI  ·  Italic\nK  ·  Link\nShift + F  ·  Find and replace\nS  ·  Save draft or review an update\nEnter  ·  Review for publishing\n\nEsc closes Find or exits focus mode. Paste a URL over selected text to create a link.',
+  ok:'Done'
+});
+$('imp').onclick = () => $('mdfile').click();
+$('mdfile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  try {
+    const d = importMarkdown(await file.text());
+    if (!await replaceEditor()) return;
+    populate(d); mark(); toast('Markdown imported as a new essay.');
+  } catch { toast('Could not read that file.', 'error'); }
+};
+$('exp').onclick = () => {
+  const d = formData();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([exportMarkdown(d)], {type:'text/markdown'}));
+  a.download = (slugify(d.slug || d.title) || 'draft') + '.md';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
 // Every essay and draft needs a link nobody else uses
@@ -577,24 +616,44 @@ function uniqueSlug(wanted, exceptId) {
 }
 
 async function save(kind) {
-  if ($('pub').disabled) return;
-  const d = formData(); d.content = d.content.trim();
-  if (!d.title || !d.content) return toast('Add a title and content first.', 'error');
+  if (busy || dlg.open || !owner || !auth.currentUser) return;
+  const d = formData();
+  if (kind === 'pub') d.content = d.content.trim();
+  if (!(d.title || d.content.trim())) return toast('Write something first.', 'error');
+  if (kind === 'pub' && (!d.title || !d.content)) return toast('Add a title and content before publishing.', 'error');
 
-  const wanted = slugify(d.slug) || slugify(d.title) || 'essay';
-  d.slug = uniqueSlug(wanted, cur ? cur.id : null);
+  const wanted = slugify(d.slug) || slugify(d.title) || (kind === 'draft' ? '' : 'essay');
+  d.slug = wanted ? uniqueSlug(wanted, cur ? cur.id : null) : '';
+  if (kind === 'pub') {
+    const review = await ask({
+      title: cur?.coll === 'notes' ? 'Review your update' : 'Ready to publish?',
+      text: [d.title, d.tags.join(' · ') + '  •  ' + mins(d.content) + ' min read', ESSAY_PATH + '/' + d.slug,
+        d.excerpt || cleanSnippet(d.content).slice(0, 180), '',
+        local ? 'Preview only. This saves a test entry in this tab.' : 'The essay will be public in Firestore immediately. The website updates on the next successful GitHub build.'].join('\n'),
+      ok: local ? 'Test publish' : cur?.coll === 'notes' ? 'Update essay' : 'Publish essay'
+    });
+    if (!review || !owner) return;
+  }
   $('slug').value = d.slug;
   if (d.slug !== wanted) toast(`That link was already used, so this one is ${ESSAY_PATH}/${d.slug}`);
 
-  const btns = [$('pub'), $('draft')]; btns.forEach(b => { b.disabled = true; });
+  const savingRevision = revision;
+  const savingOwner = owner;
+  busy = true;
+  snapshot();
+  const btns = [$('pub'), $('draft'), $('logout')]; btns.forEach(b => { b.disabled = true; });
   try {
     const t = serverTimestamp();
     if (kind === 'draft') {
       let id = (cur && cur.coll === 'drafts') ? cur.id : null;
       if (id) await updateDoc(doc(db, 'drafts', id), { ...d, updatedAt: t });
       else { const ref = await addDoc(collection(db, 'drafts'), { ...d, updatedAt: t }); id = ref.id; }
-      dirty = false; clearTimeout(timer); wipeLocal(); $('auto').textContent = '• Saved to Drafts';
-      editing('drafts', id, d.title); toast('Draft saved.');
+      if (savingOwner !== owner) return;
+      editing('drafts', id);
+      if (revision === savingRevision) {
+        dirty = false; wipeLocal(); $('auto').textContent = local ? 'Saved in this tab' : 'Saved to drafts';
+      } else backup();
+      toast('Draft saved.');
     } else {
       if (cur && cur.coll === 'notes') {
         // Update in place. If the link changed, remember the old one so old links keep working.
@@ -623,18 +682,30 @@ async function save(kind) {
         await addDoc(collection(db, 'notes'), { ...d, createdAt: t });
         toast('Published!', '', view(d.slug));
       }
-      reset();
+      if (savingOwner !== owner) return;
+      if (revision === savingRevision) reset();
+      else {
+        cur = null; $('editing').hidden = true; $('draft').hidden = false;
+        $('pub').innerHTML = icon('send') + ' Publish';
+        backup();
+        toast('You kept typing. Your newer changes are here as a separate local copy.');
+      }
       autoDeploy();
     }
     loadNotes();
   } catch (e) { toast(errMsg(e), 'error'); } 
-  finally { btns.forEach(b => { b.disabled = false; }); }
+  finally { busy = false; btns.forEach(b => { b.disabled = false; }); }
 }
 
 $('pub').onclick = () => save('pub');
 $('draft').onclick = () => save('draft');
 
 addEventListener('keydown', e => {
+  if ($('app').hidden || $('t-write').hidden || document.querySelector('dialog[open]')) return;
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
+    e.preventDefault(); openFind(); return;
+  }
+  if (e.key === 'Escape' && !$('find-panel').hidden) { $('find-close').click(); return; }
   if (e.key === 'Escape' && document.body.classList.contains('zen-mode') && !dlg.open) {
     toggleZen(false);
     return;
@@ -704,7 +775,7 @@ const row = (n, c) => {
       <span class="meta">${esc(whenStr)} &bull; ${mins(n.content || '')} min</span>
       <div style="display:flex;gap:8px;align-items:center;">
         <button type="button" class="icon-btn" data-act="edit" data-coll="${c}" data-id="${id}" title="Edit"><svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-edit"></use></svg></button>
-        ${isNote ? `<a class="icon-btn" href="${ESSAY_PATH}/${encodeURIComponent(slugFor(n, 'notes'))}" target="_blank" rel="noopener" title="View Live"><svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-external-link"></use></svg></a>` : ''}
+        ${isNote && !local ? `<a class="icon-btn" href="${ESSAY_PATH}/${encodeURIComponent(slugFor(n, 'notes'))}" target="_blank" rel="noopener" title="View Live"><svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-external-link"></use></svg></a>` : ''}
         ${menu}
       </div>
     </div>
@@ -742,6 +813,7 @@ function renderLists() {
   
   $('dcount').textContent = data.drafts.length ? `(${data.drafts.length})` : '';
   $('pcount').textContent = data.notes.length ? `(${data.notes.length})` : '';
+  if (local) document.querySelectorAll('[data-act="link"]').forEach(b => { b.hidden = true; });
   $('ncount').hidden = data.notes.length === 0;
   $('ncount').textContent = data.notes.length;
 }
@@ -760,6 +832,7 @@ const REPO_RE = /^[\w.-]+\/[\w.-]+$/;
 const deployReady = () => REPO_RE.test(dget(DEP.repo)) && dget(DEP.token).length > 20;
 
 async function triggerDeploy(quiet) {
+  if (local) return false;
   if (!deployReady()) { if (!quiet) toast('Set up one-click deploy first (gear icon).', 'error'); return false; }
   const repo = dget(DEP.repo);
   try {
@@ -768,7 +841,7 @@ async function triggerDeploy(quiet) {
       headers: { 'Accept': 'application/vnd.github+json', 'Authorization': `Bearer ${dget(DEP.token)}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ ref: 'main' })
     });
-    if (res.status === 204) {
+    if (res.ok) {
       toast('Deploy started. The public site updates in about 2 minutes.', '', { label: 'Watch', fn: () => open(`https://github.com/${repo}/actions`, '_blank', 'noopener') });
       return true;
     }
@@ -781,7 +854,7 @@ async function triggerDeploy(quiet) {
   } catch (e) { toast('Could not reach GitHub. Check your connection.', 'error'); }
   return false;
 }
-const autoDeploy = () => { if (dget(DEP.auto) !== 'no') triggerDeploy(true); };
+const autoDeploy = () => { if (!local && dget(DEP.auto) !== 'no') triggerDeploy(true); };
 
 async function configureDeploy() {
   const r = await ask({
@@ -877,25 +950,27 @@ document.addEventListener('click', async e => {
   const dropdownParent = b.closest('.dropdown');
   if (dropdownParent) dropdownParent.removeAttribute('open');
   
+  if (busy || !owner) return;
   const act = b.dataset.act, coll = b.dataset.coll, id = b.dataset.id;
+  if (cur?.id === id && dirty && (act === 'del' || act === 'unpub')) {
+    return toast('Save or close your changes in Write first.', 'error');
+  }
   try {
     if (act === 'edit') {
       const n = data[coll].find(x => x.id === id); if (!n) return;
-      if (dirty) { const c = await ask({ title: 'Replace editor?', text: 'Unsaved edits will be lost.', ok: 'Replace', danger: true }); if (!c) return; }
-      reset();
-      $('title').value = n.title || '';
-      ta.value = n.content || '';
-      setTagsSelection(tagsOf(n));
-      $('excerpt').value = n.excerpt || '';
-      $('slug').value = slugFor(n, coll); slugTouched = true;
-      editing(coll, id, n.title || 'Untitled');
-      count(); updateOutlineMenu(); showTab('write');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      resizeTa();
+      if (!await replaceEditor()) return;
+      showTab('write');
+      const slug = coll === 'drafts' && !n.slug ? '' : slugFor(n, coll);
+      populate({ ...n, slug, slugTouched:!!slug });
+      editing(coll, id);
+      window.scrollTo({ top:0, behavior:'instant' });
+      ta.scrollTop = 0;
     } else if (act === 'clone') {
       const n = data[coll].find(x => x.id === id); if (!n) return;
       const cloneObj = {
         title: `${n.title || 'Untitled'} (Copy)`,
+        art:n.art || '',
+        excerpt:n.excerpt || '',
         content: n.content || '',
         tag: tagsOf(n)[0] || DEFAULT_TAGS[0],
         tags: tagsOf(n),
@@ -936,10 +1011,46 @@ document.addEventListener('click', async e => {
 });
 
 /* ---------- start ---------- */
-onAuthStateChanged(auth, u => {
-  $('boot').hidden = true;
-  $('auth').hidden = (u !== null); $('app').hidden = (u === null);
-  if (u) { loadNotes(); loadMsgs(); restoreLocal(); } 
-  else $('pass').value = '';
+if (local) {
+  document.querySelector('.nav-title').textContent = 'Studio preview';
+  for (const id of ['logout','deploy-btn','deploy-cfg']) $(id).hidden = true;
+  document.querySelector('[data-tab="msgs"]').hidden = true;
+  const banner = document.createElement('p');
+  banner.className = 'preview-banner';
+  banner.textContent = 'Private preview · Saved in this browser only. Nothing goes live.';
+  $('app').prepend(banner);
+}
+onAuthStateChanged(auth, async u => {
+  $('auth').hidden = !!u;
+  $('app').hidden = true;
+  if (!u) {
+    if (owner && dirty) backup();
+    owner = ''; availableTags = [...DEFAULT_TAGS]; reset();
+    document.body.classList.remove('zen-mode');
+    document.querySelectorAll('dialog[open]').forEach(d => d.close());
+    data.notes = []; data.drafts = []; msgs = []; snippetCache.clear();
+    for (const id of ['drafts','published','msgs']) $(id).replaceChildren();
+    $('pass').value = '';
+    $('boot').hidden = true;
+    return;
+  }
+  try {
+    const admin = await getDoc(doc(db, 'admins', u.uid));
+    if (!admin.exists()) throw Error('This account does not have administrator access.');
+    if (auth.currentUser?.uid !== u.uid) return;
+    if (!window.marked || !window.DOMPurify) throw Error('Missing Markdown libraries. Run the site build before signing in.');
+    await loadNotes();
+    if (auth.currentUser?.uid !== u.uid) return;
+    owner = u.uid;
+    $('boot').hidden = true;
+    $('app').hidden = false;
+    showTab('write');
+    $('pass').value = '';
+    restoreLocal(); count(); outline(); loadMsgs();
+  } catch (error) {
+    $('lerr').textContent = errMsg(error);
+    $('lerr').hidden = false;
+    if (!local) await signOut(auth);
+    else $('boot').textContent = errMsg(error);
+  }
 });
-count();
