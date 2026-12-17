@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { exportMarkdown, importMarkdown, formatRange } from '../assets/markdown.js';
-import { publicTags, recentMarkup, latestWidgetMarkup, interestTagsMarkup } from '../assets/util.js';
+import { tagsOf, recentMarkup } from '../assets/util.js';
 import { parseFrontmatter } from './build.mjs';
 
 test('Markdown exported in the studio can be edited again or built in content/', () => {
   const manuscript = {
-    art: 'history', title: 'The "first" line — ₹5', excerpt: 'First line\nSecond.', tags: ['one, two', 'India'],
+    title: 'The "first" line — ₹5', excerpt: 'First line\nSecond.', tags: ['one, two', 'India'],
     slug: 'first', content: '## First\n\nText **bold**\n\n',
   };
   const md = exportMarkdown(manuscript);
@@ -28,17 +28,17 @@ test('formatting selects only the words and handles multiple list lines', () => 
   assert.equal(link.text.slice(link.from, link.to), 'https://');
 });
 
-test('older articles gain subjects only when they have generic topics', () => {
-  const old = { id:'r4eUqJbYqUhJTI0kj5AC', tag:'UPSC CSE' };
-  assert.deepEqual(publicTags(old), ['UPSC CSE','History']);
-  assert.deepEqual(publicTags({ ...old, tags:['Custom'] }), ['Custom']);
+test('topics come only from the author, including legacy single tags', () => {
+  assert.deepEqual(tagsOf({ title: 'An afternoon in June' }), []);
+  assert.deepEqual(tagsOf({ tag: 'Short stories' }), ['Short stories']);
+  assert.deepEqual(tagsOf({ tag: 'Legacy', tags: [' New ', 'New', '', 'Photography'] }), ['New', 'Photography']);
 });
 
-test('homepage text is escaped, and the featured note is not repeated', () => {
-  const essay = { title: '<img onerror="x">', slug:'essay', mins:1, tags:['constructor'] };
-  const other = { ...essay, slug:'other' };
-  assert.doesNotMatch(latestWidgetMarkup(essay), /<img onerror/);
-  assert.doesNotMatch(recentMarkup([essay,other]), /href="\/essays\/essay"|<img onerror/);
-  assert.match(recentMarkup([essay,other]), /href="\/essays\/other"/);
-  assert.match(interestTagsMarkup([essay]), /tag=constructor/);
+test('home shows the newest three titles safely without choosing a theme from them', () => {
+  const note = { title: '<img onerror="x">', slug: 'example', mins: 1, tags: ['Example topic'] };
+  const html = recentMarkup([note, ...['two', 'three', 'four'].map(slug => ({ ...note, slug }))]);
+  assert.doesNotMatch(html, /<img|Example topic|essays\/four/);
+  assert.match(html, /&#60;img/);
+  assert.match(html, /href="\/essays\/example"/);
+  assert.equal(html.match(/class="recent-link"/g).length, 3);
 });

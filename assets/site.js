@@ -14,16 +14,37 @@ export function initTheme() {
   if (!btn) return;
   const root = document.documentElement;
   const meta = document.getElementById("theme-color-meta");
+  const palette = document.querySelector("details.palette");
+  const colours = palette?.querySelectorAll("button[data-colour]") || [];
   const sync = () => {
+    for (const option of colours) {
+      option.setAttribute("aria-pressed", String(option.dataset.colour === (root.dataset.colour || "lilac")));
+    }
+    if (meta) meta.content = getComputedStyle(root).getPropertyValue("--base").trim();
     const dark = root.classList.contains("dark-mode");
     btn.setAttribute("aria-pressed", String(dark));
     btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
   };
+  if (palette) {
+    for (const option of colours) option.addEventListener("click", () => {
+      root.dataset.colour = option.dataset.colour;
+      try { localStorage.setItem("siteColour", root.dataset.colour); } catch { /* private mode */ }
+      sync();
+    });
+    const close = (e) => { if (!palette.contains(e.target)) palette.open = false; };
+    document.addEventListener("click", close);
+    document.addEventListener("focusin", close);
+    palette.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        palette.open = false;
+        palette.querySelector("summary").focus();
+      }
+    });
+  }
   sync();
   btn.addEventListener("click", () => {
     const dark = root.classList.toggle("dark-mode");
     try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* private mode */ }
-    if (meta) meta.setAttribute("content", dark ? "#171e1d" : "#f5f4ef");
     sync();
   });
 }

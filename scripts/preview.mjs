@@ -22,10 +22,13 @@ createServer(async (req, res) => {
     let body = await readFile(name);
     if (name === root + 'assets/studio-adapter.js') body = await readFile(root + 'scripts/preview-studio.js');
     if (name === root + 'assets/firebase.js') {
-      body = 'export async function getFirebase() { throw Error("Writes disabled in local preview"); }';
+      body = `export async function getFirebase() {
+        return { collection: () => null, serverTimestamp: Date.now, addDoc: () => new Promise(done => setTimeout(done, 900)) };
+      }`;
     }
     if (name === root + 'index.html') {
-      body = body.toString().replace('If you’d like a reply, include your email in the message.', 'Sending is disabled in this preview.');
+      body = body.toString().replace('<body class="home">', '<body class="home" data-preview>')
+        .replace('If you’d like a reply, include your email in the message.', 'Preview only. Try sending a message without delivering it.');
     }
     const admin = name === root + 'adminwithpassword.html';
     const headers = hosting.headers.find(h => admin ? h.source.includes('adminwithpassword') : h.source === '**');

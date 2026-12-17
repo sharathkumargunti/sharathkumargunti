@@ -21,7 +21,7 @@ import { SPRITE } from '../assets/icons.js';
 import {
   ESSAY_PATH, esc, stripHtml, toMs, toIso, readingMinutes, makeExcerpt, bylineDate, slugify,
   assignSlugs, addHeadingIds, tocMarkup, purifyHook, jsonForScript, noteCardMarkup,
-  masthead, footer, recentMarkup, publicTags, filterBarMarkup, interestTagsMarkup, latestWidgetMarkup, relatedNotes, articleMarkup,
+  masthead, footer, recentMarkup, tagsOf, filterBarMarkup, relatedNotes, articleMarkup,
 } from '../assets/util.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -63,7 +63,6 @@ export async function loadLocalNotes(root = ROOT) {
       tags: Array.isArray(meta.tags) ? meta.tags : [],
       createdAt: meta.createdAt || stat.mtime.toISOString(),
       updatedAt: meta.updatedAt || '',
-      art: meta.art,
       excerpt: meta.excerpt || '',
       previousSlugs: Array.isArray(meta.previousSlugs) ? meta.previousSlugs : [],
       content,
@@ -121,6 +120,10 @@ export async function fetchCollection(name, {
       throw new Error(`Firestore answered ${res.status} for "${name}": ${body}${hint}`);
     }
     const json = await res.json();
+    if (!json || typeof json !== 'object' || Array.isArray(json) ||
+        (!Array.isArray(json.documents) && Object.keys(json).length)) {
+      throw new Error('Unexpected Firestore response. Leaving the existing site unchanged.');
+    }
     for (const d of json.documents || []) docs.push(decodeDocument(d));
     pageToken = json.nextPageToken || '';
   } while (pageToken);
@@ -151,8 +154,7 @@ export function prepareNotes(rawNotes, render, site = SITE) {
       id: n.id,
       slug: slugs.get(n.id),
       title: String(n.title ?? '').trim() || 'Untitled',
-      tags: publicTags(n),
-      art: n.art || undefined,
+      tags: tagsOf(n),
       createdAt: toIso(n.createdAt) || toIso(n.createTime),
       updatedAt: toIso(n.updatedAt),
       excerpt: manual || makeExcerpt(plain, 240),
@@ -170,7 +172,7 @@ export function prepareNotes(rawNotes, render, site = SITE) {
 
 export const summaryOf = (n) => ({
   id: n.id, slug: n.slug, title: n.title, excerpt: n.excerpt, tags: n.tags,
-  createdAt: n.createdAt, updatedAt: n.updatedAt, mins: n.mins, art: n.art,
+  createdAt: n.createdAt, updatedAt: n.updatedAt, mins: n.mins,
 });
 
 /* ------------------------------------------------------------------ */
@@ -226,7 +228,7 @@ export function renderEssayPage(note, summaries, site = SITE, now = new Date()) 
 <title>${esc(note.title)} | ${esc(site.name)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${esc(url)}">
-<meta name="theme-color" content="#f5f4ef" id="theme-color-meta">
+<meta name="theme-color" content="#f8f7fc" id="theme-color-meta">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -338,7 +340,7 @@ export function buildRss(notes, site = SITE, now = new Date()) {
     <title>Notes &amp; Essays | ${xmlEsc(site.name)}</title>
     <link>${esc(site.url)}/notes</link>
     <atom:link href="${esc(site.url)}/rss.xml" rel="self" type="application/rss+xml"/>
-    <description>Deep dives into UPSC CSE topics, geopolitics, Indian defense, the economy and AI.</description>
+    <description>Notes and essays by Sharath Kumar Gunti.</description>
     <language>en-in</language>
     <lastBuildDate>${now.toUTCString()}</lastBuildDate>
 ${items.join('\n')}
@@ -384,9 +386,9 @@ async function copyVendorLibs(root) {
 /* Build                                                               */
 /* ------------------------------------------------------------------ */
 
-export async function build({ root = ROOT, rawNotes, render, site = SITE, now = new Date() }) {
+export async function build({ root = ROOT, rawNotes, render, site = SITE, now = new Date(), allowEmpty = false }) {
   const notes = prepareNotes(rawNotes, render, site);
-  if (!notes.length && !process.env.ALLOW_EMPTY) {
+  if (!notes.length && !allowEmpty && !process.env.ALLOW_EMPTY) {
     throw new Error('Firestore returned no notes. Refusing to publish an empty site. ' +
       '(Set ALLOW_EMPTY=1 if that is really what you want.)');
   }
@@ -438,16 +440,10 @@ export async function build({ root = ROOT, rawNotes, render, site = SITE, now = 
 
   const homePage = path.join(root, 'index.html');
   html = await fs.readFile(homePage, 'utf8');
-  if (summaries.length) {
-    html = injectMarker(html, 'LATEST',
-      `<div id="latest-note-widget" class="clickable">${latestWidgetMarkup(summaries[0])}</div>`);
-  }
-  html = injectOptionalMarker(html, 'RECENT', recentMarkup(summaries));
-  html = injectOptionalMarker(html, 'TAGS', interestTagsMarkup(summaries));
+  html = injectMarker(html, 'RECENT', recentMarkup(summaries));
   html = injectMarker(html, 'ICONS', SPRITE);
   html = injectOptionalMarker(html, 'FOOTER', footer());
   html = injectOptionalMarker(html, 'NAV', masthead('/'));
-  html = injectMarker(html, 'HOME', `<script type="application/json" id="ssr-home">${jsonForScript({ builtAt, ids: summaries.map((n) => n.id) })}</script>`);
   await fs.writeFile(homePage, html);
 
   // Also update sprite and build stamp on static informational pages if present
@@ -500,7 +496,9 @@ async function main() {
   ];
 
   const render = await createRenderer();
-  const result = await build({ rawNotes: mergedNotes, render });
+  // A successful, validated list can legitimately be empty after the final
+  // post is unpublished. A failed read above still stops the deployment.
+  const result = await build({ rawNotes: mergedNotes, render, allowEmpty: true });
 
   console.log(`Built ${result.count} essay page(s)` + (result.redirects ? ` and ${result.redirects} redirect(s)` : '') + ':');
   result.slugs.forEach((s) => console.log(`  ${ESSAY_PATH}/${s}`));

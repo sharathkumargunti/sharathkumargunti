@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import {
-  slugify, assignSlugs, addHeadingIds, tocMarkup, stripHtml, esc, makeExcerpt, jsonForScript, purifyHook, optimizeCloudinaryUrl, filterBarMarkup, interestTagsMarkup,
+  slugify, assignSlugs, addHeadingIds, tocMarkup, stripHtml, esc, makeExcerpt, jsonForScript, purifyHook, optimizeCloudinaryUrl, filterBarMarkup,
 } from '../assets/util.js';
 import {
   decodeDocument, prepareNotes, buildSitemap, buildRss, injectMarker, renderEssayPage, build, fetchCollection, parseFrontmatter, firstImageUrl,
@@ -48,10 +48,10 @@ test('addHeadingIds + toc', () => {
 test('stripHtml / esc / makeExcerpt', () => {
   assert.equal(stripHtml('<p>A &amp; B&nbsp;<b>C</b></p><script>x()</script>'), 'A & B C');
   assert.equal(esc(`"'<>&`), '&#34;&#39;&#60;&#62;&#38;');
-  const long = '1. Key Global Maritime Choke Points connect strategic trade routes across oceans and seas.';
+  const long = '1. A long afternoon in the garden was the perfect occasion to write about spring.';
   const ex = makeExcerpt(long, 50);
   assert.ok(ex.length <= 51 && ex.length > 20);
-  assert.match(ex, /^1\. Key Global Maritime Choke Points.*…$/);
+  assert.match(ex, /^1\. A long afternoon in the garden.*…$/);
   assert.equal(jsonForScript({ a: '</script>' }), '{"a":"\\u003c/script>"}');
 });
 
@@ -135,10 +135,10 @@ test('fetchCollection pages through results and explains 403', async () => {
   );
 });
 
-test('build writes pages, indexes and fills the markers; refuses an empty site', async () => {
+test('rebuilding the archive updates its links and removes obsolete articles', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'site-'));
   await fs.writeFile(path.join(root, 'notes.html'), '<!--SSR:ICONS--><!--/SSR:ICONS--><div id="notes-list" aria-busy="true"><!--SSR:NOTES-->x<!--/SSR:NOTES--></div><!--SSR:NOTESJSON--><script type="application/json" id="ssr-notes">[]</script><!--/SSR:NOTESJSON-->');
-  await fs.writeFile(path.join(root, 'index.html'), '<!--SSR:ICONS--><!--/SSR:ICONS--><!--SSR:LATEST-->x<!--/SSR:LATEST--><!--SSR:HOME--><script type="application/json" id="ssr-home">null</script><!--/SSR:HOME-->');
+  await fs.writeFile(path.join(root, 'index.html'), '<!--SSR:ICONS--><!--/SSR:ICONS--><!--SSR:RECENT-->x<!--/SSR:RECENT-->');
   const raw = [
     { id: 'n1', title: 'First essay', tags: ['AI'], createdAt: '2026-01-01T00:00:00Z', content: 'One.' },
     { id: 'n2', title: 'Second essay', slug: 'second', previousSlugs: ['old-second'], tags: ['AI'], createdAt: '2026-02-01T00:00:00Z', content: 'Two.' },
@@ -150,8 +150,7 @@ test('build writes pages, indexes and fills the markers; refuses an empty site',
   const idx = JSON.parse(await fs.readFile(path.join(root, 'notes-index.json'), 'utf8'));
   assert.equal(idx.notes[0].slug, 'second');
   const home = await fs.readFile(path.join(root, 'index.html'), 'utf8');
-  assert.match(home, /class="latest-link" href="\/essays\/second"/);
-  assert.match(home, /<script type="application\/json" id="ssr-home">\{"builtAt":"[^"]+","ids":\["n2","n1"\]\}<\/script>/);
+  assert.match(home, /class="recent-link" href="\/essays\/second"/);
   assert.match(home, /class="icon-sprite"/);
   assert.match(home, /<symbol id="i-sun"/);
   const notesHtml = await fs.readFile(path.join(root, 'notes.html'), 'utf8');
@@ -160,6 +159,21 @@ test('build writes pages, indexes and fills the markers; refuses an empty site',
   assert.match(notesHtml, /class="note-card featured animate-in"/);
   assert.match(notesHtml, /class="icon-sprite"/);
   await assert.rejects(build({ root, rawNotes: [], render: fakeRender }), /empty site/);
+  const one = await build({ root, rawNotes: raw.slice(0, 1), render: fakeRender });
+  assert.equal(one.count, 1);
+  const afterRemoval = await fs.readFile(path.join(root, 'index.html'), 'utf8');
+  assert.match(afterRemoval, /First essay/);
+  assert.doesNotMatch(afterRemoval, /Second essay/);
+  assert.deepEqual(await fs.readdir(path.join(root, 'essays')), ['first-essay.html']);
+  await build({ root, rawNotes: [], render: fakeRender, allowEmpty: true });
+  const emptyHome = await fs.readFile(path.join(root, 'index.html'), 'utf8');
+  assert.doesNotMatch(emptyHome, /recent-link/);
+  assert.match(emptyHome, /No notes published yet/);
+  assert.deepEqual(await fs.readdir(path.join(root, 'essays')), []);
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(root, 'notes-index.json'), 'utf8')).notes, []);
+  for (const file of ['notes.html', 'rss.xml', 'sitemap.xml', 'search-index.json']) {
+    assert.doesNotMatch(await fs.readFile(path.join(root, file), 'utf8'), /first-essay|second/);
+  }
   await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -200,13 +214,21 @@ test('parseFrontmatter, optimizeCloudinaryUrl and firstImageUrl', () => {
   assert.equal(firstImageUrl('<p>No image</p>'), '');
 });
 
-test('filterBarMarkup, interestTagsMarkup and sitemap routes', () => {
+test('filterBarMarkup and sitemap routes', () => {
   const sample = [{ id: '1', slug: 'a', title: 'A', tags: ['Defense', 'AI'], createdAt: '2026-01-01T00:00:00Z', mins: 2 }];
   const filters = filterBarMarkup(sample);
   assert.match(filters, /data-filter="Defense"/);
-  const homeTags = interestTagsMarkup(sample);
-  assert.match(homeTags, /href="\/notes\?tag=Defense"/);
   const sm = buildSitemap(sample);
   assert.match(sm, /<loc>https:\/\/sharathkumargunti\.web\.app\/about<\/loc>/);
   assert.match(sm, /<loc>https:\/\/sharathkumargunti\.web\.app\/privacy<\/loc>/);
+});
+
+test('a valid empty collection is distinct from a failed or malformed read', async () => {
+  const fetchNotes = json => fetchCollection('notes', {
+    projectId: 'test', fetchImpl: async () => ({ ok: true, json: async () => json }),
+  });
+  for (const json of [{}, { documents: [] }]) assert.deepEqual(await fetchNotes(json), []);
+  for (const json of [null, [], { error: 'failed' }, { documents: 1 }]) {
+    await assert.rejects(fetchNotes(json), /Unexpected Firestore response/);
+  }
 });

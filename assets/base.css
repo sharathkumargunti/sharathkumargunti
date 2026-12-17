@@ -49,14 +49,11 @@
 }
 html.dark-mode { --focus: #f9fafb; }
 
-/* ---- page transitions ---------------------------------------------------
-   Where the browser supports them (Chrome 126+), moving between pages is a
-   short cross-fade handled natively. */
-@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.2s;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+/* Animate the incoming content without depending on a snapshot of the previous
+   viewport. Opacity leaves heading jumps and saved reading positions intact. */
+@keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  main { animation: arrive .24s var(--ease-out); }
 }
 
 .skip-link {
@@ -88,13 +85,64 @@ html.dark-mode { --focus: #f9fafb; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
   .ic-spin { animation: none !important; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+/* Each palette uses a primary hue and two supporting hues. */
+:root, [data-colour="lilac"] { --h: 257; --cool: 162; --warm: 21; }
+[data-colour="ocean"] { --brand-lightness: 39%; --h: 217; --cool: 182; --warm: 42; }
+[data-colour="sage"] { --brand-lightness: 29%; --h: 149; --cool: 81; --warm: 30; }
+[data-colour="peach"] { --brand-lightness: 35%; --h: 20; --cool: 196; --warm: 346; }
+[data-colour="rose"] { --brand-lightness: 39%; --h: 338; --cool: 254; --warm: 30; }
+:root {
+  --base: hsl(var(--h) 36% 98%);
+  --paper: #fff;
+  --strong: hsl(var(--h) 24% 16%);
+  --body-ink: hsl(var(--h) 14% 24%);
+  --muted-ink: hsl(var(--h) 9% 40%);
+  --tint: hsl(var(--h) 82% 93%);
+  --tint-deep: hsl(var(--h) 70% 85%);
+  --brand: hsl(var(--h) 45% var(--brand-lightness, 43%));
+  --on-brand: #fff;
+  --highlight: hsl(var(--h) 59% 59%);
+  --border-tone: hsl(var(--h) 18% 90%);
+  --quiet: hsl(var(--h) 21% 50% / .09);
+  --ease-spring: cubic-bezier(.32,1.56,.55,1);
+}
+html.dark-mode {
+  --base: hsl(var(--h) 13% 10%);
+  --paper: hsl(var(--h) 12% 15%);
+  --strong: hsl(var(--h) 38% 95%);
+  --body-ink: hsl(var(--h) 18% 88%);
+  --muted-ink: hsl(var(--h) 13% 73%);
+  --tint: hsl(var(--h) 31% 24%);
+  --tint-deep: hsl(var(--h) 32% 34%);
+  --brand: hsl(var(--h) 88% 82%);
+  --on-brand: hsl(var(--h) 40% 18%);
+  --highlight: hsl(var(--h) 75% 74%);
+  --border-tone: hsl(var(--h) 13% 23%);
+  --quiet: hsl(var(--h) 20% 76% / .1);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px) scale(.99); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(.88); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes turn-in {
+  from { transform: rotate(-80deg) scale(.6); }
+  to { transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(a,button,summary) { -webkit-tap-highlight-color: transparent; }
+  :is(button,summary):active { scale: .96; }
 }

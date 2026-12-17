@@ -38,7 +38,6 @@ export function parseFrontmatter(raw) {
 
 export function exportMarkdown(d) {
   const lines = ['---', 'title: ' + JSON.stringify(d.title), 'tags: ' + JSON.stringify(d.tags)];
-  if (d.art) lines.push('art: ' + d.art);
   if (d.slug) lines.push('slug: ' + JSON.stringify(d.slug));
   if (d.excerpt) lines.push('excerpt: ' + JSON.stringify(d.excerpt));
   return [...lines, '---', d.content].join('\n');
@@ -60,7 +59,7 @@ export function importMarkdown(raw) {
       content = content.replace(/^\r?\n/, '');
     }
   }
-  return { ...(meta.art && { art:meta.art }), title: meta.title || '', tags: meta.tags || [], excerpt: meta.excerpt || '', slug: meta.slug || '', content };
+  return { title: meta.title || '', tags: meta.tags || [], excerpt: meta.excerpt || '', slug: meta.slug || '', content };
 }
 
 // A replacement and its desired selection. Keeps the native textarea undo stack.

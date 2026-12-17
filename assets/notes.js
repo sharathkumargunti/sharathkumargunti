@@ -4,7 +4,7 @@ import { initTheme, startAnalytics, readSaved, loadScript, LIBS, icon, setFooter
 import { SITE } from "/assets/firebase-config.js";
 import { getFirebase } from "/assets/firebase.js";
 import {
-  ESSAY_PATH, esc, tagsOf, publicTags, toIso, bylineDate, readingMinutes, makeExcerpt, roughPlainFromMarkdown, stripHtml,
+  ESSAY_PATH, esc, tagsOf, toIso, bylineDate, readingMinutes, makeExcerpt, roughPlainFromMarkdown, stripHtml,
   baseSlug, assignSlugs, noteCardMarkup, filterBarMarkup, articleMarkup, addHeadingIds, tocMarkup, purifyHook, relatedNotes,
 } from "/assets/util.js";
 import { enhanceArticle, initArticleUi, syncBookmark } from "/assets/article.js";
@@ -29,7 +29,7 @@ function readSsr() {
   try {
     const el = $("ssr-notes");
     const v = el ? JSON.parse(el.textContent) : null;
-    return Array.isArray(v) && v.length ? v : null;
+    return Array.isArray(v) ? v : null;
   } catch { return null; }
 }
 const ssr = readSsr();
@@ -64,11 +64,11 @@ function syncSearchClear() {
 
 function toSummary(n, slug, plain) {
   return {
-    id: n.id, slug, art: n.art,
+    id: n.id, slug,
     href: `/notes?id=${encodeURIComponent(n.id)}`,
     title: n.title || "Untitled",
     excerpt: (n.excerpt || "").trim() || makeExcerpt(plain, 240),
-    tags: publicTags(n),
+    tags: tagsOf(n),
     createdAt: toIso(n.createdAt),
     updatedAt: toIso(n.updatedAt),
     mins: readingMinutes(plain),
@@ -157,7 +157,7 @@ function applyFilters(animate = true) {
   listEl.dataset.motion = listEl.dataset.ready ? "swap" : "enter";
   listEl.dataset.ready = "1";
   if (!notes.length) {
-    listEl.innerHTML = emptyState("pen", "No essays are published yet. The first ones are on their way.",
+    listEl.innerHTML = emptyState("pen", "No notes published yet.",
       `<div class="empty-actions"><a class="btn-inline" href="/">Back home</a></div>`);
     listEl.setAttribute("aria-busy", "false");
     return;
@@ -335,7 +335,7 @@ async function renderReader(note) {
   const clean = window.DOMPurify.sanitize(window.marked.parse(String(note.content || "")));
   const { html: bodyHtml, headings } = addHeadingIds(clean);
   const mins = readingMinutes(stripHtml(clean));
-  const tags = publicTags(note);
+  const tags = tagsOf(note);
   const title = note.title || "Untitled";
   const slug = note.slug || baseSlug(note);
 

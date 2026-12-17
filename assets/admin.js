@@ -1,6 +1,6 @@
 import { SITE } from "/assets/firebase-config.js";
 import { exportMarkdown, importMarkdown, formatRange } from "/assets/markdown.js";
-import { icon, illustration, publicTags, ESSAY_PATH, esc, slugify, baseSlug, assignSlugs, optimizeCloudinaryUrl } from "/assets/util.js";
+import { icon, ESSAY_PATH, esc, slugify, baseSlug, assignSlugs, optimizeCloudinaryUrl } from "/assets/util.js";
 import { SPRITE } from "/assets/icons.js";
 
 const ADMIN_SPRITE = `<svg xmlns="http://www.w3.org/2000/svg" class="icon-sprite" width="0" height="0" aria-hidden="true" focusable="false">
@@ -46,7 +46,6 @@ const adapter = await import('./studio-adapter.js').then(module => module.defaul
 const { local, auth, db, getDoc, collection, doc, addDoc, setDoc, getDocs, updateDoc, deleteDoc,
   query, orderBy, limit, writeBatch, arrayUnion, serverTimestamp,
   signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut } = adapter;
-const DEFAULT_TAGS = ['UPSC CSE','History','Geopolitics','Defense','Economy','Polity','Science & Tech','AI & Tech','Personal'];
 let slugTouched = false; // true once the link was typed by hand (or loaded from a saved essay)
 
 /* ---------- helpers ---------- */
@@ -122,8 +121,8 @@ const errMsg = e => {
 const view = slug => local ? null : ({ label: 'View', fn: () => open(ESSAY_PATH + '/' + encodeURIComponent(slug), '_blank', 'noopener') });
 
 /* ---------- multi-tag selector ---------- */
-let availableTags = [...DEFAULT_TAGS];
-let selectedTags = [DEFAULT_TAGS[0]];
+let availableTags = [];
+let selectedTags = [];
 
 function renderTagPills() {
   const box = $('tag-pills');
@@ -138,7 +137,7 @@ function setTagsSelection(tagsArr) {
   clean.forEach(t => {
     if (!availableTags.includes(t)) availableTags.push(t);
   });
-  selectedTags = clean.length > 0 ? clean : [DEFAULT_TAGS[0]];
+  selectedTags = clean;
   renderTagPills();
 }
 
@@ -147,7 +146,7 @@ $('tag-pills').addEventListener('click', e => {
   if (!btn) return;
   const t = btn.dataset.tagPill;
   if (selectedTags.includes(t)) {
-    if (selectedTags.length > 1) selectedTags = selectedTags.filter(x => x !== t);
+    selectedTags = selectedTags.filter(x => x !== t);
   } else {
     selectedTags.push(t);
   }
@@ -156,8 +155,8 @@ $('tag-pills').addEventListener('click', e => {
 });
 
 $('add-tag-btn').onclick = async () => {
-  const r = await ask({ title: 'Add Custom Topic', text: 'Enter a topic name for this essay:', ok: 'Add Topic', fields: [{ id: 't', label: 'Topic name (e.g., Anthropology)' }] });
-  if (!r || !r.t) return;
+  const r = await ask({ title: 'Add Custom Topic', text: 'Give this essay a topic.', ok: 'Add Topic', fields: [{ id: 't', label: 'Topic name' }] });
+  if (!r?.t?.trim()) return;
   const clean = r.t.trim();
   if (!availableTags.includes(clean)) availableTags.push(clean);
   if (!selectedTags.includes(clean)) selectedTags.push(clean);
@@ -174,7 +173,7 @@ const paint = () => {
   const isDark = root.classList.contains('dark-mode');
   const useEl = themeBtn.querySelector('use');
   if (useEl) useEl.setAttribute('href', isDark ? '#i-sun' : '#i-moon');
-  themeBtn.style.color = isDark ? '#FFD700' : '';
+  themeBtn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
 };
 themeBtn.onclick = () => {
   const isDark = root.classList.toggle('dark-mode');
@@ -243,8 +242,8 @@ const narrow = matchMedia('(max-width: 767px)');
 let cur = null, dirty = false, timer, previewTimer, goal = 0, revision = 0;
 let owner = '', lastVersion = 0, busy = false;
 const formData = () => {
-  const tags = selectedTags.length ? [...selectedTags] : [DEFAULT_TAGS[0]];
-  return { art: $('art').value, title: title.value.trim(), content: ta.value, tag: tags[0], tags,
+  const tags = [...selectedTags];
+  return { title: title.value.trim(), content: ta.value, tag: tags[0] || '', tags,
     slug: $('slug').value.trim(), excerpt: $('excerpt').value.trim() };
 };
 
@@ -257,15 +256,9 @@ window.addEventListener('resize', sizeTitle);
 title.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); ta.focus(); }
 });
-function showArt() {
-  const note = { ...formData(), id:cur?.id };
-  const src = '/assets/art/' + illustration({ ...note, tags:publicTags(note) }) + '.webp';
-  if ($('art-sample').getAttribute('src') !== src) $('art-sample').src = src;
-}
 function count() {
   const w = words(ta.value.replace(/^(?:#{1,6}|[-*>]|\d+\.)\s+/gm, ''));
   $('count').textContent = `${w.toLocaleString()} ${w === 1 ? 'word' : 'words'} · ${Math.max(1, Math.round(w / 200))} min read`;
-  showArt();
   $('limit').textContent = `${$('excerpt').value.length}/240`;
   $('goal').textContent = goal ? `${Math.floor(w / goal * 100)}% of ${goal.toLocaleString()} words` : 'Set word goal';
   $('goal-meter').hidden = !goal;
@@ -369,7 +362,7 @@ function snapshot() {
   if (!owner || !(ta.value || title.value)) return;
   const list = readLocal(versionsKey(), []);
   const item = { ...formData(), cur, goal, slugTouched, time:Date.now() };
-  if (list[0]?.art === item.art && list[0]?.title === item.title && list[0]?.content === item.content &&
+  if (list[0]?.title === item.title && list[0]?.content === item.content &&
       list[0]?.slug === item.slug && list[0]?.excerpt === item.excerpt && String(list[0]?.tags) === String(item.tags)) return;
   const versions = [item, ...list.slice(0, 5)];
   while (versions.length) {
@@ -404,7 +397,6 @@ title.addEventListener('input', () => {
 $('slug').oninput = () => { slugTouched = !!$('slug').value; mark(); };
 ta.addEventListener('input', mark);
 $('excerpt').oninput = mark;
-$('art').onchange = mark;
 addEventListener('pagehide', () => { if (dirty) backup(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) backup(); });
 addEventListener('beforeunload', e => {
@@ -413,7 +405,6 @@ addEventListener('beforeunload', e => {
 
 function editing(coll, id) {
   cur = { coll, id };
-  showArt();
   $('editing').hidden = false;
   $('editing-label').textContent = coll === 'notes' ? 'Published essay' : 'Draft';
   $('pub').innerHTML = coll === 'notes' ? icon('retry') + ' Update' : icon('send') + ' Publish';
@@ -425,8 +416,8 @@ function reset() {
   clearTimeout(previewTimer);
   wipeLocal();
   preview(false);
-  title.value = ''; ta.value = ''; setTagsSelection([DEFAULT_TAGS[0]]); $('auto').textContent = '';
-  $('art').value = ''; $('slug').value = ''; $('excerpt').value = ''; slugTouched = false;
+  title.value = ''; ta.value = ''; setTagsSelection([]); $('auto').textContent = '';
+  $('slug').value = ''; $('excerpt').value = ''; slugTouched = false;
   $('editing').hidden = true; $('pub').innerHTML = icon('send') + ' Publish'; $('draft').hidden = false;
   $('find-panel').hidden = true;
   count(); outline();
@@ -436,7 +427,6 @@ function populate(d) {
   ta.value = d.content || '';
   setTagsSelection(d.tags?.length ? d.tags : d.tag);
   goal = d.goal || 0;
-  $('art').value = d.art || '';
   $('excerpt').value = d.excerpt || '';
   slugTouched = d.slugTouched ?? !!d.slug;
   $('slug').value = d.slug || slugify(title.value);
@@ -627,7 +617,7 @@ async function save(kind) {
   if (kind === 'pub') {
     const review = await ask({
       title: cur?.coll === 'notes' ? 'Review your update' : 'Ready to publish?',
-      text: [d.title, d.tags.join(' · ') + '  •  ' + mins(d.content) + ' min read', ESSAY_PATH + '/' + d.slug,
+      text: [d.title, (d.tags.length ? d.tags.join(' · ') + '  •  ' : '') + mins(d.content) + ' min read', ESSAY_PATH + '/' + d.slug,
         d.excerpt || cleanSnippet(d.content).slice(0, 180), '',
         local ? 'Preview only. This saves a test entry in this tab.' : 'The essay will be public in Firestore immediately. The website updates on the next successful GitHub build.'].join('\n'),
       ok: local ? 'Test publish' : cur?.coll === 'notes' ? 'Update essay' : 'Publish essay'
@@ -969,10 +959,9 @@ document.addEventListener('click', async e => {
       const n = data[coll].find(x => x.id === id); if (!n) return;
       const cloneObj = {
         title: `${n.title || 'Untitled'} (Copy)`,
-        art:n.art || '',
         excerpt:n.excerpt || '',
         content: n.content || '',
-        tag: tagsOf(n)[0] || DEFAULT_TAGS[0],
+        tag: tagsOf(n)[0] || '',
         tags: tagsOf(n),
         updatedAt: serverTimestamp()
       };
@@ -1025,7 +1014,7 @@ onAuthStateChanged(auth, async u => {
   $('app').hidden = true;
   if (!u) {
     if (owner && dirty) backup();
-    owner = ''; availableTags = [...DEFAULT_TAGS]; reset();
+    owner = ''; availableTags = []; reset();
     document.body.classList.remove('zen-mode');
     document.querySelectorAll('dialog[open]').forEach(d => d.close());
     data.notes = []; data.drafts = []; msgs = []; snippetCache.clear();

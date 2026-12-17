@@ -221,13 +221,57 @@ export function initArticleUi({ progress = true } = {}) {
   return update;
 }
 
+// Remember the block crossing the reading line. The fraction also works when a
+// paragraph wraps onto a different number of lines on a narrower screen.
+const readingLine = 100;
+function captureBlock(body) {
+  const blocks = body.children;
+  const line = readingLine;
+  let lo = 0, hi = blocks.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (blocks[mid].getBoundingClientRect().bottom < line) lo = mid + 1;
+    else hi = mid;
+  }
+  const block = blocks[lo];
+  if (!block) return null;
+  const rect = block.getBoundingClientRect();
+  if (!rect.height || rect.top > innerHeight) return null;
+  return {
+    index: lo, prefix: block.textContent.trim().slice(0, 48),
+    offset: (line - rect.top) / rect.height,
+  };
+}
+function restoreBlock(body, marker) {
+  const block = marker && body.children[marker.index];
+  if (!block || !Number.isFinite(marker.offset) ||
+      block.textContent.trim().slice(0, 48) !== marker.prefix) return null;
+  const rect = block.getBoundingClientRect();
+  return rect.top + marker.offset * rect.height - readingLine;
+}
+
 let updatePosition;
 function setupReader(body) {
   const nav = document.querySelector('.nav-tools');
   if (!nav || nav.querySelector('#save-at-top')) return;
-  const toc = document.querySelector('.toc-card ul');
+  // The inline table of contents is omitted for short pieces. Their headings
+  // are still useful in the sticky section menu.
+  let toc = document.querySelector('.toc-card ul');
+  const headings = body.querySelectorAll('h2[id], h3[id]');
+  if (!toc && headings.length) {
+    toc = document.createElement('ul');
+    for (const h of headings) {
+      const link = document.createElement('a');
+      link.href = '#' + h.id;
+      link.textContent = h.textContent.trim();
+      const item = document.createElement('li');
+      item.append(link);
+      toc.append(item);
+    }
+  }
   const id = noteInfo().id;
   const key = 'position:' + id;
+  const blockKey = 'block:' + id;
   nav.insertAdjacentHTML('afterbegin', `
     ${toc ? `<details class="reader-menu"><summary aria-label="Jump to section" title="Jump to section">${icon('list')}</summary>
       <div class="menu-panel sections"></div></details>` : ''}
@@ -287,23 +331,58 @@ function setupReader(body) {
   // Retain the last meaningful position until the reader chooses to resume
   // or starts reading again. Deep links always take priority.
   let saved = 0;
-  try { saved = Number(localStorage.getItem(key)); } catch { /* storage unavailable */ }
-  const resume = document.createElement('button');
-  const requested = new URLSearchParams(location.search).has('resume');
+  let marker;
+  try {
+    saved = Number(localStorage.getItem(key));
+    marker = JSON.parse(localStorage.getItem(blockKey));
+  } catch { /* storage unavailable */ }
   if (saved > .015 && saved < .985 && !location.hash) {
-    resume.className = 'btn-inline resume';
-    resume.innerHTML = `${icon('bookmark')} Continue reading · ${Math.round(saved * 100)}% ${icon('arrow-right')}`;
-    body.before(resume);
-    resume.onclick = () => {
-      resume.remove();
+    const resumeReading = async () => {
+      // Measure after the saved typeface, sticky bar and paragraph have laid out.
+      body.getBoundingClientRect();
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      if (!body.isConnected) return;
       const rect = body.getBoundingClientRect();
-      window.scrollBy({ top: rect.top - innerHeight * .15 + saved * (rect.height - innerHeight * .35), behavior: 'instant' });
+      const byProgress = rect.top - innerHeight * .15 + saved * (rect.height - innerHeight * .35);
+      const byBlock = restoreBlock(body, marker);
+      window.scrollTo({ top: scrollY + (byBlock ?? byProgress), behavior: 'instant' });
+      if (byBlock === null) return;
+      // Correct late font and image reflow only until the reader interacts.
+      const events = new AbortController();
+      const stop = () => events.abort();
+      for (const event of ['pointerdown', 'touchstart', 'keydown', 'wheel']) {
+        window.addEventListener(event, stop, { signal: events.signal, passive: true });
+      }
+      const align = () => {
+        if (events.signal.aborted || !body.isConnected) return;
+        const drift = restoreBlock(body, marker);
+        if (drift !== null && Math.abs(drift) > 1) {
+          window.scrollBy({ top: drift, behavior: 'instant' });
+        }
+      };
+      requestAnimationFrame(align);
+      if (typeof ResizeObserver !== 'undefined') {
+        const observer = new ResizeObserver(align);
+        observer.observe(body);
+        events.signal.addEventListener('abort', () => observer.disconnect());
+      }
+      setTimeout(stop, 700);
     };
-    if (requested) {
-      const url = new URL(location.href);
+    const url = new URL(location.href);
+    if (url.searchParams.has('resume')) {
       url.searchParams.delete('resume');
       history.replaceState(null, '', url);
-      document.fonts.ready.then(() => { if (resume.isConnected) resume.click(); });
+      resumeReading();
+    } else {
+      const resume = document.createElement('button');
+      resume.className = 'btn-inline resume';
+      resume.innerHTML = `${icon('bookmark')} Continue reading · ${Math.round(saved * 100)}% ${icon('arrow-right')}`;
+      body.before(resume);
+      resume.onclick = () => {
+        resume.remove();
+        resumeReading();
+      };
     }
   }
   const links = [...nav.querySelectorAll('.sections a')];
@@ -314,10 +393,14 @@ function setupReader(body) {
     try {
       if (pending >= .985) {
         localStorage.removeItem(key);
+        localStorage.removeItem(blockKey);
         if (localStorage.getItem('last-read') === id) localStorage.removeItem('last-read');
       } else {
         localStorage.setItem(key, pending.toFixed(5));
         localStorage.setItem('last-read', id);
+        const block = captureBlock(body);
+        if (block) localStorage.setItem(blockKey, JSON.stringify(block));
+        else localStorage.removeItem(blockKey);
       }
     } catch { /* optional local position */ }
     pending = null;

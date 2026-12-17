@@ -1,164 +1,145 @@
-// Entry point for the home page.
-import { initTheme, showToast, startAnalytics, setFooterYear, icon } from "/assets/site.js";
+import { initTheme, startAnalytics, setFooterYear } from "/assets/site.js";
 import { getFirebase } from "/assets/firebase.js";
-import { latestWidgetMarkup } from "/assets/util.js";
 
 initTheme();
 setFooterYear();
 startAnalytics();
 
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-const contact = document.getElementById("contact");
-function syncContact() {
-  if (location.hash === "#contact" && !contact.open) contact.showModal();
-  if (location.hash !== "#contact" && contact.open) contact.close();
-}
-document.getElementById("close-contact").onclick = () => contact.close();
-contact.addEventListener("close", () => {
-  if (location.hash === "#contact") history.replaceState(null, "", location.pathname + location.search);
+// Use the same local time on both faces even when visitors are in other time zones.
+const zone = "Asia/Kolkata";
+const clock = new Intl.DateTimeFormat("en-GB", {
+  timeZone: zone, hour: "numeric", minute: "2-digit", second: "2-digit", hourCycle: "h23",
 });
-window.addEventListener("hashchange", syncContact);
-syncContact();
-
-// Latest essay: normally written into the page by the build. Fallback for local previews.
-try { localStorage.removeItem("cachedLatestEssay"); } catch { /* ignore */ }
-const widget = document.getElementById("latest-note-widget");
-if (widget && !widget.querySelector(".latest-link")) {
-  fetch("/notes-index.json")
-    .then((r) => (r.ok ? r.json() : null))
-    .then((j) => {
-      const n = j && j.notes && j.notes[0];
-      if (!n) return;
-      widget.classList.add("clickable");
-      widget.innerHTML = latestWidgetMarkup(n);
-    })
-    .catch(() => { /* keep the static text */ });
-}
-
-/* ---------- contact form ---------- */
-const contactForm = document.getElementById("contact-form");
-const submitBtn = document.getElementById("submit-btn");
-const nameInput = document.getElementById("visitor-name");
-const messageInput = document.getElementById("visitor-message");
-const honeypotInput = document.getElementById("website-url");
-const charCounter = document.getElementById("char-counter");
-const fallbackNote = document.getElementById("contact-fallback");
-
-const SUBMIT_HTML = `${icon("send")} Send message`;
-
-const fields = [
-  { input: nameInput, error: document.getElementById("name-error"), empty: (v) => !v },
-  { input: messageInput, error: document.getElementById("message-error"), empty: (v) => !v },
-];
-
-/** Show or hide one field's inline error, and tell assistive tech about it. */
-function setFieldError(field, invalid) {
-  field.input.classList.toggle("error", invalid);
-  field.input.setAttribute("aria-invalid", String(invalid));
-  if (field.error) field.error.hidden = !invalid;
-}
-
-for (const field of fields) {
-  field.input.addEventListener("input", () => setFieldError(field, false));
-}
-
-// Start loading the database library as soon as someone touches the form
-contactForm.addEventListener("focusin", () => { getFirebase().catch(() => {}); }, { once: true });
-
-messageInput.addEventListener("input", () => {
-  const len = messageInput.value.length;
-  if (len > 0) { charCounter.hidden = false; charCounter.textContent = `${len} / 2000`; }
-  else charCounter.hidden = true;
+const calendar = new Intl.DateTimeFormat("en-GB", {
+  timeZone: zone, weekday: "long", day: "numeric", month: "long",
 });
-
-messageInput.addEventListener("keydown", (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); contactForm.requestSubmit(); }
-});
-
-function showFallback() {
-  if (!fallbackNote) return;
-  fallbackNote.textContent = "Not working? Please try again in a little while.";
-  fallbackNote.hidden = false;
+const el = id => document.getElementById(id);
+const rotate = (id, angle) => el(id).setAttribute("transform", `rotate(${angle} 80 80)`);
+let tick;
+function updateTime() {
+  clearTimeout(tick);
+  if (document.hidden) return;
+  const now = new Date();
+  const {hour, minute, second} = Object.fromEntries(clock.formatToParts(now).map(p => [p.type, p.value]));
+  const time = el("local-hour");
+  if (time.dateTime !== hour + ":" + minute) {
+    time.dateTime = hour + ":" + minute;
+    time.textContent = (hour % 12 || 12) + ":" + minute;
+    el("local-period").textContent = hour < 12 ? "AM" : "PM";
+    el("local-date").textContent = calendar.format(now);
+    rotate("hour-hand", hour * 30 + minute / 2);
+    rotate("minute-hand", minute * 6);
+  }
+  rotate("second-hand", second * 6);
+  tick = setTimeout(updateTime, 1010 - now.getMilliseconds());
 }
+updateTime();
+document.addEventListener("visibilitychange", updateTime);
+window.addEventListener("pageshow", updateTime);
 
-/** Popup shown while a message sends. Tap or Esc closes it. */
-function sendingPopup() {
-  const d = document.createElement("dialog");
-  d.className = "send-pop";
-  d.innerHTML = `<div class="send-orb"><img src="/profile_photo.jpg" alt=""><span class="send-check"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8.5 3.5 3.5L13 4.5"/></svg></span></div><p class="send-text dots" role="status">Sending</p>`;
-  d.addEventListener("click", () => d.close());
-  d.addEventListener("close", () => d.remove());
-  document.body.appendChild(d);
-  if (d.showModal) d.showModal();
-  return d;
+const preview = document.body.hasAttribute("data-preview");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const contact = el("contact");
+const form = el("contact-form");
+const nameInput = el("visitor-name");
+const message = el("visitor-message");
+const counter = el("char-counter");
+const fallback = el("contact-fallback");
+const delivery = contact.querySelector(".delivery");
+const again = el("again");
+const fields = [[nameInput, el("name-error")], [message, el("message-error")]];
+
+function focusForm() {
+  const target = contact.dataset.state === "ready" ? nameInput : again;
+  target.focus({preventScroll: true});
 }
-
-contactForm.addEventListener("submit", async (e) => {
+document.querySelectorAll('a[href="/#contact"]').forEach(link => link.addEventListener("click", e => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
-  if (submitBtn.disabled) return;
+  if (location.hash !== "#contact") history.pushState(null, "", "#contact");
+  contact.scrollIntoView({ block: "center" });
+  focusForm();
+}));
+if (location.hash === "#contact") focusForm();
 
-  // Silent honeypot check
-  if (honeypotInput && honeypotInput.value.trim() !== "") {
-    showToast("Message sent successfully!", "success");
-    contactForm.reset();
-    charCounter.hidden = true;
-    return;
+function setInvalid(input, error, invalid) {
+  input.setAttribute("aria-invalid", String(invalid));
+  error.hidden = !invalid;
+}
+for (const [input, error] of fields) {
+  input.addEventListener("input", () => setInvalid(input, error, false));
+}
+form.addEventListener("focusin", () => getFirebase().catch(() => {}), {once: true});
+message.addEventListener("input", () => {
+  counter.hidden = message.value.length < message.maxLength - 200;
+  counter.textContent = `${message.value.length} / ${message.maxLength}`;
+});
+message.addEventListener("keydown", e => {
+  if (!e.isComposing && (e.ctrlKey || e.metaKey) && e.key === "Enter") {
+    e.preventDefault();
+    form.requestSubmit();
   }
+});
 
+function setState(state, title = "", text = "") {
+  contact.dataset.state = state;
+  form.inert = state !== "ready";
+  delivery.hidden = state === "ready";
+  again.hidden = state !== "sent";
+  el("delivery-title").textContent = title;
+  el("delivery-text").textContent = text;
+}
+function failure(note) {
+  fallback.hidden = false;
+  fallback.textContent = note;
+}
+again.addEventListener("click", () => {
+  setState("ready");
+  focusForm();
+});
+
+el("submit-btn").disabled = false;
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (contact.dataset.state !== "ready" || el("website-url").value.trim()) return;
+  fallback.hidden = true;
+  let firstInvalid;
+  for (const [input, error] of fields) {
+    const invalid = !input.value.trim();
+    setInvalid(input, error, invalid);
+    if (invalid) firstInvalid ??= input;
+  }
+  if (firstInvalid) return firstInvalid.focus();
   const name = nameInput.value.trim();
-  const message = messageInput.value.trim();
-  let firstInvalid = null;
-  for (const field of fields) {
-    const invalid = field.empty(field.input.value.trim());
-    setFieldError(field, invalid);
-    if (invalid && !reducedMotion && field.input.animate) {
-      field.input.animate([0, -5, 5, -5, 5, 0].map((x) => ({ transform: `translateX(${x}px)` })), 400);
-    }
-    if (invalid && !firstInvalid) firstInvalid = field.input;
+  const text = message.value.trim();
+  if (!preview) {
+    let lastSent;
+    try { lastSent = Number(localStorage.getItem("lastMsgAt")); } catch {}
+    if (Date.now() - lastSent < 30000) return failure("Please wait a few seconds before sending another message.");
+    if (!navigator.onLine) return failure("You're offline. Reconnect and send your message again.");
   }
-  if (firstInvalid) {
-    firstInvalid.focus();
-    return;
-  }
-
-  let lastMsgAt = 0;
-  try { lastMsgAt = parseInt(localStorage.getItem("lastMsgAt") || "0", 10); } catch { /* ignore */ }
-  if (Date.now() - lastMsgAt < 30000) {
-    fallbackNote.hidden = false;
-    fallbackNote.textContent = "Please wait a moment before sending another message.";
-    return;
-  }
-
-  const popup = sendingPopup();
-  submitBtn.innerHTML = `${icon("loader", "ic-spin")} Sending...`;
-  submitBtn.disabled = true;
-  if (fallbackNote) fallbackNote.hidden = true;
-
+  setState("sending", "Sending…");
+  const pending = setTimeout(() => {
+    el("delivery-text").textContent = "Still waiting for confirmation. Check your connection.";
+  }, 9000);
   try {
+    const flight = new Promise(done => setTimeout(done, reduced.matches ? 0 : 720));
     const { db, collection, addDoc, serverTimestamp } = await getFirebase();
-    await addDoc(collection(db, "messages"), { name, message, timestamp: serverTimestamp() });
-    contact.close();
-    if (popup.open) {
-      popup.classList.add("done");
-      const text = popup.querySelector(".send-text");
-      text.classList.remove("dots");
-      text.textContent = "Message sent";
-      setTimeout(() => popup.close(), 1500);
-    } else {
-      popup.remove();
-      showToast("Message sent successfully!", "success");
+    await addDoc(collection(db, "messages"), { name, message: text, timestamp: serverTimestamp() });
+    await flight;
+    if (!preview) {
+      try { localStorage.setItem("lastMsgAt", String(Date.now())); } catch {}
     }
-    try { localStorage.setItem("lastMsgAt", Date.now().toString()); } catch { /* ignore */ }
-    contactForm.reset();
-    charCounter.hidden = true;
-  } catch (error) {
-    console.error("Error adding document:", error);
-    popup.remove();
-    showToast("Could not send that message. Please try again.", "error");
-    showFallback();
+    form.reset();
+    counter.hidden = true;
+    counter.textContent = "";
+    setState("sent", "Message sent", preview ? "Preview only. Nothing was delivered." : "Thanks for reaching out!");
+    if (document.activeElement === document.body) again.focus({ preventScroll: true });
+  } catch {
+    setState("ready");
+    failure("Your message couldn’t be sent. Please try again.");
+    if (document.activeElement === document.body) message.focus({ preventScroll: true });
   } finally {
-    submitBtn.innerHTML = SUBMIT_HTML;
-    submitBtn.disabled = false;
+    clearTimeout(pending);
   }
 });

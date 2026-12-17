@@ -8,18 +8,10 @@ const original = "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"icon-sprite\
 
 const paths = {'diagonal': 'M5 19 19 5M5 5h14v14',
   'pin': 'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 0-6 0 3 3 0 0 0 6 0',
-  'book': 'M12 6c-2-2-7-2-10-1v14c3-1 8-1 10 1 2-2 7-2 10-1V5c-3-1-8-1-10 1v14',
-  'globe': 'M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0M2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20',
-  'temple': 'M2 9h20L12 3 2 9M5 12v6m5-6v6m4-6v6m5-6v6M2 21h20',
-  'shield': 'M12 2c2 2 6 3 8 3v8c0 4-4 7-8 9-4-2-8-5-8-9V5c2 0 6-1 8-3Z',
-  'chart': 'M3 18l7-7 4 4 7-9M14 6h7v7',
-  'scale': 'M12 3v18m-6 0h12M2 7l10-2 10 2M5 7l-3.5 8a5 5 0 0 0 7 0L5 7M19 7l-3.5 8a5 5 0 0 0 7 0L19 7',
-  'atom': 'M13 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0M3 3c5-5 23 13 18 18S-2 8 3 3M21 3c5 5-13 23-18 18S16-2 21 3',
-  'feather': 'M3 21 16 8M5 19v-7l9-9a5 5 0 0 1 7 7l-3 3h-6l3 2-4 4H5Z',
   'close': 'M6 6l12 12M18 6 6 18',
   'list': 'M8 6h13M8 12h13M8 18h13M3 6h.4M3 12h.4M3 18h.4'};
 const additions = Object.entries(paths).map(([name,d]) =>
   `<symbol id="i-${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></symbol>`
 ).join('\n');
-export const SPRITE = original.replace('</svg>', additions + '</svg>');
+export const SPRITE = original.replace('</svg>', additions + '\n    <symbol id="i-bloom" viewBox="0 0 48 48" fill="currentColor"><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(0 24 24)"/><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(45 24 24)"/><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(90 24 24)"/><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(135 24 24)"/><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(180 24 24)"/><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(225 24 24)"/><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(270 24 24)"/><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(315 24 24)"/></symbol></svg>');
 export default SPRITE;

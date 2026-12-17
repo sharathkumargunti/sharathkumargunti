@@ -28,7 +28,7 @@ Essays can be written either in the browser admin panel (stored in Firestore) or
 | `assets/firebase-config.js` | Firebase project settings and site switches |
 | `assets/util.js` | Slugs, Cloudinary URL optimizer, excerpts, filters, and shared HTML markup |
 | `assets/theme-init.js`, `assets/redirect-404.js` | Externalized head scripts so CSP runs without `'unsafe-inline'` in `script-src` |
-| `assets/site.css`, `assets/base.css`, `assets/home.css` | Shared styles, view transitions, and accessibility rules |
+| `assets/site.css`, `assets/base.css`, `assets/home.css` | Shared styles, motion and accessibility rules |
 | `assets/icons.js` | Inline SVG sprite shared across public pages and the admin studio |
 | `assets/home.js`, `notes.js`, `essay.js`, `article.js`, `page.js`, `site.js`, `firebase.js` | Page scripts |
 | `scripts/build.mjs`, `scripts/build.test.mjs` | Static build pipeline and unit tests |
@@ -41,7 +41,7 @@ Essays can be written either in the browser admin panel (stored in Firestore) or
 npm ci
 npm test
 npm run build       # pre-renders essays from Firestore + content/*.md
-npm run preview     # http://localhost:3000 with local-only studio writes
+npm run preview     # http://localhost:3000 with local studio saves and simulated contact sends
 ```
 
 ## License
