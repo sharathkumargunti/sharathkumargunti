@@ -3,28 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sharath Kumar Gunti | Personal website</title>
+    <title>Sharath Kumar Gunti | UPSC Aspirant &amp; Tech Enthusiast</title>
 
     <!-- SEO Canonical Tag & Meta -->
     <link rel="canonical" href="https://sharathkumargunti.web.app/">
-    <meta name="theme-color" content="#f8f7fc" id="theme-color-meta">
-    <meta name="description" content="Personal website of Sharath Kumar Gunti. Read my notes, learn about me or send a message.">
+    <meta name="theme-color" content="#FCE5CD" id="theme-color-meta">
+    <meta name="description" content="Official website of Sharath Kumar Gunti. Exploring the intersections of Geopolitics, Indian Defense, Economics, and Artificial Intelligence while preparing for the UPSC Civil Services.">
 
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Sharath Kumar Gunti | Personal website">
-    <meta property="og:description" content="A personal notebook by Sharath Kumar Gunti in Hyderabad, India.">
+    <meta property="og:title" content="Sharath Kumar Gunti | UPSC Aspirant &amp; Tech Enthusiast">
+    <meta property="og:description" content="Notes on geopolitics, Indian defense, economics and AI, written while preparing for the UPSC Civil Services.">
     <meta property="og:site_name" content="Sharath Kumar Gunti">
     <meta property="og:locale" content="en_IN">
     <meta property="og:image" content="https://sharathkumargunti.web.app/og-default.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Sharath Kumar Gunti">
+    <meta property="og:image:alt" content="Sharath Kumar Gunti: notes on geopolitics, defense, economics and AI">
     <meta property="og:url" content="https://sharathkumargunti.web.app/">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Sharath Kumar Gunti | Personal website">
-    <meta name="twitter:description" content="A personal notebook by Sharath Kumar Gunti in Hyderabad, India.">
+    <meta name="twitter:title" content="Sharath Kumar Gunti | UPSC Aspirant &amp; Tech Enthusiast">
+    <meta name="twitter:description" content="Notes on geopolitics, Indian defense, economics and AI, written while preparing for the UPSC Civil Services.">
     <meta name="twitter:image" content="https://sharathkumargunti.web.app/og-default.png">
-    <meta name="twitter:image:alt" content="Sharath Kumar Gunti">
+    <meta name="twitter:image:alt" content="Sharath Kumar Gunti: notes on geopolitics, defense, economics and AI">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -34,22 +34,623 @@
     <link rel="modulepreload" href="/assets/site.js">
     <link rel="modulepreload" href="/assets/firebase-config.js">
     <link rel="modulepreload" href="/assets/firebase.js">
+    <link rel="modulepreload" href="/assets/util.js">
     <script type="application/ld+json">
     {"@context":"https://schema.org","@graph":[
       {"@type":"WebSite","@id":"https://sharathkumargunti.web.app/#website","url":"https://sharathkumargunti.web.app/","name":"Sharath Kumar Gunti"},
-      {"@type":"Person","@id":"https://sharathkumargunti.web.app/#person","name":"Sharath Kumar Gunti","url":"https://sharathkumargunti.web.app/","image":"https://sharathkumargunti.web.app/profile_photo.jpg","description":"Preparing for the UPSC Civil Services Exam in Hyderabad, India.","sameAs":["https://www.instagram.com/sharathkumargunti","https://youtube.com/@rightone01","https://www.snapchat.com/add/sharathkumar.g","https://www.pinterest.com/sharathkumargunti","https://x.com/sharath_gunti","https://www.facebook.com/sharathkumargunti1","https://github.com/sharathkumargunti"]}
+      {"@type":"Person","@id":"https://sharathkumargunti.web.app/#person","name":"Sharath Kumar Gunti","url":"https://sharathkumargunti.web.app/","image":"https://sharathkumargunti.web.app/profile_photo.jpg","description":"UPSC aspirant writing about geopolitics, Indian defense, economics and AI.","sameAs":["https://www.instagram.com/sharathkumargunti","https://youtube.com/@rightone01","https://www.snapchat.com/add/sharathkumar.g","https://www.pinterest.com/sharathkumargunti","https://x.com/sharath_gunti","https://www.facebook.com/sharathkumargunti1","https://github.com/sharathkumargunti"]}
     ]}
     </script>
 
     <!-- 1. Theme Script & Core Styles FIRST to prevent any white flash while fonts load -->
     <script src="/assets/theme-init.js"></script>
+    <link rel="preload" href="/assets/fonts/literata-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/base.css">
-    <link rel="stylesheet" href="/assets/site.css">
-    <link rel="stylesheet" href="/assets/home.css">
+    <style>
+        :root {
+            color-scheme: light;
+            --bg-body: #FCE5CD;
+            --bg-surface: #ffffff;
+            --bg-input: #f9fafb;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --text-muted-bg: #4b5563;   /* muted text that sits directly on the peach page (4.5:1+) */
+            --accent: #111827;
+            --accent-invert: #ffffff;
+            --border-light: #e5e7eb;
+            --border-hover: #d1d5db;
+            --soft: rgba(17, 24, 39, 0.05);
+            --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.05);
+            --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.08);
+            --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+            --font-reading: 'Literata', Georgia, 'Times New Roman', serif;
+            --radius-bento: 24px;
+            --radius-sm: 12px;
+        }
+
+        html.dark-mode {
+            color-scheme: dark;
+            --bg-body: #121212;
+            --bg-surface: #1e1e1e;
+            --bg-input: #2a2a2a;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+            --text-muted-bg: #9ca3af;
+            --accent: #f9fafb;
+            --accent-invert: #111827;
+            --border-light: #374151;
+            --border-hover: #4b5563;
+            --soft: rgba(255, 255, 255, 0.06);
+            --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        /* Immediate background paint + strict horizontal containment for Instagram WebView */
+        html {
+            background-color: var(--bg-body);
+            overflow-x: hidden;
+            width: 100%;
+            scroll-behavior: smooth;
+        }
+
+        ::selection { background: var(--text-main); color: var(--bg-surface); }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-body); }
+        ::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            width: 100%;
+            overflow-x: hidden;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            transition: background-color 0.3s, color 0.3s;
+            padding: 60px 20px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        @keyframes riseIn {
+            from { opacity: 0; transform: translateY(26px) scale(0.975); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Bento Grid Container */
+        .bento-container {
+            width: 100%;
+            max-width: 960px;
+            position: relative;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        body.fade-out .bento-container {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+
+        /* The Grid Layout */
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+            grid-auto-rows: minmax(180px, auto);
+            width: 100%;
+        }
+
+        /* Base Card Styling - Graceful, unhurried entrance */
+        .bento-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-bento);
+            padding: 35px;
+            box-shadow: var(--shadow-sm);
+            transition:
+                transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.35s ease,
+                background-color 0.35s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-width: 0;
+            animation: riseIn 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(0.08s + var(--n, 0) * 0.07s) backwards;
+        }
+
+        .bento-card:nth-child(2) { --n: 1; }
+        .bento-card:nth-child(3) { --n: 2; }
+        .bento-card:nth-child(4) { --n: 3; }
+        .bento-card:nth-child(5) { --n: 4; }
+        .bento-card:nth-child(n+6) { --n: 5; }
+
+        /* Line-by-line rise inside the hero */
+        @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+        .card-hero > :where(:not(.theme-toggle)) { animation: rise .8s cubic-bezier(.16,1,.3,1) backwards; }
+        .card-hero > .profile-pic { animation-delay: .26s; }
+        .card-hero > h1 { animation-delay: .34s; }
+        .card-hero > .bio { animation-delay: .42s; }
+        .card-hero > .hero-actions { animation-delay: .5s; }
+
+        /* Sending popup: a dot orbits the photo, then a check pops in */
+        .send-pop { margin: auto; width: min(320px, calc(100vw - 40px)); padding: 32px 24px; text-align: center; background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-light); border-radius: var(--radius-bento); box-shadow: var(--shadow-lg); outline: none; animation: popIn .45s cubic-bezier(.2,.8,.2,1); }
+        .send-pop::backdrop { background: rgba(0,0,0,.35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+        .send-pop.done { animation: popDone .4s cubic-bezier(.2,.8,.2,1); }
+        .send-orb { position: relative; width: 64px; height: 64px; margin: 8px auto 24px; }
+        .send-orb img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+        .send-orb::after { content: ''; position: absolute; inset: -12px; border-radius: 50%; background: radial-gradient(circle 5px at 50% 5px, var(--text-main) 98%, transparent); animation: orbit 1.1s linear infinite; }
+        .send-check { position: absolute; right: -4px; bottom: -4px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-invert); border: 3px solid var(--bg-surface); animation: checkPop .3s cubic-bezier(.2,.8,.2,1) both; }
+        .send-pop:not(.done) .send-check, .send-pop.done .send-orb::after { display: none; }
+        .send-text { font-weight: 600; font-size: 1.15rem; }
+        .send-text.dots::after { content: ''; display: inline-block; width: 1.2em; text-align: left; animation: dots 1.2s steps(1) infinite; }
+        @keyframes popIn { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+        @keyframes popDone { 50% { transform: scale(1.03); } }
+        @keyframes checkPop { from { opacity: 0; transform: scale(.6); } }
+        @keyframes orbit { to { transform: rotate(1turn); } }
+        @keyframes dots { 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+
+        .bento-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--border-hover);
+        }
+
+        /* Card 1: Hero */
+        .card-hero {
+            grid-column: span 2;
+            grid-row: span 2;
+            align-items: flex-start;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-hero::before {
+            content: ''; position: absolute; inset: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at top left, rgba(17,24,39,0.03) 0%, transparent 70%);
+            z-index: 0; pointer-events: none;
+        }
+        html.dark-mode .card-hero::before { background: radial-gradient(circle at top left, rgba(255,255,255,0.03) 0%, transparent 70%); }
+
+        /* Integrated Theme Toggle Button */
+        .theme-toggle {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-light);
+            color: var(--text-main);
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 10;
+            overflow: hidden;
+        }
+
+        .theme-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-sm);
+            border-color: var(--text-muted);
+            background: var(--bg-surface);
+        }
+
+        .theme-toggle:active {
+            transform: translateY(0) scale(0.95);
+        }
+
+        .theme-toggle .ic {
+            position: absolute;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 1.15rem;
+            width: 1.15rem;
+            height: 1.15rem;
+        }
+
+        .theme-toggle .ic-sun {
+            transform: translateY(0) rotate(0deg) scale(1);
+            opacity: 1;
+            color: #D97706;
+        }
+
+        .theme-toggle .ic-moon {
+            transform: translateY(30px) rotate(90deg) scale(0.5);
+            opacity: 0;
+            color: var(--text-main);
+        }
+
+        html.dark-mode .theme-toggle .ic-sun {
+            transform: translateY(-30px) rotate(-90deg) scale(0.5);
+            opacity: 0;
+        }
+
+        html.dark-mode .theme-toggle .ic-moon {
+            transform: translateY(0) rotate(0deg) scale(1);
+            opacity: 1;
+            color: #FFD700;
+        }
+
+        .profile-pic {
+            width: 110px; height: 110px;
+            border-radius: 50%; overflow: hidden;
+            margin-bottom: 25px;
+            border: 3px solid var(--bg-surface);
+            box-shadow: 0 4px 14px rgba(0,0,0,0.1), 0 0 0 0 var(--soft);
+            position: relative; z-index: 1;
+            transition:
+                transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .profile-pic img {
+            width: 100%; height: 100%; object-fit: cover;
+            transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        /* Subtle: the frame lifts, a soft ring opens around it, the photo eases in */
+        .profile-pic:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px rgba(0,0,0,0.14), 0 0 0 6px var(--soft);
+        }
+        .profile-pic:hover img { transform: scale(1.06); }
+        html.dark-mode .profile-pic:hover {
+            box-shadow: 0 12px 26px rgba(0,0,0,0.55), 0 0 0 6px rgba(255,255,255,0.07);
+        }
+
+        .card-hero h1 {
+            font-size: clamp(2.05rem, 5.2vw, 2.8rem);
+            font-weight: 800;
+            margin-bottom: 14px;
+            letter-spacing: -1.2px;
+            line-height: 1.08;
+            text-wrap: balance;
+            position: relative; z-index: 1;
+        }
+        .card-hero .bio {
+            font-family: var(--font-reading);
+            font-size: 1.15rem;
+            line-height: 1.65;
+            color: var(--text-muted-bg);
+            max-width: 44ch;
+            text-wrap: pretty;
+            position: relative; z-index: 1;
+        }
+
+        /* Hero actions + live site stats */
+        .hero-actions {
+            padding-top: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            position: relative; z-index: 1;
+        }
+        .btn-primary, .btn-ghost {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 12px 18px; border-radius: var(--radius-sm);
+            font-size: 0.92rem; font-weight: 700; text-decoration: none;
+            border: 1px solid transparent;
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s, background-color 0.2s;
+        }
+        .btn-primary { background: var(--accent); color: var(--accent-invert); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0,0,0,0.16); }
+        .btn-primary:active, .btn-ghost:active { transform: translateY(0) scale(0.985); }
+        .btn-ghost { background: var(--bg-input); color: var(--text-main); border-color: var(--border-light); }
+        .btn-ghost:hover { border-color: var(--text-main); background: var(--bg-surface); transform: translateY(-2px); }
+
+        /* Card 2: Notes & Latest Essay Widget */
+        .card-notes {
+            position: relative;
+            grid-column: span 1;
+            grid-row: span 1;
+            justify-content: space-between;
+            align-items: stretch;
+            text-decoration: none;
+            cursor: pointer;
+            color: var(--text-main);
+            background: linear-gradient(145deg, var(--bg-surface), var(--bg-input));
+        }
+
+        .notes-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 20px;
+        }
+
+        .card-notes .icon-wrapper {
+            width: 52px; height: 52px; border-radius: 50%;
+            background-color: var(--bg-surface); border: 1px solid var(--border-light);
+            display: grid; place-items: center;
+            font-size: 1.3rem; color: var(--text-main);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card-notes:hover .icon-wrapper {
+            background-color: var(--text-main); color: var(--bg-surface);
+            transform: scale(1.1) rotate(10deg);
+            border-color: var(--text-main);
+        }
+
+        .notes-top .out-icon {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            opacity: 0.5;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card-notes:hover .notes-top .out-icon {
+            opacity: 1;
+            color: var(--text-main);
+            transform: translate(4px, -4px);
+        }
+
+        .notes-bottom h2 {
+            font-size: 1.5rem; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.5px;
+        }
+        .notes-bottom h2 a { color: inherit; text-decoration: none; }
+        .notes-bottom h2 a::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: var(--radius-bento); }
+
+        /* Latest Essay Widget Sub-card */
+        #latest-note-widget {
+            position: relative;
+            background: var(--bg-surface);
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border-light);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            transition: border-color 0.3s, transform 0.2s;
+        }
+        html.dark-mode #latest-note-widget {
+            background: rgba(0,0,0,0.2);
+        }
+        .card-notes:hover #latest-note-widget {
+            border-color: var(--border-hover);
+        }
+        #latest-note-widget.clickable:hover {
+            border-color: var(--text-main);
+        }
+
+        .latest-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .latest-label {
+            font-size: 0.7rem; font-weight: 800; color: #047857;
+            text-transform: uppercase; letter-spacing: 1px;
+            display: flex; align-items: center; gap: 6px;
+        }
+
+        .latest-label::before {
+            content: ''; display: block; width: 6px; height: 6px;
+            background: #10B981; border-radius: 50%;
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+            animation: pulseLive 2s infinite;
+        }
+
+        .latest-meta {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        @keyframes pulseLive {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+            70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        .latest-title {
+            font-size: 0.95rem; font-weight: 600; color: var(--text-main);
+            line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical; overflow: hidden;
+        }
+
+        .static-desc { font-family: var(--font-reading); font-size: 0.95rem; color: var(--text-muted-bg); line-height: 1.4; }
+        .latest-link { display: block; color: inherit; text-decoration: none; }
+        .latest-link::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: 12px; }
+        #latest-note-widget:focus-within { border-color: var(--text-main); }
+        html.dark-mode .latest-label { color: #34D399; }
+        .latest-header { flex-wrap: wrap; row-gap: 2px; }
+        .latest-label { white-space: nowrap; }
+
+        /* Card 3: Interests */
+        .card-interests { grid-column: span 1; grid-row: span 1; justify-content: flex-start; }
+        .card-interests h3 { font-size: 1.15rem; font-weight: 800; margin-bottom: 18px; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+        .card-interests h3 .ic { color: var(--text-muted); }
+
+        .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+        .tag {
+            background: var(--bg-input); color: var(--text-main);
+            padding: 8px 14px; border-radius: 8px;
+            font-size: 0.85rem; font-weight: 600;
+            border: 1px solid var(--border-light);
+            text-decoration: none;
+            display: inline-flex; align-items: center; gap: 6px;
+            transition: all 0.2s;
+        }
+        .tag:hover { border-color: var(--text-main); background: var(--bg-surface); transform: translateY(-1px); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        html.dark-mode .tag:hover { box-shadow: 0 2px 5px rgba(255,255,255,0.05); }
+        .tag.saved-pill { color: #B45309; border-color: rgba(180, 83, 9, 0.35); }
+        html.dark-mode .tag.saved-pill { color: #F59E0B; }
+
+        /* Card 4: Contact */
+        .card-contact { grid-column: span 2; grid-row: span 1; justify-content: flex-start; overflow: hidden; }
+        .contact-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 18px; }
+        .contact-form h2 { font-size: 1.45rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 10px; }
+        .contact-form h2 .ic { color: var(--text-muted); }
+        .char-counter { font-size: 0.78rem; color: var(--text-muted); font-weight: 500; }
+
+        /* Contained Honeypot - no offscreen overflow */
+        .hp-trap { display: none !important; }
+
+        .contact-form .input-group { display: flex; gap: 15px; margin-bottom: 0px; }
+        .contact-form .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+        .contact-form .field > label {
+            font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em;
+            text-transform: uppercase; color: var(--text-muted-bg);
+        }
+        .contact-form input:not(.hp-trap), .contact-form textarea {
+            width: 100%; padding: 14px 16px;
+            border: 1px solid var(--border-light); border-radius: var(--radius-sm);
+            font-family: var(--font-ui); font-size: 0.95rem; font-weight: 500;
+            background-color: var(--bg-input); color: var(--text-main);
+            transition: all 0.3s; margin-bottom: 0;
+        }
+        .contact-form textarea { resize: vertical; min-height: 92px; }
+
+        .contact-form input:focus, .contact-form textarea:focus {
+            outline: none; border-color: var(--text-main); background-color: var(--bg-surface);
+            box-shadow: 0 0 0 3px var(--soft);
+        }
+        .contact-form input:focus-visible, .contact-form textarea:focus-visible {
+            outline: 2px solid var(--focus); outline-offset: 2px;
+        }
+
+        .field-error {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 0.82rem; font-weight: 600; color: #B91C1C;
+        }
+        html.dark-mode .field-error { color: #FCA5A5; }
+        .field-error .ic { flex: none; }
+
+        .contact-form button {
+            width: 100%; padding: 14px;
+            background-color: var(--accent); color: var(--accent-invert);
+            border: none; border-radius: var(--radius-sm); cursor: pointer;
+            font-size: 1rem; font-weight: 800; transition: all 0.2s;
+            display: flex; justify-content: center; align-items: center; gap: 8px;
+            font-family: var(--font-ui);
+        }
+        .contact-form button:hover:not(:disabled) { opacity: 0.9; transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.1); }
+        .contact-form button:active:not(:disabled) { transform: translateY(0); }
+        .contact-form button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .contact-form input.error, .contact-form textarea.error { border-color: #EF4444 !important; background-color: #fef2f2 !important; }
+        html.dark-mode .contact-form input.error, html.dark-mode .contact-form textarea.error { background-color: rgba(239, 68, 68, 0.1) !important; }
+
+        .form-fallback { margin-top: 10px; font-size: 0.85rem; color: var(--text-muted-bg); text-align: center; }
+        .form-fallback a { color: var(--text-main); font-weight: 600; }
+
+        /* Card 5: Socials */
+        .card-socials {
+            grid-column: span 1;
+            grid-row: span 1;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+        .social-icons {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            margin-bottom: 0;
+        }
+        .social-icons a {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            background: var(--bg-input);
+            border: 1px solid var(--border-light);
+            text-decoration: none;
+            display: inline-grid;
+            place-items: center;
+            transition: color 0.2s, border-color 0.2s, background-color 0.2s, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .social-icons a:hover {
+            color: var(--text-main);
+            background: var(--bg-surface);
+            border-color: var(--text-main);
+            transform: translateY(-2px);
+        }
+        .social-icons a:active { transform: scale(0.95); }
+        .social-icons a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+        .links-list { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+        .links-list a {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 12px; border: 1px solid var(--border-light); color: var(--text-main);
+            background: var(--bg-input); text-decoration: none; border-radius: var(--radius-sm);
+            font-weight: 600; font-size: 0.95rem; transition: all 0.2s;
+        }
+        .links-list a:hover { background-color: var(--bg-surface); border-color: var(--text-muted); transform: translateY(-1px); }
+
+        /* Footer sits under the grid, not inside it */
+        .site-footer {
+            padding: 26px 4px 0;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 900px) {
+            body { padding: 40px 20px 40px; }
+            .bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .card-hero { grid-column: span 2; }
+            .card-notes { grid-column: span 1; }
+            .card-interests { grid-column: span 1; }
+            .card-contact { grid-column: span 2; }
+            .card-socials { grid-column: span 2; flex-direction: row; justify-content: space-between; }
+            .social-icons { margin-bottom: 0; }
+            .links-list { flex-direction: row; flex-wrap: wrap; width: auto; gap: 10px; }
+            .links-list a { flex: 1; min-width: 180px; margin: 0; }
+        }
+
+        @media (max-width: 650px) {
+            .bento-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+            .bento-card { padding: 25px; border-radius: 20px; }
+            .card-hero, .card-notes, .card-interests, .card-socials, .card-contact { grid-column: span 1; grid-row: auto; }
+            .card-hero h1 { font-size: 2.15rem; }
+            .theme-toggle { top: 20px; right: 20px; }
+            .contact-form .input-group { flex-direction: column; gap: 15px; }
+            .card-socials { flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+            .links-list { flex-direction: column; width: 100%; }
+            .hero-actions { gap: 8px; }
+            .hero-actions .btn-primary, .hero-actions .btn-ghost { white-space: nowrap; padding: 12px 14px; font-size: 0.88rem; }
+        }
+
+        /* Toast Notifications */
+        #toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { min-width: 250px; padding: 16px 20px; border-radius: 12px; color: #fff; font-size: 0.95rem; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.2); opacity: 0; transform: translateY(20px); animation: slideIn 0.3s forwards, fadeOut 0.3s forwards 2.7s; display: flex; align-items: center; gap: 12px; font-family: var(--font-ui); }
+        .toast.success { background-color: #047857; }
+        .toast.warning { background-color: #B45309; color: #fff; }
+        .toast.error { background-color: #DC2626; }
+        @keyframes slideIn { to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeOut { to { opacity: 0; } }
+
+        /* Touch screens: no sticky hover lifts */
+        @media (hover: none) {
+            .bento-card:hover { transform: none; box-shadow: var(--shadow-sm); border-color: var(--border-light); }
+            .tag:hover, .links-list a:hover, .social-icons a:hover, .theme-toggle:hover,
+            .btn-primary:hover, .btn-ghost:hover,
+            .contact-form button:hover:not(:disabled) { transform: none; }
+            .profile-pic:hover { transform: none; box-shadow: 0 4px 14px rgba(0,0,0,0.1), 0 0 0 0 var(--soft); }
+            .profile-pic:hover img { transform: none; }
+        }
+    </style>
+
+    <!-- 2. External Fonts loaded after core styles so they never cause a white screen -->
 </head>
-<body class="home">
+<body>
     <a class="skip-link" href="#main">Skip to content</a>
+
     <!--SSR:ICONS--><svg xmlns="http://www.w3.org/2000/svg" class="icon-sprite" width="0" height="0" aria-hidden="true" focusable="false">
     <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></symbol>
@@ -82,148 +683,114 @@
     <symbol id="i-whatsapp" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></symbol>
     <symbol id="i-telegram" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></symbol>
     <symbol id="i-bookmark-solid" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /></symbol>
-<symbol id="i-diagonal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></symbol>
-<symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 0-6 0 3 3 0 0 0 6 0"/></symbol>
-<symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-<symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.4M3 12h.4M3 18h.4"/></symbol>
-    <symbol id="i-bloom" viewBox="0 0 48 48" fill="currentColor"><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(0 24 24)"/><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(45 24 24)"/><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(90 24 24)"/><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(135 24 24)"/><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(180 24 24)"/><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(225 24 24)"/><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(270 24 24)"/><rect x="19" y="1" width="10" height="26" rx="5" transform="rotate(315 24 24)"/></symbol></svg><!--/SSR:ICONS-->
-    <!--SSR:NAV--><nav class="top-nav" id="main-nav" aria-label="Site">
-    <div class="nav-inner">
-      <a class="monogram" href="/" aria-label="Sharath Kumar Gunti home"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-bloom"></use></svg><span>SKG</span></a>
-      <div class="nav-links"><a href="/" aria-current="page">Home</a><a href="/notes">Notes</a><a href="/about">About</a><a href="/#contact">Contact</a></div>
-      <div class="nav-tools">
-        <details class="palette">
-          <summary aria-label="Choose site colours" title="Choose site colours"><span aria-hidden="true"></span></summary>
-          <div class="menu-panel colour-picker">
-            <strong>Colour palette</strong>
-            <div role="group" aria-label="Colour palette">
-              <button type="button" data-colour="lilac" aria-label="Lilac" title="Lilac"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg></button><button type="button" data-colour="ocean" aria-label="Ocean" title="Ocean"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg></button><button type="button" data-colour="sage" aria-label="Sage" title="Sage"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg></button><button type="button" data-colour="peach" aria-label="Peach" title="Peach"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg></button><button type="button" data-colour="rose" aria-label="Rose" title="Rose"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg></button>
+</svg><!--/SSR:ICONS-->
+
+    <main id="main" class="bento-container">
+        <div class="bento-grid">
+
+            <!-- Card 1: Hero -->
+            <div class="bento-card card-hero">
+                <button type="button" class="theme-toggle" id="dark-mode-toggle" aria-label="Switch to dark theme" aria-pressed="false" title="Toggle theme">
+                    <svg class="ic ic-sun" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-sun"></use></svg>
+                    <svg class="ic ic-moon" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg>
+                </button>
+
+                <div class="profile-pic">
+                    <img src="/profile_photo.jpg" alt="Sharath Kumar Gunti" width="400" height="400" fetchpriority="high" decoding="async">
+                </div>
+                <h1>Sharath Kumar Gunti</h1>
+                <p class="bio">UPSC aspirant exploring the intersections of geopolitics, Indian defense, economics, and Artificial Intelligence. I write to make sense of how these fields shape our modern world.</p>
+
+                <div class="hero-actions">
+                    <a class="btn-primary" href="/notes">Read the notes <svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+                    <a class="btn-ghost" href="#contact">Say hello</a>
+                </div>
             </div>
-          </div>
-        </details>
 
-        <button type="button" class="theme-toggle" id="dark-mode-toggle" aria-label="Switch to dark theme" aria-pressed="false" title="Toggle theme"><svg class="ic ic-sun" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-sun"></use></svg><svg class="ic ic-moon" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg></button>
-      </div>
-    </div>
-  </nav><!--/SSR:NAV-->
-
-    <main id="main" class="bento">
-      <section class="panel hero">
-        <div class="hero-decoration" aria-hidden="true">
-          <svg class="ribbons" viewBox="0 0 360 410" fill="none">
-            <path class="wave-a" d="M390 17C270 48 370 208 206 255C91 289 173 394 -20 440H390Z"/>
-            <path class="wave-b" d="M390 117C255 172 390 250 211 303C143 323 168 408 36 444H390Z"/>
-            <path class="wave-c" d="M390 219C278 243 355 317 242 351Q169 370 166 440H390Z"/>
-            <path class="wave-line" d="M395 75C284 91 340 240 208 279C117 306 173 411 5 440"/>
-            <path class="wave-line" d="M390 195C257 241 373 289 222 332Q169 347 141 430"/>
-          </svg>
-          <svg class="twinkle large" viewBox="0 0 40 40"><path d="M20 0Q22 18 40 20Q22 22 20 40Q18 22 0 20Q18 18 20 0"/></svg>
-          <svg class="twinkle small" viewBox="0 0 40 40"><path d="M20 0Q22 18 40 20Q22 22 20 40Q18 22 0 20Q18 18 20 0"/></svg>
-        </div>
-        <img class="portrait" src="/profile_photo.jpg" alt="Sharath Kumar Gunti" width="98" height="98" fetchpriority="high">
-        <h1>Sharath Kumar Gunti</h1>
-        <p>I’m preparing for the UPSC Civil Services Exam and writing about what I learn along the way.</p>
-        <div class="hero-actions">
-          <a href="/notes" class="solid">Read notes <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-          <a href="/about">About me <svg class="ic" aria-hidden="true"><use href="#i-diagonal"/></svg></a>
-        </div>
-      </section>
-
-      <section class="panel local" aria-label="My local time">
-        <div>
-          <h2><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg> Hyderabad, India</h2>
-          <div class="local-time" aria-live="off"><time id="local-hour"></time> <span id="local-period"></span></div>
-          <p id="local-date">India Standard Time</p>
-        </div>
-        <svg class="dial" viewBox="0 0 160 160" aria-hidden="true">
-          <path class="face" d="M80.00 2.20L82.03 2.41L84.03 3.03L85.98 4.00L87.86 5.24L89.66 6.63L91.39 8.07L93.08 9.44L94.75 10.62L96.43 11.56L98.17 12.19L99.99 12.51L101.92 12.55L103.96 12.35L106.10 12.01L108.32 11.63L110.58 11.32L112.82 11.19L114.99 11.33L117.03 11.79L118.90 12.62L120.55 13.82L121.98 15.36L123.18 17.17L124.19 19.18L125.05 21.29L125.83 23.40L126.61 25.43L127.46 27.29L128.45 28.94L129.64 30.36L131.06 31.55L132.71 32.54L134.57 33.39L136.60 34.17L138.71 34.95L140.82 35.81L142.83 36.82L144.64 38.02L146.18 39.45L147.38 41.10L148.21 42.97L148.67 45.01L148.81 47.18L148.68 49.42L148.37 51.68L147.99 53.90L147.65 56.04L147.45 58.08L147.49 60.01L147.81 61.83L148.44 63.57L149.38 65.25L150.56 66.92L151.93 68.61L153.37 70.34L154.76 72.14L156.00 74.02L156.97 75.97L157.59 77.97L157.80 80.00L157.59 82.03L156.97 84.03L156.00 85.98L154.76 87.86L153.37 89.66L151.93 91.39L150.56 93.08L149.38 94.75L148.44 96.43L147.81 98.17L147.49 99.99L147.45 101.92L147.65 103.96L147.99 106.10L148.37 108.32L148.68 110.58L148.81 112.82L148.67 114.99L148.21 117.03L147.38 118.90L146.18 120.55L144.64 121.98L142.83 123.18L140.82 124.19L138.71 125.05L136.60 125.83L134.57 126.61L132.71 127.46L131.06 128.45L129.64 129.64L128.45 131.06L127.46 132.71L126.61 134.57L125.83 136.60L125.05 138.71L124.19 140.82L123.18 142.83L121.98 144.64L120.55 146.18L118.90 147.38L117.03 148.21L114.99 148.67L112.82 148.81L110.58 148.68L108.32 148.37L106.10 147.99L103.96 147.65L101.92 147.45L99.99 147.49L98.17 147.81L96.43 148.44L94.75 149.38L93.08 150.56L91.39 151.93L89.66 153.37L87.86 154.76L85.98 156.00L84.03 156.97L82.03 157.59L80.00 157.80L77.97 157.59L75.97 156.97L74.02 156.00L72.14 154.76L70.34 153.37L68.61 151.93L66.92 150.56L65.25 149.38L63.57 148.44L61.83 147.81L60.01 147.49L58.08 147.45L56.04 147.65L53.90 147.99L51.68 148.37L49.42 148.68L47.18 148.81L45.01 148.67L42.97 148.21L41.10 147.38L39.45 146.18L38.02 144.64L36.82 142.83L35.81 140.82L34.95 138.71L34.17 136.60L33.39 134.57L32.54 132.71L31.55 131.06L30.36 129.64L28.94 128.45L27.29 127.46L25.43 126.61L23.40 125.83L21.29 125.05L19.18 124.19L17.17 123.18L15.36 121.98L13.82 120.55L12.62 118.90L11.79 117.03L11.33 114.99L11.19 112.82L11.32 110.58L11.63 108.32L12.01 106.10L12.35 103.96L12.55 101.92L12.51 99.99L12.19 98.17L11.56 96.43L10.62 94.75L9.44 93.08L8.07 91.39L6.63 89.66L5.24 87.86L4.00 85.98L3.03 84.03L2.41 82.03L2.20 80.00L2.41 77.97L3.03 75.97L4.00 74.02L5.24 72.14L6.63 70.34L8.07 68.61L9.44 66.92L10.62 65.25L11.56 63.57L12.19 61.83L12.51 60.01L12.55 58.08L12.35 56.04L12.01 53.90L11.63 51.68L11.32 49.42L11.19 47.18L11.33 45.01L11.79 42.97L12.62 41.10L13.82 39.45L15.36 38.02L17.17 36.82L19.18 35.81L21.29 34.95L23.40 34.17L25.43 33.39L27.29 32.54L28.94 31.55L30.36 30.36L31.55 28.94L32.54 27.29L33.39 25.43L34.17 23.40L34.95 21.29L35.81 19.18L36.82 17.17L38.02 15.36L39.45 13.82L41.10 12.62L42.97 11.79L45.01 11.33L47.18 11.19L49.42 11.32L51.68 11.63L53.90 12.01L56.04 12.35L58.08 12.55L60.01 12.51L61.83 12.19L63.57 11.56L65.25 10.62L66.92 9.44L68.61 8.07L70.34 6.63L72.14 5.24L74.02 4.00L75.97 3.03L77.97 2.41Z"/>
-          <g fill="currentColor"><circle cx="80" cy="21" r="2.7" transform="rotate(0 80 80)"/><circle cx="80" cy="21" r="1.8" transform="rotate(30 80 80)"/><circle cx="80" cy="21" r="1.8" transform="rotate(60 80 80)"/><circle cx="80" cy="21" r="2.7" transform="rotate(90 80 80)"/><circle cx="80" cy="21" r="1.8" transform="rotate(120 80 80)"/><circle cx="80" cy="21" r="1.8" transform="rotate(150 80 80)"/><circle cx="80" cy="21" r="2.7" transform="rotate(180 80 80)"/><circle cx="80" cy="21" r="1.8" transform="rotate(210 80 80)"/><circle cx="80" cy="21" r="1.8" transform="rotate(240 80 80)"/><circle cx="80" cy="21" r="2.7" transform="rotate(270 80 80)"/><circle cx="80" cy="21" r="1.8" transform="rotate(300 80 80)"/><circle cx="80" cy="21" r="1.8" transform="rotate(330 80 80)"/></g>
-          <g stroke="currentColor" stroke-linecap="round">
-            <path id="hour-hand" d="M80 80V49" stroke-width="8"/>
-            <path id="minute-hand" d="M80 80V33" stroke-width="5"/>
-            <path id="second-hand" d="M80 92V28" stroke-width="2.2"/>
-          </g>
-          <circle cx="80" cy="80" r="5" fill="currentColor"/>
-          <circle cx="80" cy="80" r="2.2" class="centre"/>
-        </svg>
-      </section>
-
-      <section class="panel elsewhere">
-        <h2>Elsewhere</h2>
-          <div class="social-icons">
-            <a href="https://www.instagram.com/sharathkumargunti" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-instagram"></use></svg></a>
-            <a href="https://x.com/sharath_gunti" target="_blank" rel="noopener noreferrer" aria-label="X" title="X (Twitter)"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></a>
-            <a href="https://youtube.com/@rightone01" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-youtube"></use></svg></a>
-            <a href="https://www.facebook.com/sharathkumargunti1" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="Facebook"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-facebook"></use></svg></a>
-            <a href="https://www.pinterest.com/sharathkumargunti" target="_blank" rel="noopener noreferrer" aria-label="Pinterest" title="Pinterest"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-pinterest"></use></svg></a>
-            <a href="https://www.snapchat.com/add/sharathkumar.g" target="_blank" rel="noopener noreferrer" aria-label="Snapchat" title="Snapchat"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-snapchat"></use></svg></a>
-          </div>
-      </section>
-
-      <section class="panel recent">
-        <div class="row-title">
-          <h2>Recent notes</h2>
-          <a href="/notes">View all <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        </div>
-        <div id="recent-list"><!--SSR:RECENT--><!--/SSR:RECENT--></div>
-      </section>
-
-      <section class="panel contact" id="contact" aria-labelledby="contact-title" data-state="ready">
-        <svg class="flight" viewBox="0 0 166 74" fill="none" aria-hidden="true">
-          <path d="M2 48C52 80 84 16 55 18C20 20 54 86 113 34" stroke="currentColor" stroke-dasharray="4 6" stroke-linecap="round" stroke-width="1.7"/>
-          <g class="paper">
-            <path d="M101 22 157 3 133 56 125 35 113 44 114 30Z" fill="currentColor"/>
-            <path d="M114 30 157 3 122 34 113 44Z" fill="var(--fold)"/>
-            <path d="M122 34 157 3 133 56Z" fill="var(--wing)"/>
-          </g>
-        </svg>
-        <h2 id="contact-title">Say hello</h2>
-        <form class="contact-form" id="contact-form" novalidate>
-          <noscript>Enable JavaScript to send a message, or use one of the social links.</noscript>
-          <input type="text" id="website-url" class="hp-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <div class="field">
-            <label for="visitor-name" class="sr-only">Your name</label>
-            <input type="text" id="visitor-name" placeholder="Your name" maxlength="100" autocomplete="name" required aria-describedby="name-error">
-            <p class="field-error" id="name-error" hidden>Please add your name.</p>
-          </div>
-          <div class="field">
-            <label for="visitor-message" class="sr-only">Message</label>
-            <textarea id="visitor-message" placeholder="Write a message…" maxlength="2000" rows="3" required aria-describedby="message-error char-counter"></textarea>
-            <p class="field-error" id="message-error" hidden>Please write a message.</p>
-            <span id="char-counter" hidden></span>
-          </div>
-          <p class="reply-tip">If you’d like a reply, include your email in the message.</p>
-          <button type="submit" id="submit-btn" disabled>Send message <svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
-          <p id="contact-fallback" role="alert" hidden></p>
-        </form>
-        <div class="delivery" hidden>
-          <div class="postmark" aria-hidden="true">
-            <div class="burst"><i style="--turn:0deg;--reach:82px"></i><i style="--turn:30deg;--reach:67px"></i><i style="--turn:60deg;--reach:82px"></i><i style="--turn:90deg;--reach:67px"></i><i style="--turn:120deg;--reach:82px"></i><i style="--turn:150deg;--reach:67px"></i><i style="--turn:180deg;--reach:82px"></i><i style="--turn:210deg;--reach:67px"></i><i style="--turn:240deg;--reach:82px"></i><i style="--turn:270deg;--reach:67px"></i><i style="--turn:300deg;--reach:82px"></i><i style="--turn:330deg;--reach:67px"></i></div>
-            <div class="seal">
-              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 24 20 34 39 14" pathLength="1"/></svg>
+            <!-- Card 2: My Notes & Latest Essay Widget (heading is the card link; the widget links to the latest essay) -->
+            <div class="bento-card card-notes">
+                <div class="notes-top">
+                    <div class="icon-wrapper">
+                        <svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-pen"></use></svg>
+                    </div>
+                    <svg class="ic out-icon" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg>
+                </div>
+                <div class="notes-bottom">
+                    <h2><a href="/notes" id="notes-card-link">My Notes</a></h2>
+                    <!--SSR:LATEST--><div id="latest-note-widget">
+                        <p class="static-desc">Read essays on geopolitics, defense, and economics.</p>
+                    </div><!--/SSR:LATEST-->
+                </div>
             </div>
-            <svg class="flying" viewBox="0 0 60 60" fill="none">
-              <path d="M2 22 58 3 34 56 26 35 14 44 15 30Z" fill="currentColor"/>
-              <path d="M15 30 58 3 23 34 14 44Z" fill="var(--fold)"/>
-              <path d="M23 34 58 3 34 56Z" fill="var(--wing)"/>
-            </svg>
-          </div>
-          <div role="status"><h3 id="delivery-title"></h3><p id="delivery-text"></p></div>
-          <button id="again" hidden>Write another</button>
+
+            <!-- Card 3: Interests -->
+            <div class="bento-card card-interests">
+                <h3><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-layers"></use></svg> Interests</h3>
+                <div class="tags" id="interest-tags"><!--SSR:TAGS-->
+                    <a href="/notes?tag=UPSC%20CSE" class="tag">UPSC CSE</a>
+                    <a href="/notes?tag=Geopolitics" class="tag">Geopolitics</a>
+                    <a href="/notes?tag=AI%20%26%20Tech" class="tag">AI &amp; Tech</a>
+                    <a href="/notes?tag=Defense" class="tag">Defense</a>
+                    <a href="/notes?tag=Economy" class="tag">Economy</a>
+                <!--/SSR:TAGS--></div>
+            </div>
+
+            <!-- Card 4: Contact Form -->
+            <div class="bento-card card-contact" id="contact">
+                <form class="contact-form" id="contact-form" novalidate>
+                    <div class="contact-header">
+                        <h2><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-mail"></use></svg> Drop a message</h2>
+                        <span class="char-counter" id="char-counter" hidden>0 / 2000</span>
+                    </div>
+
+                    <input type="text" id="website-url" class="hp-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+                    <div class="field">
+                        <label for="visitor-name">Your name</label>
+                        <input type="text" id="visitor-name" placeholder="e.g. Aditi" maxlength="100" autocomplete="name" required aria-describedby="name-error">
+                        <p class="field-error" id="name-error" hidden><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg><span>Please add your name.</span></p>
+                    </div>
+
+                    <div class="field">
+                        <label for="visitor-message">Message</label>
+                        <textarea id="visitor-message" placeholder="Say hi, or share a thought on something I wrote..." maxlength="2000" rows="3" required aria-describedby="message-error char-counter"></textarea>
+                        <p class="field-error" id="message-error" hidden><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg><span>Please write a message.</span></p>
+                    </div>
+
+                    <button type="submit" id="submit-btn"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg> Send message</button>
+                    <p class="form-fallback" id="contact-fallback" hidden></p>
+                </form>
+            </div>
+
+            <!-- Card 5: Socials -->
+            <div class="bento-card card-socials">
+                <div class="social-icons">
+                    <a href="https://www.instagram.com/sharathkumargunti" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-instagram"></use></svg></a>
+                    <a href="https://youtube.com/@rightone01" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-youtube"></use></svg></a>
+                    <a href="https://www.snapchat.com/add/sharathkumar.g" target="_blank" rel="noopener noreferrer" aria-label="Snapchat" title="Snapchat"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-snapchat"></use></svg></a>
+                    <a href="https://www.pinterest.com/sharathkumargunti" target="_blank" rel="noopener noreferrer" aria-label="Pinterest" title="Pinterest"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-pinterest"></use></svg></a>
+                    <a href="https://x.com/sharath_gunti" target="_blank" rel="noopener noreferrer" aria-label="X" title="X (Twitter)"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></a>
+                </div>
+                <div class="links-list">
+                    <a href="https://www.facebook.com/sharathkumargunti1" target="_blank" rel="noopener noreferrer"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-facebook"></use></svg> Facebook Profile</a>
+                </div>
+            </div>
+
         </div>
-      </section>
+
+        <footer class="site-footer">
+            <nav aria-label="Footer">
+                <a href="/notes">Notes</a>
+                <a href="/about">About</a>
+                <a href="/privacy">Privacy</a>
+                <a href="/rss.xml">RSS</a>
+            </nav>
+        </footer>
     </main>
 
-    <!--SSR:FOOTER--><footer class="site-footer">
-    <small>© <span data-year></span> Sharath Kumar Gunti</small>
-    <nav aria-label="Footer">
-      <a href="/notes?tag=saved"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-bookmark"></use></svg> Saved</a>
-      <a href="/privacy">Privacy</a>
-      <a href="/rss.xml"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-rss"></use></svg> RSS</a>
-    </nav>
-  </footer><!--/SSR:FOOTER-->
     <div id="toast-container" role="status" aria-live="polite"></div>
 
+    <!--SSR:HOME--><script type="application/json" id="ssr-home">null</script><!--/SSR:HOME-->
     <script type="module" src="/assets/home.js"></script>
 </body>
 </html>

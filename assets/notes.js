@@ -8,6 +8,7 @@ import {
   baseSlug, assignSlugs, noteCardMarkup, filterBarMarkup, articleMarkup, addHeadingIds, tocMarkup, purifyHook, relatedNotes,
 } from "/assets/util.js";
 import { enhanceArticle, initArticleUi, syncBookmark } from "/assets/article.js";
+import { readPositions, READING_KEY, RESUME_HASH } from "/assets/reading.js";
 
 const $ = (id) => document.getElementById(id);
 const gridView = $("grid-view");
@@ -17,7 +18,8 @@ const filterBar = $("filter-bar");
 const searchInput = $("note-search");
 const searchClear = $("search-clear");
 const resultsMeta = $("results-meta");
-
+const backLink = $("back-link");
+const backText = $("back-text");
 const progressBox = $("progress-container");
 
 initTheme();
@@ -29,7 +31,7 @@ function readSsr() {
   try {
     const el = $("ssr-notes");
     const v = el ? JSON.parse(el.textContent) : null;
-    return Array.isArray(v) ? v : null;
+    return Array.isArray(v) && v.length ? v : null;
   } catch { return null; }
 }
 const ssr = readSsr();
@@ -72,7 +74,7 @@ function toSummary(n, slug, plain) {
     createdAt: toIso(n.createdAt),
     updatedAt: toIso(n.updatedAt),
     mins: readingMinutes(plain),
-    _plain: plain.toLowerCase(),
+    _plain: plain.toLowerCase().slice(0, 8000),
   };
 }
 
@@ -99,28 +101,6 @@ function loadSearchIndex() {
 function buildFilters() {
   filterBar.innerHTML = filterBarMarkup(notes, saved, activeFilter);
   syncFilterPills();
-  const selected = filterBar.querySelector('.active');
-  if (selected && filterBar.scrollWidth > filterBar.clientWidth) {
-    filterBar.scrollLeft = selected.offsetLeft - filterBar.clientWidth / 2 + selected.offsetWidth / 2;
-  }
-}
-
-function showLastRead() {
-  document.querySelector('.last-read')?.remove();
-  if (activeFilter !== 'all' || searchText) return;
-  try {
-    const id = localStorage.getItem('last-read');
-    const n = notes.find(n => n.id === id);
-    const p = Number(localStorage.getItem('position:' + id));
-    if (!n || p <= .015 || p >= .985 || !Number.isFinite(p)) return;
-    const link = document.createElement('a');
-    const url = new URL(n.href || ESSAY_PATH + '/' + n.slug, location.origin);
-    url.searchParams.set('resume', '1');
-    link.href = url;
-    link.className = 'last-read';
-    link.innerHTML = `${icon('bookmark')}<span>Continue reading · ${Math.round(p * 100)}%</span><strong>${esc(n.title)}</strong>${icon('arrow-right')}`;
-    listEl.before(link);
-  } catch { /* optional per-device shortcut */ }
 }
 
 function syncFilterPills() {
@@ -151,13 +131,29 @@ function matches(n, terms) {
   return terms.every((t) => hay.includes(t));
 }
 
+function syncContinueReading() {
+  const link = $("continue-reading");
+  if (!link) return;
+  link.hidden = true;
+  if (searchText) return;
+  for (const { id, progress } of readPositions()) {
+    const note = notes.find((n) => n.id === id);
+    if (!note || !matches(note, [])) continue;
+    link.href = (note.href || `${ESSAY_PATH}/${note.slug}`) + RESUME_HASH;
+    link.querySelector(".continue-title").textContent = note.title;
+    link.querySelector(".continue-percent").textContent = Math.min(99, Math.round(progress * 100)) + "%";
+    link.hidden = false;
+    break;
+  }
+}
+
 function applyFilters(animate = true) {
-  showLastRead();
+  syncContinueReading();
   // First paint enters; later filter/search re-renders swap quietly
   listEl.dataset.motion = listEl.dataset.ready ? "swap" : "enter";
   listEl.dataset.ready = "1";
   if (!notes.length) {
-    listEl.innerHTML = emptyState("pen", "No notes published yet.",
+    listEl.innerHTML = emptyState("pen", "No essays are published yet. The first ones are on their way.",
       `<div class="empty-actions"><a class="btn-inline" href="/">Back home</a></div>`);
     listEl.setAttribute("aria-busy", "false");
     return;
@@ -229,17 +225,19 @@ async function openList() {
   // The build already painted these cards and they are still animating in. Keep them:
   // swapping the DOM would restart the entrance and make the cards flash twice.
   const keepSsrCards = ssr && activeFilter === "all" && !searchText && listEl.querySelector(".note-card");
-  if (keepSsrCards) { showLastRead(); listEl.dataset.motion = "enter"; listEl.dataset.ready = "1"; listEl.setAttribute("aria-busy", "false"); }
-  else applyFilters(true);
+  if (keepSsrCards) {
+    listEl.dataset.motion = "enter";
+    listEl.dataset.ready = "1";
+    listEl.setAttribute("aria-busy", "false");
+    syncContinueReading();
+  } else applyFilters(true);
   if (listBound) return;
-  window.addEventListener('pageshow', e => {
-    if (!e.persisted) return;
-    saved = readSaved();
-    buildFilters();
-    showLastRead();
-    if (activeFilter === 'saved') applyFilters(false);
-  });
   listBound = true;
+
+  window.addEventListener("pageshow", (e) => { if (e.persisted) syncContinueReading(); });
+  window.addEventListener("storage", (e) => {
+    if (e.key === READING_KEY || e.key === null) syncContinueReading();
+  });
 
   filterBar.addEventListener("click", (e) => {
     const btn = e.target.closest(".filter-tag");
@@ -342,19 +340,19 @@ async function renderReader(note) {
   singleNote.innerHTML = articleMarkup({
     id: note.id, title, tags,
     dateLine: bylineDate(note.createdAt, note.updatedAt, mins),
-    bodyHtml, tocHtml: tocMarkup(headings),
+    bodyHtml,
     related: ssr ? relatedNotes(ssr, { id: note.id, tags }) : [],
   });
+  $("dark-mode-toggle").insertAdjacentHTML("beforebegin", tocMarkup(headings));
   const canon = document.querySelector('link[rel="canonical"]');
   if (canon) canon.href = `${SITE.url}${ESSAY_PATH}/${encodeURIComponent(slug)}`;
   document.title = `${title} | Sharath Kumar Gunti`;
-  enhanceArticle($("article-body"));
-  syncBookmark();
-
   const h1 = $("article-title");
   if (h1) h1.focus({ preventScroll: true });
+  enhanceArticle($("article-body"));
+  syncBookmark();
   const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-  if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
+  if (target) target.scrollIntoView();
 }
 
 async function openReader(id, slug) {
@@ -365,8 +363,8 @@ async function openReader(id, slug) {
   gridView.style.display = "none";
   singleNote.style.display = "block";
   progressBox.style.display = "";
-  const menu = document.querySelector(".nav-links");
-  menu.innerHTML = `<a class="back-link" href="/notes">${icon("arrow-left")} All notes</a>`;
+  backLink.href = "/notes";
+  backText.textContent = "All Notes";
   document.title = "Loading essay | Sharath Kumar Gunti";
   const robots = document.createElement("meta");
   robots.name = "robots";

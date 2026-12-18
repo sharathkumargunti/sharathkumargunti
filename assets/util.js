@@ -8,6 +8,7 @@ export const SITE_TZ = 'Asia/Kolkata';
 // Where the generated essay pages live: /essays/<slug>.
 export const ESSAY_PATH = '/essays';
 
+export const DEFAULT_INTEREST_TAGS = ['UPSC CSE', 'Geopolitics', 'AI & Tech', 'Defense', 'Economy'];
 
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
@@ -162,7 +163,7 @@ export function assignSlugs(notes) {
 const RESERVED_IDS = new Set([
   'main', 'article-title', 'article-body', 'lightbox', 'lightbox-img', 'toast-container',
   'progress-bar', 'progress-container', 'main-nav', 'back-link', 'notes-list', 'read-next-grid',
-  'rn-title', 'toc-title', 'save-at-top', 'copy-link-btn', 'bookmark-btn', 'scroll-top', 'dark-mode-toggle',
+  'rn-title', 'toc-title', 'bookmark-btn', 'scroll-top', 'dark-mode-toggle', 'continue-reading',
 ]);
 
 /** Adds stable, readable ids to h2/h3 and returns them for a table of contents. */
@@ -190,11 +191,18 @@ export function addHeadingIds(html) {
 }
 
 export function tocMarkup(headings) {
-  if (!headings || headings.length <= 2) return '';
-  const items = headings
+  const items = (headings || [])
+    .filter((h) => h.text)
     .map((h) => `<li${h.level === 3 ? ' class="toc-h3"' : ''}><a href="#${esc(h.id)}">${esc(h.text)}</a></li>`)
     .join('');
-  return `<nav class="toc-card" aria-labelledby="toc-title"><details><summary class="toc-title" id="toc-title">Table of contents</summary><ul>${items}</ul></details></nav>`;
+  if (!items) return '';
+  return (
+    `<details class="toc-menu"><summary aria-label="Table of contents" title="Table of contents">` +
+    `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">` +
+    `<path d="M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1"/></svg></summary>` +
+    `<div class="toc-card"><div class="toc-title" id="toc-title">In this essay</div>` +
+    `<ul aria-labelledby="toc-title">${items}</ul></div></details>`
+  );
 }
 
 /**
@@ -238,7 +246,7 @@ export function icon(name, className = '') {
 /** Note summary shape used everywhere: {id, slug, href?, title, excerpt, tags, createdAt, updatedAt, mins} */
 export function noteCardMarkup(n, { featured = false, index = 0, animate = true } = {}) {
   const href = n.href || `${ESSAY_PATH}/${n.slug}`;
-  const tag = n.tags?.at(-1) || '';
+  const tag = (n.tags && n.tags[0]) || '';
   const cDate = formatDate(n.createdAt);
   const uDate = formatDate(n.updatedAt);
   const primaryDate = cDate || uDate;
@@ -259,7 +267,7 @@ export function noteCardMarkup(n, { featured = false, index = 0, animate = true 
 
 /** Topic filter pills shared between scripts/build.mjs and assets/notes.js. */
 export function filterBarMarkup(notes, savedIds = [], activeFilter = 'all') {
-  const counts = Object.create(null);
+  const counts = {};
   notes.forEach((n) => tagsOf(n).forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
   const tags = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
   const savedSet = new Set(savedIds);
@@ -284,6 +292,26 @@ export function filterBarMarkup(notes, savedIds = [], activeFilter = 'all') {
   return html;
 }
 
+/** Home page Interest tags derived from published notes (with default fallback). */
+export function interestTagsMarkup(notes) {
+  const counts = {};
+  (notes || []).forEach((n) => tagsOf(n).forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
+  const sorted = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+  const list = sorted.length ? sorted.slice(0, 8) : DEFAULT_INTEREST_TAGS;
+  return list.map((t) => `<a href="/notes?tag=${encodeURIComponent(t)}" class="tag">${esc(t)}</a>`).join('');
+}
+
+/** Link used inside the home page "Latest essay" widget. */
+export function latestWidgetMarkup(n) {
+  const tag = (n.tags && n.tags[0]) || '';
+  return (
+    `<a class="latest-link" href="${esc(n.href || ESSAY_PATH + '/' + n.slug)}">` +
+    `<span class="latest-header"><span class="latest-label">Latest essay</span>` +
+    `<span class="latest-meta">${tag ? esc(tag) + ' &bull; ' : ''}${esc(n.mins)} min read</span></span>` +
+    `<span class="latest-title">${esc(n.title || 'Untitled')}</span></a>`
+  );
+}
+
 export function relatedNotes(all, current, count = 2) {
   const mine = new Set(current.tags || []);
   const overlap = (n) => (n.tags || []).filter((t) => mine.has(t)).length;
@@ -294,7 +322,7 @@ export function relatedNotes(all, current, count = 2) {
 }
 
 /** The article block used by the static essay pages and the in-browser reader. */
-export function articleMarkup({ id, title, tags = [], dateLine, bodyHtml, tocHtml = '', related = [] }) {
+export function articleMarkup({ id, title, tags = [], dateLine, bodyHtml, related = [] }) {
   const tagRow = tags.length
     ? `<div class="article-tags-row">${tags
         .map((t) => `<a class="article-tag" href="/notes?tag=${encodeURIComponent(t)}" title="All essays tagged ${esc(t)}">${esc(t)}</a>`)
@@ -313,7 +341,6 @@ export function articleMarkup({ id, title, tags = [], dateLine, bodyHtml, tocHtm
     `<h1 class="article-title" id="article-title" tabindex="-1">${esc(title)}</h1>` +
     `<div class="author-byline"><img src="/profile_photo.jpg" alt="Sharath Kumar Gunti" class="author-pic" width="52" height="52" loading="lazy" decoding="async">` +
     `<div class="author-info"><p class="author-name">Sharath Kumar Gunti</p><p class="author-date">${esc(dateLine)}</p></div></div>` +
-    tocHtml +
     `<div class="note-body" id="article-body">${bodyHtml}</div>` +
     `<div class="share-section"><span class="share-title">Enjoyed this essay?</span><div class="share-buttons">` +
     `<button type="button" class="share-btn" id="bookmark-btn" aria-pressed="false" aria-label="Save for later" title="Save for later">${icon('bookmark')}</button>` +
@@ -327,57 +354,4 @@ export function articleMarkup({ id, title, tags = [], dateLine, bodyHtml, tocHtm
     rel +
     `</article>`
   );
-}
-
-function noteDetails(n) {
-  const date = formatDate(n.createdAt || n.updatedAt);
-  return `<span class="note-details">${date ? esc(date) + '<b>·</b>' : ''}${esc(n.mins)} min read</span>`;
-}
-
-export function recentMarkup(notes) {
-  if (!notes.length) {
-    return '<p class="no-recent">No notes published yet.</p>';
-  }
-  return notes.slice(0, 3).map(n => `
-    <a class="recent-link" href="${esc(n.href || ESSAY_PATH + '/' + n.slug)}">
-      <span><strong>${esc(n.title || 'Untitled')}</strong>${noteDetails(n)}</span>
-      ${icon('diagonal')}
-    </a>`).join('');
-}
-
-export function masthead(current) {
-  const reader = current === 'essay';
-  const links = [['/', 'Home'], ['/notes', 'Notes'], ['/about', 'About'], ['/#contact', 'Contact']];
-  return `<nav class="top-nav" id="main-nav" aria-label="Site">
-    <div class="nav-inner">
-      <a class="monogram" href="/" aria-label="Sharath Kumar Gunti home">${icon('bloom')}<span>SKG</span></a>
-      ${reader ? `<a href="/notes" class="back-link" id="back-link">${icon('arrow-left')} All notes</a>` :
-      `<div class="nav-links">${links.map(([path, label]) =>
-        `<a href="${path}"${current === path ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</div>`}
-      <div class="nav-tools">
-        ${reader ? '' : `<details class="palette">
-          <summary aria-label="Choose site colours" title="Choose site colours"><span aria-hidden="true"></span></summary>
-          <div class="menu-panel colour-picker">
-            <strong>Colour palette</strong>
-            <div role="group" aria-label="Colour palette">
-              ${['Lilac','Ocean','Sage','Peach','Rose'].map(label => `<button type="button" data-colour="${label.toLowerCase()}" aria-label="${label}" title="${label}">${icon('check')}</button>`).join('')}
-            </div>
-          </div>
-        </details>`}
-
-        <button type="button" class="theme-toggle" id="dark-mode-toggle" aria-label="Switch to dark theme" aria-pressed="false" title="Toggle theme">${icon('sun','ic-sun')}${icon('moon','ic-moon')}</button>
-      </div>
-    </div>
-  </nav>`;
-}
-
-export function footer() {
-  return `<footer class="site-footer">
-    <small>© <span data-year></span> Sharath Kumar Gunti</small>
-    <nav aria-label="Footer">
-      <a href="/notes?tag=saved">${icon('bookmark')} Saved</a>
-      <a href="/privacy">Privacy</a>
-      <a href="/rss.xml">${icon('rss')} RSS</a>
-    </nav>
-  </footer>`;
 }

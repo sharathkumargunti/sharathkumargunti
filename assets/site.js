@@ -14,37 +14,16 @@ export function initTheme() {
   if (!btn) return;
   const root = document.documentElement;
   const meta = document.getElementById("theme-color-meta");
-  const palette = document.querySelector("details.palette");
-  const colours = palette?.querySelectorAll("button[data-colour]") || [];
   const sync = () => {
-    for (const option of colours) {
-      option.setAttribute("aria-pressed", String(option.dataset.colour === (root.dataset.colour || "lilac")));
-    }
-    if (meta) meta.content = getComputedStyle(root).getPropertyValue("--base").trim();
     const dark = root.classList.contains("dark-mode");
     btn.setAttribute("aria-pressed", String(dark));
     btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
   };
-  if (palette) {
-    for (const option of colours) option.addEventListener("click", () => {
-      root.dataset.colour = option.dataset.colour;
-      try { localStorage.setItem("siteColour", root.dataset.colour); } catch { /* private mode */ }
-      sync();
-    });
-    const close = (e) => { if (!palette.contains(e.target)) palette.open = false; };
-    document.addEventListener("click", close);
-    document.addEventListener("focusin", close);
-    palette.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        palette.open = false;
-        palette.querySelector("summary").focus();
-      }
-    });
-  }
   sync();
   btn.addEventListener("click", () => {
     const dark = root.classList.toggle("dark-mode");
     try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* private mode */ }
+    if (meta) meta.setAttribute("content", dark ? "#121212" : "#FCE5CD");
     sync();
   });
 }
@@ -84,7 +63,7 @@ export function readSaved() {
   } catch { return []; }
 }
 export function writeSaved(list) {
-  try { localStorage.setItem("savedNotes", JSON.stringify(list)); return true; } catch { return false; }
+  try { localStorage.setItem("savedNotes", JSON.stringify(list)); } catch { /* ignore */ }
 }
 
 /* ---------- lazy script / style loading ---------- */
@@ -129,7 +108,7 @@ export const LIBS = {
 
 /* ---------- analytics (public pages only, after the page is idle) ---------- */
 export function startAnalytics() {
-  if (!SITE.analytics || location.hostname !== new URL(SITE.url).hostname) return;
+  if (!SITE.analytics) return;
   const dnt = navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl === true;
   if (dnt) return;
   const run = async () => {
