@@ -49,6 +49,12 @@
 }
 html.dark-mode { --focus: #f9fafb; }
 
+@media screen and (prefers-reduced-motion: no-preference) {
+  html.switching-theme body :where(main, main *, .bento-grid *, .site-footer *, .toc-card, .toc-card *):not(.ic) {
+    transition: color .26s ease, background-color .26s ease, border-color .26s ease, box-shadow .26s ease;
+  }
+}
+
 /* ---- page transitions ---------------------------------------------------
    Where the browser supports them (Chrome 126+), moving between pages is a
    short cross-fade handled natively; everywhere else home.js keeps its fade. */

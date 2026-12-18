@@ -124,7 +124,7 @@ body {
     display: flex; 
     justify-content: space-between; 
     align-items: center;
-    transition: padding 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+    transition: padding 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease, border-color 0.35s ease, background-color .26s ease;
 }
 
 html.dark-mode .top-nav {
@@ -151,7 +151,7 @@ html.dark-mode .top-nav {
     display: grid; place-items: center; cursor: pointer; 
     box-shadow: var(--shadow-sm);
     overflow: hidden;
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, border-color 0.3s ease; 
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, border-color 0.3s ease, background-color .26s ease, color .26s ease;
 }
 .top-nav.scrolled :is(.theme-toggle, .toc-menu summary) { transform: scale(0.88); box-shadow: none; }
 .theme-toggle:hover, .toc-menu summary:hover, .toc-menu[open] summary { border-color: var(--text-muted); box-shadow: var(--shadow-sm); }
@@ -347,6 +347,26 @@ html.dark-mode .filter-tag.active[data-filter="saved"] { background: #F59E0B; co
 .author-info .author-name { font-size: 1rem; font-weight: 600; margin-bottom: 2px; color: var(--text-main); }
 .author-info p { font-size: 0.88rem; color: var(--text-muted); }
 
+/* A folded outline below the byline, independent of the sticky menu. */
+.author-byline:has(+ .essay-toc) { margin-bottom: 24px; }
+.essay-toc {
+    margin-bottom: 32px; border: 1px solid var(--border-light); border-radius: 16px;
+    background: var(--surface); box-shadow: var(--shadow-sm);
+}
+.essay-toc summary {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; font-size: .95rem; font-weight: 600; cursor: pointer;
+    list-style: none; border-radius: inherit;
+}
+.essay-toc summary::-webkit-details-marker { display: none; }
+.essay-toc summary::after {
+    content: ""; width: 8px; height: 8px; margin: 0 3px 4px 12px; flex: none;
+    border: solid var(--text-muted); border-width: 0 1.8px 1.8px 0;
+    transform: rotate(45deg); transition: transform .18s ease;
+}
+.essay-toc[open] summary::after { transform: translateY(4px) rotate(225deg); }
+.essay-toc ul { list-style: none; border-top: 1px solid var(--border-light); padding: 6px 8px 10px; }
+
 /* The sticky header keeps the outline available without interrupting the text. */
 html:has(.toc-menu) { scroll-behavior: auto; }
 .toc-menu { margin: 0 8px 0 auto; }
@@ -364,13 +384,13 @@ html:has(.toc-menu) { scroll-behavior: auto; }
     max-height: min(56vh, 100vh - 160px);
     max-height: min(56dvh, 100dvh - 160px);
 }
-.toc-card a {
+:is(.toc-card, .essay-toc) a {
     display: block; padding: 11px 12px; border-radius: 10px;
     font-size: 0.93rem; line-height: 1.45; font-weight: 600; overflow-wrap: anywhere;
     text-decoration: none; color: var(--text-main); outline-offset: -2px;
 }
-.toc-card .toc-h3 a { padding-left: 28px; font-size: 0.88rem; font-weight: 500; color: var(--text-reading); }
-.toc-card a[aria-current], .toc-card a:hover, .toc-card a:focus-visible { background: var(--soft); }
+:is(.toc-card, .essay-toc) .toc-h3 a { padding-left: 28px; font-size: 0.88rem; font-weight: 500; color: var(--text-reading); }
+.toc-card a[aria-current], :is(.toc-card, .essay-toc) a:is(:hover, :focus-visible) { background: var(--soft); }
 .toc-card a[aria-current] { color: var(--amber); }
 
 .note-body { font-family: var(--font-reading); font-size: 1.2rem; line-height: 1.8; color: var(--text-reading); overflow-wrap: anywhere; }
@@ -427,6 +447,7 @@ html:has(.toc-menu) { scroll-behavior: auto; }
     font-size: 1.15rem; cursor: pointer; transition: all 0.2s; box-shadow: var(--shadow-sm);
 }
 .share-btn:hover { border-color: var(--text-main); color: var(--text-main); transform: translateY(-3px); }
+.share-btn.copied { color: var(--amber); border-color: currentColor; }
 .share-btn.bookmarked { color: var(--amber); border-color: var(--amber); }
 .share-btn.bookmarked:hover { color: var(--amber); border-color: var(--amber); }
 .share-divider { width: 1px; height: 24px; background: var(--border-light); margin: 0 4px; }
@@ -491,6 +512,15 @@ html:has(.toc-menu) { scroll-behavior: auto; }
         scrollbar-width: none;
         width: calc(100% + 32px);
         padding: 0 16px 6px;
+    }
+    /* Only fade an edge when there are more topics beyond it. */
+    .filter-bar.more-left { --fade-left: 30px; }
+    .filter-bar.more-right { --fade-right: 30px; }
+    .filter-bar:is(.more-left, .more-right) {
+        --edge-mask: linear-gradient(to right, transparent, black var(--fade-left, 0px),
+            black calc(100% - var(--fade-right, 0px)), transparent);
+        -webkit-mask-image: var(--edge-mask);
+        mask-image: var(--edge-mask);
     }
     .filter-bar::-webkit-scrollbar { display: none; }
     .filter-group { flex-wrap: nowrap; gap: 8px; }
@@ -565,25 +595,6 @@ html:has(.toc-menu) { scroll-behavior: auto; }
     background: var(--soft);
     padding: 3px 9px;
     border-radius: 8px;
-}
-
-/* Section heading anchor links */
-.note-body h2, .note-body h3 { position: relative; }
-.heading-anchor {
-    margin-left: 8px;
-    font-weight: 600;
-    font-size: 0.85em;
-    color: var(--text-muted);
-    text-decoration: none !important;
-    opacity: 0;
-    transition: opacity 0.2s, color 0.2s;
-}
-.note-body h2:hover .heading-anchor,
-.note-body h3:hover .heading-anchor,
-.heading-anchor:focus-visible { opacity: 1; }
-.heading-anchor:hover { color: var(--text-main); opacity: 1; }
-@media (hover: none) {
-    .heading-anchor { opacity: 0.55; }
 }
 
 /* Minimal static content pages (/about, /privacy) — cohesive editorial touches */
@@ -810,3 +821,41 @@ html.dark-mode .note-body { font-weight: 380; }
 .article-title { font-size: clamp(2.1rem, 1.5rem + 2.6vw, 3.1rem); line-height: 1.12; letter-spacing: -0.03em; }
 .note-preview { font-size: 1rem; line-height: 1.6; }
 .page-sub { font-size: 1.15rem; line-height: 1.65; }
+
+@media screen and (min-width: 1200px) {
+    .reading-wrapper:has(> .article) { max-width: 744px; }
+}
+.article .note-body h2 { margin-block: 2em .65em; }
+.article .note-body h3 { margin-block: 1.65em .6em; }
+.article .note-body blockquote { margin-block: 1.65em; padding: 1em 1.3em; font-size: 1em; color: var(--text-reading); }
+.article .note-body img { display: block; height: auto; margin: 1.65em auto; }
+.article .note-body > :first-child { margin-top: 0; }
+
+/* Print just the essay, including from the fallback reader and in dark mode. */
+@media print {
+    html:has(.article) { color-scheme: light; overflow: visible; }
+    body:has(.article) { background: white; color: black; min-height: 0; transition: none; }
+    body:has(.article) :is(.skip-link, #main-nav, #progress-container, #lightbox, #scroll-top,
+        .site-footer, #toast-container, .article-tags-row, .author-pic, .essay-toc, .copy-code-btn,
+        .share-section, .read-next-section) { display: none !important; }
+    .reading-wrapper:has(.article) { max-width: none; padding: 0; }
+    .article, .article * {
+        color: black !important; background: transparent !important; box-shadow: none !important;
+        animation: none !important; transition: none !important;
+    }
+    .article .article-title { font-size: 22pt; margin-bottom: 8pt; break-after: avoid; }
+    .article .author-byline { border: 0; border-bottom: 1px solid #bbb; padding: 0 0 10pt; margin-bottom: 16pt; break-after: avoid; }
+    .article .author-info p { display: inline; font-size: 10pt; margin-right: 10pt; }
+    html .article .note-body { font-size: 11.5pt; line-height: 1.52; font-weight: 400; orphans: 3; widows: 3; }
+    .article .note-body :is(h2, h3) { break-after: avoid; margin-block: 1.35em .5em; }
+    .article .note-body h2 { font-size: 16pt; }
+    .article .note-body h3 { font-size: 13pt; }
+    .article .note-body p { margin-bottom: .9em; }
+    .article .note-body :is(img, blockquote, tr) { break-inside: avoid; }
+    .article .note-body :is(img, blockquote) { margin-block: 1.15em; border-radius: 0; }
+    .article .note-body img { max-height: 75vh; object-fit: contain; border: 0; }
+    .article .note-body blockquote { border-color: #888; padding-block: .4em; }
+    .article .note-body :is(pre, pre code) { white-space: pre-wrap; overflow: visible; overflow-wrap: anywhere; font-size: 9pt; }
+    .article .note-body table { display: table; table-layout: fixed; font-size: 9pt; }
+    .article .note-body :is(th, td) { padding: 5pt; border-color: #bbb; }
+}

@@ -1,5 +1,5 @@
 // Behaviour shared by the generated essay pages and the in-browser reader:
-// image lightbox, copy-code buttons, heading anchors, code highlighting,
+// image lightbox, copy-code buttons, section navigation, code highlighting,
 // scroll progress, bookmark and share buttons.
 import { showToast, readSaved, writeSaved, loadScript, loadStyle, LIBS, icon } from "/assets/site.js";
 import { readingProgress, trackReading } from "/assets/reading.js";
@@ -86,26 +86,8 @@ export function enhanceArticle(body) {
   if (!body) return;
   initContents();
 
-  body.querySelectorAll("h2[id], h3[id]").forEach((h) => {
-    if (h.querySelector(".heading-anchor")) return;
-    h.tabIndex = -1;
-    const anchor = document.createElement("a");
-    anchor.className = "heading-anchor";
-    anchor.href = `#${h.id}`;
-    anchor.setAttribute("aria-label", `Copy link to section: ${h.textContent.trim()}`);
-    anchor.title = "Copy section link";
-    anchor.textContent = "#";
-    anchor.addEventListener("click", (e) => {
-      e.preventDefault();
-      const base = (document.querySelector('link[rel="canonical"]')?.href || location.href).split("#")[0];
-      const full = `${base}#${h.id}`;
-      history.replaceState(null, "", `#${h.id}`);
-      copyText(full).then((ok) => {
-        if (ok) showToast("Section link copied!");
-      });
-    });
-    h.appendChild(anchor);
-  });
+  // Let keyboard focus follow a section link without adding anything to the heading.
+  body.querySelectorAll("h2[id], h3[id]").forEach((h) => { h.tabIndex = -1; });
   trackReading(body, noteInfo().id);
 
   body.querySelectorAll("img").forEach((img) => {
@@ -175,6 +157,25 @@ export function syncBookmark() {
   if (nativeBtn && navigator.share) nativeBtn.hidden = false;
 }
 
+let copyTimer;
+async function copyArticleLink(btn, url) {
+  if (!await copyText(url)) {
+    showToast("Could not copy the link", "error");
+    return;
+  }
+  clearTimeout(copyTimer);
+  btn.innerHTML = icon("check");
+  btn.setAttribute("aria-label", "Link copied");
+  btn.title = "Link copied";
+  btn.classList.add("copied");
+  copyTimer = setTimeout(() => {
+    btn.innerHTML = icon("link");
+    btn.setAttribute("aria-label", "Copy link");
+    btn.title = "Copy link";
+    btn.classList.remove("copied");
+  }, 1800);
+}
+
 function onShareClick(e) {
   const btn = e.target.closest("#bookmark-btn, #copy-link-btn, #share-x-btn, #share-wa-btn, #share-tg-btn, #share-native-btn");
   if (!btn) return;
@@ -190,7 +191,7 @@ function onShareClick(e) {
       break;
     }
     case "copy-link-btn":
-      copyText(url).then((ok) => showToast(ok ? "Link copied to clipboard!" : "Could not copy the link", ok ? "info" : "error"));
+      copyArticleLink(btn, url);
       break;
     case "share-wa-btn":
       window.open(`https://wa.me/?text=${encodeURIComponent(title + " " + url)}`, "_blank", "noopener");

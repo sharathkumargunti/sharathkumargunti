@@ -20,7 +20,12 @@ export function initTheme() {
     btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
   };
   sync();
+  let themeTimer;
   btn.addEventListener("click", () => {
+    // Coordinate the color change without animating the initial page load or later interactions.
+    root.classList.add("switching-theme");
+    clearTimeout(themeTimer);
+    themeTimer = setTimeout(() => root.classList.remove("switching-theme"), 320);
     const dark = root.classList.toggle("dark-mode");
     try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* private mode */ }
     if (meta) meta.setAttribute("content", dark ? "#121212" : "#FCE5CD");

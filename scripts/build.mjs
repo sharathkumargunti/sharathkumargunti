@@ -210,6 +210,7 @@ export function renderEssayPage(note, summaries, site = SITE, now = new Date()) 
     tags: note.tags,
     dateLine: bylineDate(note.createdAt, note.updatedAt, note.mins),
     bodyHtml: note.bodyHtml,
+    headings: note.headings,
     related: relatedNotes(summaries, note),
   });
   const ld = {

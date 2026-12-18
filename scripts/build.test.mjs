@@ -48,6 +48,16 @@ test('addHeadingIds + toc', () => {
   assert.match(tocMarkup(headings), /href="#why-why"/);
 });
 
+test('the folded contents and the sticky menu link to the same sections', () => {
+  const { headings } = addHeadingIds('<h2>First &amp; last</h2><h3>A</h3><h2>A</h2>');
+  const inline = tocMarkup(headings, 'inline');
+  assert.match(inline, /^<details class="essay-toc"><summary>Table of contents<\/summary>/);
+  assert.equal(inline.match(/<li>.*<\/li>/s)[0], tocMarkup(headings).match(/<li>.*<\/li>/s)[0]);
+  assert.match(inline, /First &#38; last/);
+  assert.match(inline, /href="#a-2"/);
+  assert.equal(tocMarkup([], 'inline'), '');
+});
+
 test('stripHtml / esc / makeExcerpt', () => {
   assert.equal(stripHtml('<p>A &amp; B&nbsp;<b>C</b></p><script>x()</script>'), 'A & B C');
   assert.equal(esc(`"'<>&`), '&#34;&#39;&#60;&#62;&#38;');
@@ -86,7 +96,8 @@ test('essay page: metadata is present and hostile titles are escaped', () => {
   const header = page.match(/<nav class="top-nav".*?<\/nav>/s)[0];
   assert.match(header, /<details class="toc-menu">/);
   assert.match(header, /href="#part-two"/);
-  assert.doesNotMatch(page, /<article .*?toc-card/s);
+  assert.match(page, /class="author-byline".*?<details class="essay-toc">.*?href="#part-two".*?<\/details><div class="note-body"/s);
+  assert.doesNotMatch(page, /<article .*?toc-menu/s);
   assert.match(page, /<script type="module" src="\/assets\/essay\.js">/);
   assert.ok(!page.includes('<b>title</b>'));
 });

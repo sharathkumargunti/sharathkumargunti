@@ -103,6 +103,12 @@ function buildFilters() {
   syncFilterPills();
 }
 
+function syncFilterEdges() {
+  const { scrollLeft, scrollWidth, clientWidth } = filterBar;
+  filterBar.classList.toggle("more-left", scrollLeft > 1);
+  filterBar.classList.toggle("more-right", scrollWidth - clientWidth - scrollLeft > 1);
+}
+
 function syncFilterPills() {
   let matched = false;
   filterBar.querySelectorAll(".filter-tag").forEach((btn) => {
@@ -235,6 +241,11 @@ async function openList() {
   if (listBound) return;
   listBound = true;
 
+  syncFilterEdges();
+  filterBar.addEventListener("scroll", syncFilterEdges, { passive: true });
+  window.addEventListener("resize", syncFilterEdges);
+  document.fonts.ready.then(syncFilterEdges);
+
   // A reader may bookmark or finish an essay in another tab or before pressing Back.
   function syncReadingList() {
     saved = readSaved();
@@ -350,7 +361,7 @@ async function renderReader(note) {
   singleNote.innerHTML = articleMarkup({
     id: note.id, title, tags,
     dateLine: bylineDate(note.createdAt, note.updatedAt, mins),
-    bodyHtml,
+    bodyHtml, headings,
     related: ssr ? relatedNotes(ssr, { id: note.id, tags }) : [],
   });
   $("dark-mode-toggle").insertAdjacentHTML("beforebegin", tocMarkup(headings));

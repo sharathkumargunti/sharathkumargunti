@@ -190,12 +190,16 @@ export function addHeadingIds(html) {
   return { html: out, headings };
 }
 
-export function tocMarkup(headings) {
+/** Both entry points use the same section names and fragment links. */
+export function tocMarkup(headings, placement = 'menu') {
   const items = (headings || [])
     .filter((h) => h.text)
     .map((h) => `<li${h.level === 3 ? ' class="toc-h3"' : ''}><a href="#${esc(h.id)}">${esc(h.text)}</a></li>`)
     .join('');
   if (!items) return '';
+  if (placement === 'inline') {
+    return `<details class="essay-toc"><summary>Table of contents</summary><ul>${items}</ul></details>`;
+  }
   return (
     `<details class="toc-menu"><summary aria-label="Table of contents" title="Table of contents">` +
     `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">` +
@@ -322,7 +326,7 @@ export function relatedNotes(all, current, count = 2) {
 }
 
 /** The article block used by the static essay pages and the in-browser reader. */
-export function articleMarkup({ id, title, tags = [], dateLine, bodyHtml, related = [] }) {
+export function articleMarkup({ id, title, tags = [], dateLine, bodyHtml, headings = [], related = [] }) {
   const tagRow = tags.length
     ? `<div class="article-tags-row">${tags
         .map((t) => `<a class="article-tag" href="/notes?tag=${encodeURIComponent(t)}" title="All essays tagged ${esc(t)}">${esc(t)}</a>`)
@@ -341,6 +345,7 @@ export function articleMarkup({ id, title, tags = [], dateLine, bodyHtml, relate
     `<h1 class="article-title" id="article-title" tabindex="-1">${esc(title)}</h1>` +
     `<div class="author-byline"><img src="/profile_photo.jpg" alt="Sharath Kumar Gunti" class="author-pic" width="52" height="52" loading="lazy" decoding="async">` +
     `<div class="author-info"><p class="author-name">Sharath Kumar Gunti</p><p class="author-date">${esc(dateLine)}</p></div></div>` +
+    tocMarkup(headings, 'inline') +
     `<div class="note-body" id="article-body">${bodyHtml}</div>` +
     `<div class="share-section"><span class="share-title">Enjoyed this essay?</span><div class="share-buttons">` +
     `<button type="button" class="share-btn" id="bookmark-btn" aria-pressed="false" aria-label="Save for later" title="Save for later">${icon('bookmark')}</button>` +
