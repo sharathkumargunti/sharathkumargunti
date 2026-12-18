@@ -1,6 +1,7 @@
 import { firebaseConfig, SITE } from "/assets/firebase-config.js";
 import { ESSAY_PATH, esc, slugify, baseSlug, assignSlugs, optimizeCloudinaryUrl } from "/assets/util.js";
 import { SPRITE } from "/assets/icons.js";
+import { createEditorHistory } from "/assets/editor-history.js";
 
 const ADMIN_SPRITE = `<svg xmlns="http://www.w3.org/2000/svg" class="icon-sprite" width="0" height="0" aria-hidden="true" focusable="false">
   <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
@@ -134,7 +135,7 @@ function renderTagPills() {
   const box = $('tag-pills');
   box.innerHTML = availableTags.map(t => {
     const isAct = selectedTags.includes(t);
-    return `<button type="button" class="tag-pill ${isAct ? 'active' : ''}" data-tag-pill="${esc(t)}">${esc(t)}</button>`;
+    return `<button type="button" class="tag-pill ${isAct ? 'active' : ''}" aria-pressed="${isAct}" data-tag-pill="${esc(t)}">${esc(t)}</button>`;
   }).join('');
 }
 
@@ -254,7 +255,6 @@ const resizeTa = () => {
   ta.style.height = Math.max(540, ta.scrollHeight + 4) + 'px';
   window.scrollTo({ top: scrollPos, behavior: 'instant' });
 };
-ta.addEventListener('input', resizeTa);
 window.addEventListener('resize', () => {
   if (!pv.hidden) {
     const w = $('workspace');
@@ -311,14 +311,21 @@ $('outline-menu').addEventListener('click', e => {
   if (!btn) return;
   const idx = parseInt(btn.dataset.jump, 10);
   $('outline-dropdown').removeAttribute('open');
-  ta.focus();
+  if (ta.hidden) {
+    const index = Array.from(btn.parentElement.children).indexOf(btn);
+    const heading = pv.querySelectorAll('.nbody h2, .nbody h3')[index];
+    if (heading) pv.scrollTop += heading.getBoundingClientRect().top - pv.getBoundingClientRect().top - 20;
+    return;
+  }
+  ta.focus({ preventScroll: true });
   ta.setSelectionRange(idx, idx);
   const ratio = idx / Math.max(1, ta.value.length);
   if ($('workspace').classList.contains('split')) {
     ta.scrollTop = ratio * ta.scrollHeight;
   } else {
     const rect = ta.getBoundingClientRect();
-    window.scrollTo({ top: window.scrollY + rect.top + (ratio * ta.scrollHeight) - 140, behavior: 'smooth' });
+    const offset = document.querySelector('.app-nav').offsetHeight + $('tool').offsetHeight;
+    window.scrollTo({ top: window.scrollY + rect.top + (ratio * ta.scrollHeight) - offset, behavior: 'smooth' });
   }
 });
 
@@ -329,18 +336,8 @@ const updatePreview = () => {
   const displayContent = ta.value ? ta.value : '*Start writing to see your live preview...*';
   const tagsHTML = d.tags.length ? `<div class="atags">${d.tags.map(t => `<span class="atag">${esc(t)}</span>`).join('')}</div>` : '';
   
-  const temp = document.createElement('div');
-  temp.innerHTML = DOMPurify.sanitize(marked.parse(displayContent));
-  
-  let tocHTML = '';
-  const headings = temp.querySelectorAll('h2, h3');
-  if (headings.length > 2) {
-    tocHTML = `<div class="ptoc"><h4>Table of Contents</h4><ul>` +
-      Array.from(headings).map(h => `<li class="${h.tagName === 'H3' ? 'sub' : ''}">${esc(h.innerText)}</li>`).join('') +
-      `</ul></div>`;
-  }
-
-  pv.innerHTML = `${tagsHTML}<h1 class="atitle">${esc(displayTitle)}</h1>${tocHTML}<div class="nbody">${temp.innerHTML}</div>`;
+  const html = DOMPurify.sanitize(marked.parse(displayContent));
+  pv.innerHTML = `${tagsHTML}<h1 class="atitle">${esc(displayTitle)}</h1><div class="nbody">${html}</div>`;
   if (typeof hljs !== 'undefined') {
     pv.querySelectorAll('pre code').forEach(b => hljs.highlightElement(b));
   }
@@ -349,39 +346,97 @@ const updatePreview = () => {
 const count = () => {
   const w = words(ta.value);
   const p = paras(ta.value);
-  $('count').textContent = `${w} words • ${p} ${p === 1 ? 'para' : 'paras'} • ${mins(ta.value)} min read`;
+  $('count').textContent = `${w} ${w === 1 ? 'word' : 'words'} • ${Math.max(1, Math.round(w / 200))} min read`;
+  $('count').title = `${p} ${p === 1 ? 'paragraph' : 'paragraphs'}`;
 };
 
 const wipeLocal = () => { try { localStorage.removeItem(KEY); } catch (e) {} };
 
-const mark = () => {
-  dirty = true;
+// Preserve raw field values (including whitespace) and automatic link generation.
+const fields = ['title', 'slug', 'excerpt', 'content'];
+const editorState = () => ({
+  title: $('title').value, slug: $('slug').value, slugTouched,
+  excerpt: $('excerpt').value, content: ta.value, tags: [...selectedTags],
+});
+const selection = el => ({
+  id: el.id, start: el.selectionStart, end: el.selectionEnd, direction: el.selectionDirection, scrollTop: el.scrollTop,
+});
+const edits = createEditorHistory(editorState());
+function syncHistory() {
+  $('undo').disabled = !edits.canUndo;
+  $('redo').disabled = !edits.canRedo;
+  dirty = edits.dirty;
+}
+
+function refreshEditor() {
+  syncHistory();
   count();
   updateOutlineMenu();
-  $('auto').textContent = '• Unsaved changes';
+  $('auto').textContent = dirty ? '• Unsaved' : '';
+  $('auto').title = '';
   resizeTa();
   clearTimeout(previewTimer);
   previewTimer = setTimeout(updatePreview, 220);
   clearTimeout(timer);
+  if (cur) return;
+  if (!dirty) return wipeLocal();
   timer = setTimeout(() => {
-    if (cur) return;
     const d = formData();
     try {
       if (d.title || d.content) {
-        localStorage.setItem(KEY, JSON.stringify(d));
-        const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-        $('auto').textContent = `• Autosaved locally (${nowStr})`;
+        localStorage.setItem(KEY, JSON.stringify({ ...d, slugTouched }));
+        $('auto').textContent = '• Saved locally';
+        $('auto').title = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
       } else {
         wipeLocal();
         $('auto').textContent = '';
       }
     } catch (e) {}
   }, 500);
-};
+}
 
-['title', 'content', 'excerpt'].forEach(id => { $(id).addEventListener('input', mark); });
-$('title').addEventListener('input', () => { if (!slugTouched) $('slug').value = slugify($('title').value); });
-$('slug').addEventListener('input', () => { slugTouched = true; mark(); });
+function mark(from, type) {
+  if (edits.record(editorState(), from, from && selection($(from.id)), type)) refreshEditor();
+}
+
+function moveHistory(redo) {
+  const result = edits.move(redo);
+  if (!result) return;
+  const { state, selection: caret } = result;
+  for (const id of fields) {
+    if ($(id).value !== state[id]) $(id).value = state[id];
+  }
+  slugTouched = state.slugTouched;
+  setTagsSelection(state.tags);
+  refreshEditor();
+  if (caret && !$(caret.id).hidden) {
+    const el = $(caret.id);
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(caret.start, caret.end, caret.direction);
+    el.scrollTop = caret.scrollTop;
+  }
+}
+
+$('undo').onclick = () => moveHistory(false);
+$('redo').onclick = () => moveHistory(true);
+for (const id of fields) {
+  const el = $(id);
+  let before;
+  el.addEventListener('beforeinput', e => {
+    if (e.cancelable && (e.inputType === 'historyUndo' || e.inputType === 'historyRedo')) {
+      e.preventDefault();
+      moveHistory(e.inputType === 'historyRedo');
+      return;
+    }
+    before = selection(el);
+  });
+  el.addEventListener('input', e => {
+    if (id === 'title' && !slugTouched) $('slug').value = slugify(el.value);
+    if (id === 'slug') slugTouched = true;
+    mark(before || selection(el), e.inputType);
+    before = null;
+  });
+}
 $('title').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); ta.focus(); }
 });
@@ -397,29 +452,35 @@ function restoreLocal() {
     ta.value = d.content ? d.content : '';
     setTagsSelection(d.tags && d.tags.length ? d.tags : (d.tag ? [d.tag] : [DEFAULT_TAGS[0]]));
     $('excerpt').value = d.excerpt || '';
-    slugTouched = !!d.slug; $('slug').value = d.slug || slugify(d.title || '');
-    dirty = true; count(); updateOutlineMenu(); resizeTa(); toast('Restored unsaved local draft.');
+    slugTouched = d.slugTouched ?? !!d.slug; $('slug').value = d.slug || slugify(d.title || '');
+    edits.reset(editorState(), true);
+    syncHistory(); count(); updateOutlineMenu(); resizeTa(); toast('Restored unsaved local draft.');
   } catch (e) {}
 }
 addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; }});
+
+// setRangeText does not dispatch input. Record each formatting action as a single edit.
+function replaceText(text, start = ta.selectionStart, end = ta.selectionEnd, mode = 'end') {
+  const from = selection(ta);
+  ta.setRangeText(text, start, end, mode);
+  ta.focus({ preventScroll: true });
+  mark(from);
+}
 
 const wrap = m => {
   const parts = m.split('|');
   const s = ta.selectionStart; const x = ta.selectionEnd;
   let text = ta.value.slice(s, x); if (!text) text = 'text';
-  ta.setRangeText(parts[0] + text + parts[1], s, x, 'select');
-  ta.focus(); mark();
+  replaceText(parts[0] + text + parts[1], s, x, 'select');
 };
 
 $('tool').onclick = e => {
+  if (e.target.closest('#more-tools button')) $('more-tools').open = false;
   const btn = e.target.closest('button[data-md]');
   if (btn) wrap(btn.dataset.md);
 };
 
-$('hr-btn').onclick = () => {
-  ta.setRangeText('\n\n---\n\n', ta.selectionStart, ta.selectionEnd, 'end');
-  ta.focus(); mark();
-};
+$('hr-btn').onclick = () => replaceText('\n\n---\n\n');
 
 // Smart Paste: Pasting a URL over selected text makes [text](url); pasting a standalone image URL embeds ![image](url)
 ta.addEventListener('paste', e => {
@@ -429,8 +490,7 @@ ta.addEventListener('paste', e => {
   if (s !== x) {
     e.preventDefault();
     const sel = ta.value.slice(s, x);
-    ta.setRangeText(`[${sel}](${clip})`, s, x, 'end');
-    mark();
+    replaceText(`[${sel}](${clip})`);
     return;
   }
   const isImageUrl = /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//i.test(clip)
@@ -438,15 +498,17 @@ ta.addEventListener('paste', e => {
   if (isImageUrl) {
     e.preventDefault();
     const optUrl = optimizeCloudinaryUrl(clip);
-    ta.setRangeText(`\n\n![image](${optUrl})\n\n`, s, x, 'end');
-    mark();
+    replaceText(`\n\n![image](${optUrl})\n\n`);
     toast('Image embedded.');
   }
 });
 
 const SHORT = { b: '**|**', i: '*|*', k: '[|](https://)' };
 ta.addEventListener('keydown', e => {
-  if (e.key === 'Tab') { e.preventDefault(); return wrap('  |'); }
+  if (e.key === 'Tab' && !e.shiftKey) {
+    e.preventDefault();
+    return replaceText('  ' + ta.value.slice(ta.selectionStart, ta.selectionEnd));
+  }
   let k = e.key ? e.key.toLowerCase() : '';
   if ((e.ctrlKey || e.metaKey) && SHORT[k]) { e.preventDefault(); return wrap(SHORT[k]); }
   
@@ -457,9 +519,8 @@ ta.addEventListener('keydown', e => {
   e.preventDefault();
   if (mMatch[4]) {
     let bullet = mMatch[2] ? mMatch[2] : (parseInt(mMatch[3], 10) + 1) + '.';
-    ta.setRangeText('\n' + mMatch[1] + bullet + ' ', p, p, 'end');
-  } else ta.setRangeText('', ls, p, 'end');
-  mark();
+    replaceText('\n' + mMatch[1] + bullet + ' ');
+  } else replaceText('', ls, p);
 });
 
 // Image Upload
@@ -468,8 +529,7 @@ $('img').onclick = async () => {
   if (!r) return;
   let url = r.u ? optimizeCloudinaryUrl(r.u.replace(/\s/g, '%20')) : '';
   if (!/^(https:\/\/|\/)/.test(url)) return toast('Address must start with https:// or /', 'error');
-  ta.setRangeText(`\n\n![${r.a ? r.a : 'image'}](${url})\n\n`, ta.selectionStart, ta.selectionEnd, 'end');
-  ta.focus(); mark();
+  replaceText(`\n\n![${r.a ? r.a : 'image'}](${url})\n\n`);
 };
 
 // Zen & Split Preview
@@ -498,20 +558,21 @@ $('prev').onclick = () => {
   if (!pv.hidden) updatePreview();
 };
 
-$('tbl').onclick = () => { ta.setRangeText('\n\n| Column 1 | Column 2 |\n| --- | --- |\n| Point | Analysis |\n\n', ta.selectionStart, ta.selectionEnd, 'end'); ta.focus(); mark(); };
+$('tbl').onclick = () => replaceText('\n\n| Column 1 | Column 2 |\n| --- | --- |\n| Point | Analysis |\n\n');
 
 $('imp').onclick = () => $('mdfile').click();
 $('mdfile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     let t = await f.text();
+    const from = selection(ta);
     const h = t.match(/^#[ \t]+(.+)\r?\n+/);
     if (h && !$('title').value.trim()) {
       $('title').value = h[1].trim();
       if (!slugTouched) $('slug').value = slugify($('title').value);
       t = t.slice(h[0].length);
     }
-    ta.value = t; mark(); resizeTa(); toast('Markdown loaded.');
+    ta.value = t; mark(from); toast('Markdown loaded.');
   } catch (err) { toast('Failed to read file.', 'error'); }
 };
 
@@ -540,13 +601,16 @@ const editing = (coll, id, titleStr) => {
   $('draft').hidden = coll === 'notes';
 };
 
-function reset() {
-  cur = null; dirty = false; clearTimeout(timer); wipeLocal();
+function reset({ keepLocal = false } = {}) {
+  cur = null; clearTimeout(timer); clearTimeout(previewTimer);
+  if (!keepLocal) wipeLocal();
+  pv.replaceChildren();
   pv.hidden = true; ta.hidden = false; $('workspace').classList.remove('split'); $('prev').innerHTML = '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-columns"></use></svg> Preview';
   $('title').value = ''; ta.value = ''; setTagsSelection([DEFAULT_TAGS[0]]); $('auto').textContent = '';
   $('slug').value = ''; $('excerpt').value = ''; slugTouched = false;
   $('editing').hidden = true; $('pub').innerHTML = '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg> Publish'; $('draft').hidden = false;
-  count(); updateOutlineMenu(); resizeTa();
+  edits.reset(editorState());
+  syncHistory(); count(); updateOutlineMenu(); resizeTa();
 }
 
 $('clear-btn').onclick = async () => {
@@ -583,17 +647,24 @@ async function save(kind) {
 
   const wanted = slugify(d.slug) || slugify(d.title) || 'essay';
   d.slug = uniqueSlug(wanted, cur ? cur.id : null);
-  $('slug').value = d.slug;
+  if ($('slug').value !== d.slug) {
+    const from = selection($('slug'));
+    $('slug').value = d.slug;
+    mark(from);
+  }
   if (d.slug !== wanted) toast(`That link was already used, so this one is ${ESSAY_PATH}/${d.slug}`);
 
   const btns = [$('pub'), $('draft')]; btns.forEach(b => { b.disabled = true; });
   try {
     const t = serverTimestamp();
     if (kind === 'draft') {
+      const snapshot = editorState();
       let id = (cur && cur.coll === 'drafts') ? cur.id : null;
       if (id) await updateDoc(doc(db, 'drafts', id), { ...d, updatedAt: t });
       else { const ref = await addDoc(collection(db, 'drafts'), { ...d, updatedAt: t }); id = ref.id; }
-      dirty = false; clearTimeout(timer); wipeLocal(); $('auto').textContent = '• Saved to Drafts';
+      edits.markSaved(snapshot);
+      syncHistory(); clearTimeout(timer); wipeLocal();
+      $('auto').textContent = dirty ? '• Unsaved' : '• Saved to Drafts';
       editing('drafts', id, d.title); toast('Draft saved.');
     } else {
       if (cur && cur.coll === 'notes') {
@@ -635,17 +706,23 @@ $('pub').onclick = () => save('pub');
 $('draft').onclick = () => save('draft');
 
 addEventListener('keydown', e => {
-  if (e.key === 'Escape' && document.body.classList.contains('zen-mode') && !dlg.open) {
+  if (dlg.open || $('app').hidden || $('t-write').hidden || e.isComposing) return;
+  const menu = document.querySelector('.tool details[open]');
+  if (e.key === 'Escape' && menu) {
+    menu.open = false;
+    menu.querySelector('summary').focus({ preventScroll: true });
+    return;
+  }
+  if (e.key === 'Escape' && document.body.classList.contains('zen-mode')) {
     toggleZen(false);
     return;
   }
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-    if (!dlg.open && !$('app').hidden && !$('t-write').hidden) { e.preventDefault(); save('pub'); }
-  }
-  let k = e.key ? e.key.toLowerCase() : '';
-  if ((e.ctrlKey || e.metaKey) && k === 's') {
-    if (!$('app').hidden && !$('t-write').hidden) { e.preventDefault(); save((cur && cur.coll === 'notes') ? 'pub' : 'draft'); }
-  }
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented) return;
+  const key = e.key.toLowerCase();
+  if (!['z', 'y', 'enter', 's'].includes(key)) return;
+  e.preventDefault();
+  if (key === 'z' || key === 'y') moveHistory(key === 'y' || e.shiftKey);
+  else save(key === 'enter' || cur?.coll === 'notes' ? 'pub' : 'draft');
 });
 
 /* ---------- notes + drafts list ---------- */
@@ -888,6 +965,8 @@ document.addEventListener('click', async e => {
       setTagsSelection(tagsOf(n));
       $('excerpt').value = n.excerpt || '';
       $('slug').value = slugFor(n, coll); slugTouched = true;
+      edits.reset(editorState());
+      syncHistory();
       editing(coll, id, n.title || 'Untitled');
       count(); updateOutlineMenu(); showTab('write');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -937,6 +1016,7 @@ document.addEventListener('click', async e => {
 
 /* ---------- start ---------- */
 onAuthStateChanged(auth, u => {
+  if (!u && !$('app').hidden) reset({ keepLocal: true });
   $('boot').hidden = true;
   $('auth').hidden = (u !== null); $('app').hidden = (u === null);
   if (u) { loadNotes(); loadMsgs(); restoreLocal(); } 

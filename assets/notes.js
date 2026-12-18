@@ -140,6 +140,7 @@ function syncContinueReading() {
     const note = notes.find((n) => n.id === id);
     if (!note || !matches(note, [])) continue;
     link.href = (note.href || `${ESSAY_PATH}/${note.slug}`) + RESUME_HASH;
+    link.title = note.title;
     link.querySelector(".continue-title").textContent = note.title;
     link.querySelector(".continue-percent").textContent = Math.min(99, Math.round(progress * 100)) + "%";
     link.hidden = false;
@@ -234,9 +235,18 @@ async function openList() {
   if (listBound) return;
   listBound = true;
 
-  window.addEventListener("pageshow", (e) => { if (e.persisted) syncContinueReading(); });
+  // A reader may bookmark or finish an essay in another tab or before pressing Back.
+  function syncReadingList() {
+    saved = readSaved();
+    const count = $("saved-pill-count");
+    if (count) count.textContent = notes.filter((n) => saved.includes(n.id)).length;
+    if (activeFilter === "saved") applyFilters(false);
+    else syncContinueReading();
+  }
+  window.addEventListener("pageshow", (e) => { if (e.persisted) syncReadingList(); });
   window.addEventListener("storage", (e) => {
-    if (e.key === READING_KEY || e.key === null) syncContinueReading();
+    if (e.key === "savedNotes" || e.key === null) syncReadingList();
+    else if (e.key === READING_KEY) syncContinueReading();
   });
 
   filterBar.addEventListener("click", (e) => {
