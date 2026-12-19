@@ -58,6 +58,16 @@ test('saving preserves history and opening a different document clears it', () =
   assert.equal(history.canUndo, false);
 });
 
+test('visual undo distinguishes structures with the same Markdown', () => {
+  const paragraph = { eq(other) { return this === other; } };
+  const before = { ...blank, visualDoc: paragraph };
+  const after = { ...blank, visualDoc: { ...paragraph } };
+  const history = createEditorHistory(before);
+  assert.equal(history.record(after), true);
+  assert.equal(history.move().state, before);
+  assert.equal(history.move(true).state, after);
+});
+
 test('the history retains only the latest 100 steps', () => {
   const history = createEditorHistory(blank);
   for (let i = 1; i <= 105; i++) history.record({ ...blank, content: String(i) });

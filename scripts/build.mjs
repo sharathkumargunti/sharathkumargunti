@@ -9,12 +9,13 @@
 //   notes-index.json      list data for /notes and the home page
 //   search-index.json     plain text used by the search box (loaded on demand)
 //   sitemap.xml, rss.xml
-//   assets/vendor/        pinned marked + dompurify copied from node_modules
+//   assets/vendor/        reader libraries and the admin-only visual editor
 //   notes.html, index.html, about.html, privacy.html   SSR marker regions filled in
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildEditor } from './build-editor.mjs';
 
 import { firebaseConfig, SITE } from '../assets/firebase-config.js';
 import { SPRITE } from '../assets/icons.js';
@@ -507,6 +508,7 @@ export async function createRenderer(site = SITE) {
 }
 
 async function main() {
+  await buildEditor();
   const projectId = process.env.FIREBASE_PROJECT_ID || firebaseConfig.projectId;
   const apiKey = process.env.FIREBASE_API_KEY || firebaseConfig.apiKey;
   const base = process.env.FIRESTORE_REST_BASE || 'https://firestore.googleapis.com';

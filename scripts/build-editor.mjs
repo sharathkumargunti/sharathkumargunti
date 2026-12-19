@@ -1,0 +1,48 @@
+// Local ESM bundle for the admin page. No editor scripts are loaded by readers.
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+
+export async function buildEditor() {
+  const { build } = await import('esbuild');
+  const bundle = await build({
+    absWorkingDir: root, bundle: true, format: 'esm', platform: 'browser',
+    target: 'es2022', minify: true, metafile: true, write: false,
+    stdin: {
+      resolveDir: root,
+      contents: [
+        "export { Editor } from '@tiptap/core'",
+        "export { Selection } from '@tiptap/pm/state'",
+        "export { StarterKit } from '@tiptap/starter-kit'",
+        "export { Markdown } from '@tiptap/markdown'",
+        "export { Image } from '@tiptap/extension-image'",
+        "export { TableKit } from '@tiptap/extension-table'",
+      ].join('\n'),
+    },
+  });
+
+  // Ship attribution alongside the code, including transitive dependencies.
+  const packages = new Set();
+  for (const file of Object.keys(bundle.metafile.inputs)) {
+    const dir = file.match(/^.*node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0];
+    if (dir) packages.add(dir);
+  }
+  const licenses = [];
+  for (const dir of [...packages].sort()) {
+    const { name, version, license } = JSON.parse(await readFile(path.join(root, dir, 'package.json')));
+    let notice;
+    for (const file of ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'license', 'LICENSE-MIT']) {
+      try { notice = await readFile(path.join(root, dir, file), 'utf8'); break; }
+      catch (error) { if (error.code !== 'ENOENT') throw error; }
+    }
+    licenses.push(name + ' ' + version + ' (' + license + ')\n' + (notice || ''));
+  }
+  const dest = path.join(root, 'assets/vendor');
+  await mkdir(dest, { recursive: true });
+  await writeFile(path.join(dest, 'writing.js'), '// Licenses in writing-licenses.txt\n' + bundle.outputFiles[0].text);
+  await writeFile(path.join(dest, 'writing-licenses.txt'), licenses.join('\n\n'));
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await buildEditor();

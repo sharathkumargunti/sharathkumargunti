@@ -4,6 +4,7 @@ const typing = new Set(['insertText', 'insertCompositionText', 'deleteContentBac
 function same(a, b) {
   return a === b || (!!b && a.title === b.title && a.slug === b.slug && a.slugTouched === b.slugTouched &&
     a.excerpt === b.excerpt && a.content === b.content &&
+    (!a.visualDoc || !b.visualDoc || a.visualDoc.eq(b.visualDoc)) &&
     a.tags.length === b.tags.length && a.tags.every((tag, i) => tag === b.tags[i]));
 }
 

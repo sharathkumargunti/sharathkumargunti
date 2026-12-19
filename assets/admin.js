@@ -243,9 +243,16 @@ tabs.forEach(b => { b.onclick = () => showTab(b.dataset.tab); });
 /* ---------- editor ---------- */
 const ta = $('content');
 const pv = $('preview');
+const host = $('visual');
+const workspace = $('workspace');
+const modeButton = $('editor-mode');
+let visual, rich = false;
+let sourceSnapshot;
+const focusBody = () => rich ? visual.focus() : ta.focus();
 let cur = null, dirty = false, timer, previewTimer;
 
 const resizeTa = () => {
+  if (ta.hidden) return;
   if ($('workspace').classList.contains('split')) {
     ta.style.height = 'auto';
     return;
@@ -255,40 +262,84 @@ const resizeTa = () => {
   ta.style.height = Math.max(540, ta.scrollHeight + 4) + 'px';
   window.scrollTo({ top: scrollPos, behavior: 'instant' });
 };
-window.addEventListener('resize', () => {
-  if (!pv.hidden) {
-    const w = $('workspace');
-    if (window.innerWidth >= 768) {
-      ta.hidden = false;
-      w.classList.add('split');
-      $('prev').innerHTML = '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-eye-slash"></use></svg> Close';
-    } else {
-      ta.hidden = true;
-      w.classList.remove('split');
-      $('prev').innerHTML = '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-edit"></use></svg> Edit';
-    }
-  }
+function layoutEditor() {
+  const split = !pv.hidden && window.innerWidth >= 768;
+  const previewOnly = !pv.hidden && !split;
+  ta.hidden = rich || previewOnly;
+  host.hidden = !rich || previewOnly;
+  workspace.classList.toggle('split', split);
+  workspace.classList.toggle('preview-only', previewOnly);
+  const icon = pv.hidden ? 'columns' : split ? 'eye-slash' : 'edit';
+  const label = pv.hidden ? 'Preview' : split ? 'Close' : 'Edit';
+  $('prev').innerHTML = `<svg class="ic" aria-hidden="true"><use href="#i-${icon}"></use></svg> ${label}`;
   resizeTa();
-});
+}
+window.addEventListener('resize', layoutEditor);
+for (const pane of [ta, host]) {
+  pane.addEventListener('scroll', () => {
+    if (!workspace.classList.contains('split') || pane.hidden) return;
+    const range = pane.scrollHeight - pane.clientHeight;
+    if (range > 0) pv.scrollTop = pane.scrollTop / range * (pv.scrollHeight - pv.clientHeight);
+  });
+}
 
-// Proportional Scroll Sync in Split Preview Mode
-ta.addEventListener('scroll', () => {
-  if (pv.hidden || !$('workspace').classList.contains('split')) return;
-  const maxTa = ta.scrollHeight - ta.clientHeight;
-  const maxPv = pv.scrollHeight - pv.clientHeight;
-  if (maxTa > 0 && maxPv > 0) {
-    pv.scrollTop = (ta.scrollTop / maxTa) * maxPv;
+function setMode(enabled) {
+  rich = enabled;
+  if (rich) visual.paint();
+  else {
+    for (const el of $('tool').querySelectorAll('[data-format], #hr-btn, #img')) {
+      el.removeAttribute('aria-pressed');
+      el.disabled = false;
+    }
+    $('table-tools').hidden = true;
+    $('tbl').hidden = false;
   }
-});
+  modeButton.querySelector('span').textContent = rich ? 'Edit Markdown' : 'Visual editor';
+  modeButton.querySelector('use').setAttribute('href', rich ? '#i-code' : '#i-edit');
+  layoutEditor();
+}
+
+// Keep the original source untouched until a visual edit actually changes it.
+function loadBody(markdown, doc) {
+  ta.value = markdown;
+  sourceSnapshot = null;
+  if (!rich) return;
+  try {
+    visual.load(markdown, doc);
+  } catch (error) {
+    console.warn('Could not parse this document in the visual editor.', error);
+    setMode(false);
+    toast('Opened in Markdown to preserve the original text.', 'error');
+  }
+}
+
+modeButton.onclick = () => {
+  if (rich) {
+    sourceSnapshot = { text: ta.value, caret: visual.selection() };
+    setMode(false);
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(0, 0);
+    ta.scrollTop = 0;
+  } else {
+    setMode(true);
+    if (sourceSnapshot?.text === ta.value) visual.restore(sourceSnapshot.caret);
+    else {
+      loadBody(ta.value);
+      focusBody();
+    }
+    sourceSnapshot = null;
+  }
+  count();
+  updateOutlineMenu();
+};
 
 // Build Live Section Outline Menu for quick cursor jumping
 function updateOutlineMenu() {
   const menu = $('outline-menu');
-  const lines = ta.value.split('\n');
   let pos = 0;
-  const items = [];
+  const items = rich ? visual.headings() : [];
 
-  lines.forEach(line => {
+  if (!rich) ta.value.split('\n').forEach(line => {
     const m = line.match(/^(#{2,3})\s+(.+)$/);
     if (m) {
       items.push({ level: m[1].length, text: m[2].trim(), index: pos });
@@ -297,7 +348,7 @@ function updateOutlineMenu() {
   });
 
   if (items.length === 0) {
-    menu.innerHTML = `<div class="outline-empty">Add ## headings to build an outline</div>`;
+    menu.innerHTML = `<div class="outline-empty">Add a heading to build an outline</div>`;
     return;
   }
 
@@ -311,12 +362,13 @@ $('outline-menu').addEventListener('click', e => {
   if (!btn) return;
   const idx = parseInt(btn.dataset.jump, 10);
   $('outline-dropdown').removeAttribute('open');
-  if (ta.hidden) {
+  if (workspace.classList.contains('preview-only')) {
     const index = Array.from(btn.parentElement.children).indexOf(btn);
     const heading = pv.querySelectorAll('.nbody h2, .nbody h3')[index];
     if (heading) pv.scrollTop += heading.getBoundingClientRect().top - pv.getBoundingClientRect().top - 20;
     return;
   }
+  if (rich) return visual.jump(idx);
   ta.focus({ preventScroll: true });
   ta.setSelectionRange(idx, idx);
   const ratio = idx / Math.max(1, ta.value.length);
@@ -344,8 +396,9 @@ const updatePreview = () => {
 };
 
 const count = () => {
-  const w = words(ta.value);
-  const p = paras(ta.value);
+  const text = rich ? visual.text() : ta.value;
+  const w = words(text);
+  const p = paras(text);
   $('count').textContent = `${w} ${w === 1 ? 'word' : 'words'} • ${Math.max(1, Math.round(w / 200))} min read`;
   $('count').title = `${p} ${p === 1 ? 'paragraph' : 'paragraphs'}`;
 };
@@ -357,6 +410,7 @@ const fields = ['title', 'slug', 'excerpt', 'content'];
 const editorState = () => ({
   title: $('title').value, slug: $('slug').value, slugTouched,
   excerpt: $('excerpt').value, content: ta.value, tags: [...selectedTags],
+  visualDoc: rich ? visual.doc : null,
 });
 const selection = el => ({
   id: el.id, start: el.selectionStart, end: el.selectionEnd, direction: el.selectionDirection, scrollTop: el.scrollTop,
@@ -395,8 +449,8 @@ function refreshEditor() {
   }, 500);
 }
 
-function mark(from, type) {
-  if (edits.record(editorState(), from, from && selection($(from.id)), type)) refreshEditor();
+function mark(from, type, to = from && selection($(from.id))) {
+  if (edits.record(editorState(), from, to, type)) refreshEditor();
 }
 
 function moveHistory(redo) {
@@ -404,12 +458,18 @@ function moveHistory(redo) {
   if (!result) return;
   const { state, selection: caret } = result;
   for (const id of fields) {
-    if ($(id).value !== state[id]) $(id).value = state[id];
+    if (id === 'content') {
+      if (ta.value !== state.content || (rich && state.visualDoc && visual.doc !== state.visualDoc)) {
+        loadBody(state.content, state.visualDoc);
+      }
+    } else if ($(id).value !== state[id]) $(id).value = state[id];
   }
   slugTouched = state.slugTouched;
   setTagsSelection(state.tags);
   refreshEditor();
-  if (caret && !$(caret.id).hidden) {
+  if (caret?.id === host.id && !host.hidden) {
+    visual.restore(caret);
+  } else if (caret && !$(caret.id).hidden) {
     const el = $(caret.id);
     el.focus({ preventScroll: true });
     el.setSelectionRange(caret.start, caret.end, caret.direction);
@@ -438,7 +498,7 @@ for (const id of fields) {
   });
 }
 $('title').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); ta.focus(); }
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); focusBody(); }
 });
 
 function restoreLocal() {
@@ -449,7 +509,7 @@ function restoreLocal() {
     const d = JSON.parse(rawData);
     if (!d || (!d.title && !d.content)) return;
     $('title').value = d.title ? d.title : '';
-    ta.value = d.content ? d.content : '';
+    loadBody(d.content || '');
     setTagsSelection(d.tags && d.tags.length ? d.tags : (d.tag ? [d.tag] : [DEFAULT_TAGS[0]]));
     $('excerpt').value = d.excerpt || '';
     slugTouched = d.slugTouched ?? !!d.slug; $('slug').value = d.slug || slugify(d.title || '');
@@ -474,13 +534,19 @@ const wrap = m => {
   replaceText(parts[0] + text + parts[1], s, x, 'select');
 };
 
+// Preserve the current selection while a formatting button is pressed.
+$('tool').addEventListener('mousedown', e => {
+  if (rich && e.target.closest('.format-tools button, #undo, #redo')) e.preventDefault();
+});
 $('tool').onclick = e => {
   if (e.target.closest('#more-tools button')) $('more-tools').open = false;
-  const btn = e.target.closest('button[data-md]');
-  if (btn) wrap(btn.dataset.md);
+  const btn = e.target.closest('button[data-format], button[data-table]');
+  if (!btn) return;
+  if (rich) visual.command(btn.dataset.format || btn.dataset.table);
+  else if (btn.dataset.md) wrap(btn.dataset.md);
 };
 
-$('hr-btn').onclick = () => replaceText('\n\n---\n\n');
+$('hr-btn').onclick = () => rich ? visual.command('divider') : replaceText('\n\n---\n\n');
 
 // Smart Paste: Pasting a URL over selected text makes [text](url); pasting a standalone image URL embeds ![image](url)
 ta.addEventListener('paste', e => {
@@ -529,7 +595,8 @@ $('img').onclick = async () => {
   if (!r) return;
   let url = r.u ? optimizeCloudinaryUrl(r.u.replace(/\s/g, '%20')) : '';
   if (!/^(https:\/\/|\/)/.test(url)) return toast('Address must start with https:// or /', 'error');
-  replaceText(`\n\n![${r.a ? r.a : 'image'}](${url})\n\n`);
+  if (rich) visual.image(url, r.a || 'image');
+  else replaceText(`\n\n![${r.a ? r.a : 'image'}](${url})\n\n`);
 };
 
 // Zen & Split Preview
@@ -542,37 +609,31 @@ const toggleZen = (forceState) => {
 $('zen').onclick = () => toggleZen();
 
 $('prev').onclick = () => {
-  const w = $('workspace');
-  const isDesktop = window.innerWidth >= 768;
-  
   pv.hidden = !pv.hidden;
-  if (isDesktop) {
-    ta.hidden = false;
-    if (pv.hidden) { w.classList.remove('split'); $('prev').innerHTML = '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-columns"></use></svg> Preview'; } 
-    else { w.classList.add('split'); $('prev').innerHTML = '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-eye-slash"></use></svg> Close'; }
-  } else {
-    ta.hidden = !pv.hidden; w.classList.remove('split');
-    $('prev').innerHTML = pv.hidden ? '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-eye"></use></svg> Preview' : '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-edit"></use></svg> Edit';
-  }
-  resizeTa();
+  layoutEditor();
   if (!pv.hidden) updatePreview();
 };
 
-$('tbl').onclick = () => replaceText('\n\n| Column 1 | Column 2 |\n| --- | --- |\n| Point | Analysis |\n\n');
+$('tbl').onclick = () => rich ? visual.command('table') :
+  replaceText('\n\n| Column 1 | Column 2 |\n| --- | --- |\n| Point | Analysis |\n\n');
 
 $('imp').onclick = () => $('mdfile').click();
 $('mdfile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     let t = await f.text();
-    const from = selection(ta);
-    const h = t.match(/^#[ \t]+(.+)\r?\n+/);
+    const from = rich ? visual.selection() : selection(ta);
+    // Read the title and optional topic line produced by our Markdown exporter.
+    const h = t.match(/^#[ \t]+(.+)\r?\n(?:Tags:[ \t]+(.+)\r?\n(?=\r?\n))?(?:\r?\n)*/);
     if (h && !$('title').value.trim()) {
       $('title').value = h[1].trim();
       if (!slugTouched) $('slug').value = slugify($('title').value);
+      if (h[2]) setTagsSelection(h[2].split(','));
       t = t.slice(h[0].length);
     }
-    ta.value = t; mark(from); toast('Markdown loaded.');
+    loadBody(t);
+    mark(from, null, rich ? visual.selection() : selection(ta));
+    toast('Markdown loaded.');
   } catch (err) { toast('Failed to read file.', 'error'); }
 };
 
@@ -605,8 +666,10 @@ function reset({ keepLocal = false } = {}) {
   cur = null; clearTimeout(timer); clearTimeout(previewTimer);
   if (!keepLocal) wipeLocal();
   pv.replaceChildren();
-  pv.hidden = true; ta.hidden = false; $('workspace').classList.remove('split'); $('prev').innerHTML = '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-columns"></use></svg> Preview';
-  $('title').value = ''; ta.value = ''; setTagsSelection([DEFAULT_TAGS[0]]); $('auto').textContent = '';
+  pv.hidden = true;
+  if (visual) setMode(true);
+  else layoutEditor();
+  $('title').value = ''; loadBody(''); setTagsSelection([DEFAULT_TAGS[0]]); $('auto').textContent = '';
   $('slug').value = ''; $('excerpt').value = ''; slugTouched = false;
   $('editing').hidden = true; $('pub').innerHTML = '<svg class="ic" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg> Publish'; $('draft').hidden = false;
   edits.reset(editorState());
@@ -961,7 +1024,7 @@ document.addEventListener('click', async e => {
       if (dirty) { const c = await ask({ title: 'Replace editor?', text: 'Unsaved edits will be lost.', ok: 'Replace', danger: true }); if (!c) return; }
       reset();
       $('title').value = n.title || '';
-      ta.value = n.content || '';
+      loadBody(n.content || '');
       setTagsSelection(tagsOf(n));
       $('excerpt').value = n.excerpt || '';
       $('slug').value = slugFor(n, coll); slugTouched = true;
@@ -1015,6 +1078,24 @@ document.addEventListener('click', async e => {
 });
 
 /* ---------- start ---------- */
+// If an old or offline build lacks the editor bundle the Markdown workflow stays usable.
+try {
+  const { createVisualEditor } = await import('./visual-editor.js');
+  visual = createVisualEditor({
+    host, toolbar: $('tool'), ask, toast, undo: moveHistory,
+    save: publish => save(publish || cur?.coll === 'notes' ? 'pub' : 'draft'),
+    change(markdown, from, to, type) {
+      ta.value = markdown;
+      mark(from, type, to);
+    },
+  });
+  modeButton.hidden = false;
+  setMode(true);
+  edits.reset(editorState());
+} catch (error) {
+  console.warn('Starting the Markdown editor because visual editing is unavailable.', error);
+}
+
 onAuthStateChanged(auth, u => {
   if (!u && !$('app').hidden) reset({ keepLocal: true });
   $('boot').hidden = true;
