@@ -7,7 +7,7 @@ import {
   ESSAY_PATH, esc, tagsOf, toIso, bylineDate, readingMinutes, makeExcerpt, roughPlainFromMarkdown, stripHtml,
   baseSlug, assignSlugs, noteCardMarkup, filterBarMarkup, articleMarkup, addHeadingIds, tocMarkup, purifyHook, relatedNotes,
 } from "/assets/util.js";
-import { enhanceArticle, initArticleUi, syncBookmark, syncCardBookmarks, toggleBookmark } from "/assets/article.js";
+import { enhanceArticle, initArticleUi, syncBookmark } from "/assets/article.js";
 import { readPositions, READING_KEY, RESUME_HASH } from "/assets/reading.js";
 
 const $ = (id) => document.getElementById(id);
@@ -181,7 +181,6 @@ function applyFilters(animate = true) {
     listEl.innerHTML = filtered
       .map((n, i) => noteCardMarkup(n, { featured: featuredOn && i === 0, index: i, animate }))
       .join("");
-    syncCardBookmarks(listEl, saved);
   }
   listEl.setAttribute("aria-busy", "false");
 
@@ -286,7 +285,6 @@ async function openList() {
   // swapping the DOM would restart the entrance and make the cards flash twice.
   const keepSsrCards = ssr && activeFilter === "all" && !searchText && listEl.querySelector(".note-card");
   if (keepSsrCards) {
-    syncCardBookmarks(listEl, saved);
     listEl.dataset.motion = view ? "return" : "enter";
     listEl.dataset.ready = "1";
     listEl.setAttribute("aria-busy", "false");
@@ -307,10 +305,7 @@ async function openList() {
     const count = $("saved-pill-count");
     if (count) count.textContent = notes.filter((n) => saved.includes(n.id)).length;
     if (activeFilter === "saved") applyFilters(false);
-    else {
-      syncCardBookmarks(listEl, saved);
-      syncContinueReading();
-    }
+    else syncContinueReading();
   }
   window.addEventListener("pageshow", (e) => {
     if (!e.persisted) return;
@@ -332,19 +327,6 @@ async function openList() {
   });
 
   listEl.addEventListener("click", (e) => {
-    const bookmark = e.target.closest(".card-save");
-    if (bookmark) {
-      const card = bookmark.closest(".note-card");
-      const index = Array.prototype.indexOf.call(listEl.children, card);
-      if (!toggleBookmark(card.dataset.id)) return;
-      syncReadingList();
-      if (activeFilter === "saved") {
-        // Removing a saved card should leave keyboard focus on a useful control.
-        const next = listEl.children[index] || listEl.lastElementChild;
-        next?.querySelector(".card-save, #clear-filters")?.focus({ preventScroll: true });
-      }
-      return;
-    }
     if (!e.target.closest("#clear-filters")) return;
     activeFilter = "all";
     rawQuery = "";

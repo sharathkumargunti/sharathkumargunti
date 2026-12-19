@@ -58,19 +58,21 @@ test('the folded contents and the sticky menu link to the same sections', () => 
   assert.equal(tocMarkup([], 'inline'), '');
 });
 
-test('each card has a standalone link and an independent save button hidden until enhanced', () => {
+test('Notes cards keep their link and only related cards opt into a save button', () => {
   const note = { id: 'a"b', slug: 'sample', title: 'A & B', mins: 3, tags: ['Design'] };
   const html = noteCardMarkup(note);
   assert.match(html, /data-id="a&#34;b"/);
   assert.match(html, /<h3><a class="note-link" href="\/essays\/sample">A &#38; B<\/a><\/h3>/);
-  assert.match(html, /<button type="button" class="card-save" hidden><\/button>/);
-  assert.doesNotMatch(html, /<a [^>]*>.*<button.*<\/a>/s);
+  assert.doesNotMatch(html, /<button/);
+  const related = noteCardMarkup(note, { showSave: true });
+  assert.match(related, /<button type="button" class="card-save" hidden><\/button>/);
+  assert.doesNotMatch(related, /<a [^>]*>.*<button.*<\/a>/s);
 });
 
 test('cards in the fallback reader retain their supplied URL when rendered without animation', () => {
   const html = noteCardMarkup({ id: 'a', href: '/notes?id=a', title: 'Sample', mins: 2 }, { animate: false });
   assert.match(html, /href="\/notes\?id=a"/);
-  assert.match(html, /class="card-save"/);
+  assert.doesNotMatch(html, /class="card-save"/);
   assert.doesNotMatch(html, /animate-in/);
 });
 
@@ -191,6 +193,7 @@ test('build writes pages, indexes and fills the markers; refuses an empty site',
   assert.match(notesHtml, /id="notes-list" aria-busy="false"/);
   assert.match(notesHtml, /id="ssr-notes">\[\{"id":"n2"/);
   assert.match(notesHtml, /class="note-card featured animate-in"/);
+  assert.doesNotMatch(notesHtml, /class="card-save"/);
   assert.match(notesHtml, /class="icon-sprite"/);
   await assert.rejects(build({ root, rawNotes: [], render: fakeRender }), /empty site/);
   await fs.rm(root, { recursive: true, force: true });

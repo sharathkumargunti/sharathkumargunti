@@ -248,7 +248,7 @@ export function icon(name, className = '') {
 }
 
 /** Note summary shape used everywhere: {id, slug, href?, title, excerpt, tags, createdAt, updatedAt, mins} */
-export function noteCardMarkup(n, { featured = false, index = 0, animate = true } = {}) {
+export function noteCardMarkup(n, { featured = false, index = 0, animate = true, showSave = false } = {}) {
   const href = n.href || `${ESSAY_PATH}/${n.slug}`;
   const tag = (n.tags && n.tags[0]) || '';
   const cDate = formatDate(n.createdAt);
@@ -264,7 +264,7 @@ export function noteCardMarkup(n, { featured = false, index = 0, animate = true 
     `<div class="note-card-top"><div class="note-meta"><span class="note-date">${primaryDate ? esc(primaryDate) + ' &bull; ' : ''}${esc(n.mins)} min read</span>` +
     `<div class="note-badges">${showUpdated ? `<span class="note-updated">Updated ${esc(uDate)}</span>` : ''}` +
     `${tag ? `<span class="note-tag-badge">${esc(tag)}</span>` : ''}</div>` +
-    `<button type="button" class="card-save" hidden></button></div>` +
+    `${showSave ? '<button type="button" class="card-save" hidden></button>' : ''}</div>` +
     `<h3><a class="note-link" href="${esc(href)}">${esc(n.title || 'Untitled')}</a></h3></div>` +
     `${excerpt ? `<p class="note-preview">${esc(excerpt)}</p>` : ''}</div>`
   );
@@ -337,7 +337,7 @@ export function articleMarkup({ id, title, tags = [], dateLine, bodyHtml, headin
     ? `<section class="read-next-section" aria-labelledby="rn-title">` +
       `<h2 class="read-next-title" id="rn-title">${icon('layers')} Keep reading</h2>` +
       `<div class="notes-grid" id="read-next-grid">${related
-        .map((n, i) => noteCardMarkup(n, { index: i, animate: true }))
+        .map((n, i) => noteCardMarkup(n, { index: i, showSave: true }))
         .join('')}</div></section>`
     : '';
   return (

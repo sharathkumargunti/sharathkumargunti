@@ -546,41 +546,36 @@
         .form-fallback { margin-top: 10px; font-size: 0.85rem; color: var(--text-muted-bg); text-align: center; }
         .form-fallback a { color: var(--text-main); font-weight: 600; }
 
-        /* Card 5: Socials */
-        .card-socials {
-            grid-column: span 1;
-            grid-row: span 1;
-            align-items: center;
-            justify-content: center;
-            gap: 20px;
-        }
+        /* Beside the contact form, each profile has a labelled row. */
+        .card-socials { padding: 30px 34px; }
         .social-icons {
             display: grid;
-            grid-template-columns: repeat(3, 48px);
-            justify-content: center;
-            gap: 12px;
+            flex: 1;
+            grid-auto-rows: minmax(46px, 1fr);
         }
         .social-icons a {
-            width: 48px;
-            height: 48px;
-            border-radius: 12px;
-            font-size: 1.25rem;
-            color: var(--text-muted);
-            background: var(--bg-input);
-            border: 1px solid var(--border-light);
-            text-decoration: none;
-            display: inline-grid;
-            place-items: center;
-            transition: color 0.2s, border-color 0.2s, background-color 0.2s, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .social-icons a:hover {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding-inline: 3px;
+            font-size: 0.95rem;
+            font-weight: 600;
             color: var(--text-main);
-            background: var(--bg-surface);
-            border-color: var(--text-main);
-            transform: translateY(-2px);
+            text-decoration: none;
         }
-        .social-icons a:active { transform: scale(0.95); }
-        .social-icons a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+        .social-icons a + a { border-top: 1px solid var(--border-light); }
+        .social-icons .ic { font-size: 1.25rem; color: var(--text-muted-bg); transition: color .2s; }
+        .social-icons .social-arrow {
+            margin-left: auto;
+            font-size: 1rem;
+            color: var(--text-muted);
+            transform: rotate(-45deg);
+            transition: transform .2s, color .2s;
+        }
+        .social-icons a:is(:hover, :focus-visible) .ic { color: var(--text-main); }
+        @media (hover: hover) {
+            .social-icons a:hover .social-arrow { transform: translate(2px, -2px) rotate(-45deg); }
+        }
 
         /* Footer sits under the grid, not inside it */
         .site-footer {
@@ -590,15 +585,12 @@
         /* Responsive Breakpoints */
         @media (max-width: 900px) {
             body { padding: 40px 20px 40px; }
-            .bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; }
             .card-hero { grid-column: span 2; }
             .card-notes { grid-column: span 1; }
-            .card-interests { grid-column: span 1; }
+            .card-interests { grid-column: span 1; min-height: 180px; }
             .card-contact { grid-column: span 2; }
             .card-socials { grid-column: span 2; }
-        }
-        @media (min-width: 651px) and (max-width: 900px) {
-            .social-icons { grid-template-columns: repeat(6, 48px); }
         }
 
         @media (max-width: 650px) {
@@ -610,6 +602,20 @@
             .contact-form .input-group { flex-direction: column; gap: 15px; }
             .hero-actions { gap: 8px; }
             .hero-actions .btn-primary, .hero-actions .btn-ghost { white-space: nowrap; padding: 12px 14px; font-size: 0.88rem; }
+        }
+
+        /* Below the form the same six links fit on a single line. */
+        @media (max-width: 900px) {
+            .card-socials { padding: 12px clamp(6px, calc(50vw - 154px), 20px); }
+            .social-icons {
+                width: min(100%, 400px);
+                margin-inline: auto;
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+            }
+            .social-icons a { justify-content: center; border-radius: var(--radius-sm); }
+            .social-icons a + a { border: 0; }
+            .social-icons span, .social-icons .social-arrow { display: none; }
+            .social-icons a:is(:hover, :focus-visible) { background: var(--soft); }
         }
 
         /* Toast Notifications */
@@ -749,16 +755,16 @@
             </div>
 
             <!-- Card 5: Socials -->
-            <div class="bento-card card-socials">
+            <nav class="bento-card card-socials" aria-label="Social profiles">
                 <div class="social-icons">
-                    <a href="https://www.instagram.com/sharathkumargunti" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-instagram"></use></svg></a>
-                    <a href="https://youtube.com/@rightone01" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-youtube"></use></svg></a>
-                    <a href="https://www.snapchat.com/add/sharathkumar.g" target="_blank" rel="noopener noreferrer" aria-label="Snapchat" title="Snapchat"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-snapchat"></use></svg></a>
-                    <a href="https://www.pinterest.com/sharathkumargunti" target="_blank" rel="noopener noreferrer" aria-label="Pinterest" title="Pinterest"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-pinterest"></use></svg></a>
-                    <a href="https://x.com/sharath_gunti" target="_blank" rel="noopener noreferrer" aria-label="X" title="X (Twitter)"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></a>
-                    <a href="https://www.facebook.com/sharathkumargunti1" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-facebook"></use></svg></a>
+                    <a href="https://www.instagram.com/sharathkumargunti" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-instagram"></use></svg><span>Instagram</span><svg class="ic social-arrow" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+                    <a href="https://youtube.com/@rightone01" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-youtube"></use></svg><span>YouTube</span><svg class="ic social-arrow" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+                    <a href="https://www.snapchat.com/add/sharathkumar.g" target="_blank" rel="noopener noreferrer" aria-label="Snapchat" title="Snapchat"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-snapchat"></use></svg><span>Snapchat</span><svg class="ic social-arrow" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+                    <a href="https://www.pinterest.com/sharathkumargunti" target="_blank" rel="noopener noreferrer" aria-label="Pinterest" title="Pinterest"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-pinterest"></use></svg><span>Pinterest</span><svg class="ic social-arrow" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+                    <a href="https://x.com/sharath_gunti" target="_blank" rel="noopener noreferrer" aria-label="X" title="X (Twitter)"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg><span>X</span><svg class="ic social-arrow" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+                    <a href="https://www.facebook.com/sharathkumargunti1" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-facebook"></use></svg><span>Facebook</span><svg class="ic social-arrow" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
                 </div>
-            </div>
+            </nav>
 
         </div>
 
