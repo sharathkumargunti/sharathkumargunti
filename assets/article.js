@@ -82,8 +82,22 @@ function initContents() {
 }
 
 /* ---------------- article body enhancements ---------------- */
+function initNotesLink() {
+  // Keep a real, shareable link. History.back() could land on an earlier heading.
+  if (!document.referrer) return;
+  const from = new URL(document.referrer);
+  if (from.origin !== location.origin || !/^\/notes(?:\.html)?\/?$/.test(from.pathname)) return;
+  const params = from.searchParams;
+  if (params.has("id") || params.has("slug")) return;
+  if (params.has("tag") || params.has("topic") || params.has("q")) {
+    document.getElementById("back-link").href = from.pathname + from.search;
+    document.getElementById("back-text").textContent = "Back to results";
+  }
+}
+
 export function enhanceArticle(body) {
   if (!body) return;
+  initNotesLink();
   initContents();
 
   // Let keyboard focus follow a section link without adding anything to the heading.
@@ -143,18 +157,42 @@ function noteInfo() {
   };
 }
 
+function setBookmark(btn, on, title = "") {
+  const action = on ? "Remove from saved" : "Save for later";
+  btn.classList.toggle("bookmarked", on);
+  btn.setAttribute("aria-pressed", String(on));
+  btn.setAttribute("aria-label", title ? `${action} — ${title}` : action);
+  btn.title = action;
+  btn.innerHTML = icon(on ? "bookmark-solid" : "bookmark");
+  btn.hidden = false;
+}
+
+export function syncCardBookmarks(root, saved) {
+  const ids = new Set(saved);
+  for (const btn of root.querySelectorAll(".card-save")) {
+    const card = btn.closest(".note-card");
+    const on = ids.has(card.dataset.id);
+    if (btn.getAttribute("aria-pressed") !== String(on)) {
+      setBookmark(btn, on, card.querySelector(".note-link").textContent);
+    }
+  }
+}
+
 export function syncBookmark() {
   const btn = document.getElementById("bookmark-btn");
   if (!btn) return;
-  const { id } = noteInfo();
-  const on = !!id && readSaved().includes(id);
-  btn.classList.toggle("bookmarked", on);
-  btn.setAttribute("aria-pressed", String(on));
-  btn.setAttribute("aria-label", on ? "Remove from saved" : "Save for later");
-  btn.title = on ? "Remove from saved" : "Save for later";
-  btn.innerHTML = icon(on ? "bookmark-solid" : "bookmark");
+  const saved = readSaved();
+  setBookmark(btn, saved.includes(noteInfo().id));
+  const related = document.getElementById("read-next-grid");
+  if (related) syncCardBookmarks(related, saved);
   const nativeBtn = document.getElementById("share-native-btn");
   if (nativeBtn && navigator.share) nativeBtn.hidden = false;
+}
+
+export function toggleBookmark(id) {
+  if (!id) return false;
+  const list = readSaved();
+  return writeSaved(list.includes(id) ? list.filter((item) => item !== id) : [...list, id]);
 }
 
 let copyTimer;
@@ -177,17 +215,19 @@ async function copyArticleLink(btn, url) {
 }
 
 function onShareClick(e) {
+  const card = e.target.closest("#read-next-grid .card-save");
+  if (card) {
+    if (toggleBookmark(card.closest(".note-card").dataset.id)) syncBookmark();
+    return;
+  }
   const btn = e.target.closest("#bookmark-btn, #copy-link-btn, #share-x-btn, #share-wa-btn, #share-tg-btn, #share-native-btn");
   if (!btn) return;
   const { id, title, url } = noteInfo();
   switch (btn.id) {
     case "bookmark-btn": {
-      if (!id) return;
-      let list = readSaved();
-      if (list.includes(id)) { list = list.filter((x) => x !== id); showToast("Removed from saved notes"); }
-      else { list.push(id); showToast("Saved for later!"); }
-      writeSaved(list);
+      if (!toggleBookmark(id)) return;
       syncBookmark();
+      showToast(btn.classList.contains("bookmarked") ? "Saved for later" : "Removed from saved notes");
       break;
     }
     case "copy-link-btn":
@@ -218,6 +258,14 @@ export function initArticleUi({ progress = true } = {}) {
   const nav = document.getElementById("main-nav");
   const top = document.getElementById("scroll-top");
 
+  let footerVisible = false;
+  const footer = document.querySelector(".site-footer");
+  if (top && footer && "IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      footerVisible = entry.isIntersecting;
+      update();
+    }).observe(footer);
+  }
   let queued = false;
   function paint() {
     queued = false;
@@ -227,7 +275,7 @@ export function initArticleUi({ progress = true } = {}) {
     if (bar) bar.style.transform = "scaleX(" + p.toFixed(4) + ")";
     if (barBox) barBox.classList.toggle("on", p > 0.004);
     if (nav) nav.classList.toggle("scrolled", y > 50);
-    if (top) top.classList.toggle("visible", y > 500);
+    if (top) top.classList.toggle("visible", y > 500 && !footerVisible);
   }
   function update() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
   if (barBox) barBox.style.display = progress ? "" : "none";
@@ -242,5 +290,9 @@ export function initArticleUi({ progress = true } = {}) {
   window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
 
   document.addEventListener("click", onShareClick);
+  window.addEventListener("storage", (e) => {
+    if (!e.key || e.key === "savedNotes") syncBookmark();
+  });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) syncBookmark(); });
   return update;
 }

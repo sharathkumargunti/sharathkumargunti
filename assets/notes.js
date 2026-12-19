@@ -7,7 +7,7 @@ import {
   ESSAY_PATH, esc, tagsOf, toIso, bylineDate, readingMinutes, makeExcerpt, roughPlainFromMarkdown, stripHtml,
   baseSlug, assignSlugs, noteCardMarkup, filterBarMarkup, articleMarkup, addHeadingIds, tocMarkup, purifyHook, relatedNotes,
 } from "/assets/util.js";
-import { enhanceArticle, initArticleUi, syncBookmark } from "/assets/article.js";
+import { enhanceArticle, initArticleUi, syncBookmark, syncCardBookmarks, toggleBookmark } from "/assets/article.js";
 import { readPositions, READING_KEY, RESUME_HASH } from "/assets/reading.js";
 
 const $ = (id) => document.getElementById(id);
@@ -181,6 +181,7 @@ function applyFilters(animate = true) {
     listEl.innerHTML = filtered
       .map((n, i) => noteCardMarkup(n, { featured: featuredOn && i === 0, index: i, animate }))
       .join("");
+    syncCardBookmarks(listEl, saved);
   }
   listEl.setAttribute("aria-busy", "false");
 
@@ -215,6 +216,57 @@ function loadErrorState(err) {
 
 let listBound = false;
 
+// Keep the selected card in place even if Continue reading appeared or disappeared.
+// History covers browser Back. The header link opens a new document in this tab.
+function rememberView(e) {
+  const link = e.target.closest(".note-link, #continue-reading");
+  if (!link || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button) return;
+  const card = link.closest(".note-card");
+  const view = {
+    target: link.href.split("#")[0], list: location.pathname + location.search,
+    y: scrollY, x: filterBar.scrollLeft, id: card?.dataset.id, offset: card && card.offsetTop - scrollY,
+  };
+  history.replaceState({ ...history.state, notesView: view }, "");
+  try { sessionStorage.setItem("notesView", JSON.stringify(view)); } catch { /* storage disabled */ }
+}
+
+function previousView() {
+  let view = history.state?.notesView;
+  if (view) {
+    const { notesView, ...rest } = history.state;
+    history.replaceState(rest, "");
+  }
+  try {
+    const last = JSON.parse(sessionStorage.getItem("notesView"));
+    sessionStorage.removeItem("notesView");
+    if (!view && last?.target === document.referrer) view = last;
+  } catch { /* storage disabled */ }
+  return view?.list === location.pathname + location.search ? view : null;
+}
+
+async function restoreView(view) {
+  const initialY = scrollY;
+  await Promise.all([searchIndexPromise, document.fonts.ready]);
+  if (view) filterBar.scrollLeft = view.x;
+  else {
+    // A topic opened from the homepage may start beyond the right edge on mobile.
+    const pill = filterBar.querySelector(".filter-tag.active");
+    if (pill && filterBar.scrollWidth > filterBar.clientWidth) {
+      const right = pill.getBoundingClientRect().right - filterBar.getBoundingClientRect().right;
+      if (right > -16) filterBar.scrollLeft += right + 32;
+    }
+  }
+  syncFilterEdges();
+  if (!view || view.y <= 0 || (scrollY !== initialY && scrollY !== view.y)) return;
+  const nav = $("main-nav");
+  nav.style.transition = "none";
+  nav.classList.toggle("scrolled", view.y > 50);
+  const card = view.id && Array.from(listEl.children).find((el) => el.dataset.id === view.id);
+  const top = card && view.y > 50 ? card.offsetTop - view.offset : view.y;
+  window.scrollTo({ top, behavior: "instant" });
+  nav.style.transition = "";
+}
+
 async function openList() {
   progressBox.style.display = "none";
   if (rawQuery) {
@@ -229,22 +281,25 @@ async function openList() {
     return;
   }
   buildFilters();
+  const view = previousView();
   // The build already painted these cards and they are still animating in. Keep them:
   // swapping the DOM would restart the entrance and make the cards flash twice.
   const keepSsrCards = ssr && activeFilter === "all" && !searchText && listEl.querySelector(".note-card");
   if (keepSsrCards) {
-    listEl.dataset.motion = "enter";
+    syncCardBookmarks(listEl, saved);
+    listEl.dataset.motion = view ? "return" : "enter";
     listEl.dataset.ready = "1";
     listEl.setAttribute("aria-busy", "false");
     syncContinueReading();
-  } else applyFilters(true);
+  } else applyFilters(!view);
   if (listBound) return;
   listBound = true;
 
+  gridView.addEventListener("click", rememberView);
+  restoreView(view);
   syncFilterEdges();
   filterBar.addEventListener("scroll", syncFilterEdges, { passive: true });
   window.addEventListener("resize", syncFilterEdges);
-  document.fonts.ready.then(syncFilterEdges);
 
   // A reader may bookmark or finish an essay in another tab or before pressing Back.
   function syncReadingList() {
@@ -252,9 +307,16 @@ async function openList() {
     const count = $("saved-pill-count");
     if (count) count.textContent = notes.filter((n) => saved.includes(n.id)).length;
     if (activeFilter === "saved") applyFilters(false);
-    else syncContinueReading();
+    else {
+      syncCardBookmarks(listEl, saved);
+      syncContinueReading();
+    }
   }
-  window.addEventListener("pageshow", (e) => { if (e.persisted) syncReadingList(); });
+  window.addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    syncReadingList();
+    restoreView(previousView());
+  });
   window.addEventListener("storage", (e) => {
     if (e.key === "savedNotes" || e.key === null) syncReadingList();
     else if (e.key === READING_KEY) syncContinueReading();
@@ -270,6 +332,19 @@ async function openList() {
   });
 
   listEl.addEventListener("click", (e) => {
+    const bookmark = e.target.closest(".card-save");
+    if (bookmark) {
+      const card = bookmark.closest(".note-card");
+      const index = Array.prototype.indexOf.call(listEl.children, card);
+      if (!toggleBookmark(card.dataset.id)) return;
+      syncReadingList();
+      if (activeFilter === "saved") {
+        // Removing a saved card should leave keyboard focus on a useful control.
+        const next = listEl.children[index] || listEl.lastElementChild;
+        next?.querySelector(".card-save, #clear-filters")?.focus({ preventScroll: true });
+      }
+      return;
+    }
     if (!e.target.closest("#clear-filters")) return;
     activeFilter = "all";
     rawQuery = "";

@@ -555,17 +555,14 @@
             gap: 20px;
         }
         .social-icons {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
+            display: grid;
+            grid-template-columns: repeat(3, 48px);
             justify-content: center;
-            gap: 10px;
-            width: 100%;
-            margin-bottom: 0;
+            gap: 12px;
         }
         .social-icons a {
-            width: 40px;
-            height: 40px;
+            width: 48px;
+            height: 48px;
             border-radius: 12px;
             font-size: 1.25rem;
             color: var(--text-muted);
@@ -585,15 +582,6 @@
         .social-icons a:active { transform: scale(0.95); }
         .social-icons a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
-        .links-list { width: 100%; display: flex; flex-direction: column; gap: 12px; }
-        .links-list a {
-            display: flex; align-items: center; justify-content: center; gap: 8px;
-            padding: 12px; border: 1px solid var(--border-light); color: var(--text-main);
-            background: var(--bg-input); text-decoration: none; border-radius: var(--radius-sm);
-            font-weight: 600; font-size: 0.95rem; transition: all 0.2s;
-        }
-        .links-list a:hover { background-color: var(--bg-surface); border-color: var(--text-muted); transform: translateY(-1px); }
-
         /* Footer sits under the grid, not inside it */
         .site-footer {
             padding: 26px 4px 0;
@@ -607,10 +595,10 @@
             .card-notes { grid-column: span 1; }
             .card-interests { grid-column: span 1; }
             .card-contact { grid-column: span 2; }
-            .card-socials { grid-column: span 2; flex-direction: row; justify-content: space-between; }
-            .social-icons { margin-bottom: 0; }
-            .links-list { flex-direction: row; flex-wrap: wrap; width: auto; gap: 10px; }
-            .links-list a { flex: 1; min-width: 180px; margin: 0; }
+            .card-socials { grid-column: span 2; }
+        }
+        @media (min-width: 651px) and (max-width: 900px) {
+            .social-icons { grid-template-columns: repeat(6, 48px); }
         }
 
         @media (max-width: 650px) {
@@ -620,8 +608,6 @@
             .card-hero h1 { font-size: 2.15rem; }
             .theme-toggle { top: 20px; right: 20px; }
             .contact-form .input-group { flex-direction: column; gap: 15px; }
-            .card-socials { flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
-            .links-list { flex-direction: column; width: 100%; }
             .hero-actions { gap: 8px; }
             .hero-actions .btn-primary, .hero-actions .btn-ghost { white-space: nowrap; padding: 12px 14px; font-size: 0.88rem; }
         }
@@ -638,7 +624,7 @@
         /* Touch screens: no sticky hover lifts */
         @media (hover: none) {
             .bento-card:hover { transform: none; box-shadow: var(--shadow-sm); border-color: var(--border-light); }
-            .tag:hover, .links-list a:hover, .social-icons a:hover, .theme-toggle:hover,
+            .tag:hover, .social-icons a:hover, .theme-toggle:hover,
             .btn-primary:hover, .btn-ghost:hover,
             .contact-form button:hover:not(:disabled) { transform: none; }
             .profile-pic:hover { transform: none; box-shadow: 0 4px 14px rgba(0,0,0,0.1), 0 0 0 0 var(--soft); }
@@ -699,7 +685,7 @@
                     <img src="/profile_photo.jpg" alt="Sharath Kumar Gunti" width="400" height="400" fetchpriority="high" decoding="async">
                 </div>
                 <h1>Sharath Kumar Gunti</h1>
-                <p class="bio">UPSC aspirant exploring the intersections of geopolitics, Indian defense, economics, and Artificial Intelligence. I write to make sense of how these fields shape our modern world.</p>
+                <p class="bio">I’m a UPSC aspirant in Hyderabad. I write about geopolitics, Indian defence, economics and AI to make sense of what I’m studying.</p>
 
                 <div class="hero-actions">
                     <a class="btn-primary" href="/notes">Read the notes <svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
@@ -753,7 +739,7 @@
 
                     <div class="field">
                         <label for="visitor-message">Message</label>
-                        <textarea id="visitor-message" placeholder="Say hi, or share a thought on something I wrote..." maxlength="2000" rows="3" required aria-describedby="message-error char-counter"></textarea>
+                        <textarea id="visitor-message" placeholder="Say hello or share a thought. Include your email if you’d like a reply." maxlength="2000" rows="3" required aria-describedby="message-error char-counter"></textarea>
                         <p class="field-error" id="message-error" hidden><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg><span>Please write a message.</span></p>
                     </div>
 
@@ -770,9 +756,7 @@
                     <a href="https://www.snapchat.com/add/sharathkumar.g" target="_blank" rel="noopener noreferrer" aria-label="Snapchat" title="Snapchat"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-snapchat"></use></svg></a>
                     <a href="https://www.pinterest.com/sharathkumargunti" target="_blank" rel="noopener noreferrer" aria-label="Pinterest" title="Pinterest"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-pinterest"></use></svg></a>
                     <a href="https://x.com/sharath_gunti" target="_blank" rel="noopener noreferrer" aria-label="X" title="X (Twitter)"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></a>
-                </div>
-                <div class="links-list">
-                    <a href="https://www.facebook.com/sharathkumargunti1" target="_blank" rel="noopener noreferrer"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-facebook"></use></svg> Facebook Profile</a>
+                    <a href="https://www.facebook.com/sharathkumargunti1" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook"><svg class="ic" width="24" height="24" aria-hidden="true" focusable="false"><use href="#i-facebook"></use></svg></a>
                 </div>
             </div>
 

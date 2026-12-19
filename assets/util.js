@@ -260,12 +260,13 @@ export function noteCardMarkup(n, { featured = false, index = 0, animate = true 
   const cls = `note-card${featured ? ' featured' : ''}${animate ? ' animate-in' : ''}`;
   const style = animate ? ` style="--i:${idx}"` : '';
   return (
-    `<a href="${esc(href)}" class="${cls}" data-id="${esc(n.id)}"${style}>` +
+    `<div class="${cls}" data-id="${esc(n.id)}"${style}>` +
     `<div class="note-card-top"><div class="note-meta"><span class="note-date">${primaryDate ? esc(primaryDate) + ' &bull; ' : ''}${esc(n.mins)} min read</span>` +
     `<div class="note-badges">${showUpdated ? `<span class="note-updated">Updated ${esc(uDate)}</span>` : ''}` +
-    `${tag ? `<span class="note-tag-badge">${esc(tag)}</span>` : ''}</div></div>` +
-    `<h3>${esc(n.title || 'Untitled')}</h3></div>` +
-    `${excerpt ? `<p class="note-preview">${esc(excerpt)}</p>` : ''}</a>`
+    `${tag ? `<span class="note-tag-badge">${esc(tag)}</span>` : ''}</div>` +
+    `<button type="button" class="card-save" hidden></button></div>` +
+    `<h3><a class="note-link" href="${esc(href)}">${esc(n.title || 'Untitled')}</a></h3></div>` +
+    `${excerpt ? `<p class="note-preview">${esc(excerpt)}</p>` : ''}</div>`
   );
 }
 

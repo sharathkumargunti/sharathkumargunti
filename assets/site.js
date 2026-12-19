@@ -68,7 +68,13 @@ export function readSaved() {
   } catch { return []; }
 }
 export function writeSaved(list) {
-  try { localStorage.setItem("savedNotes", JSON.stringify(list)); } catch { /* ignore */ }
+  try {
+    localStorage.setItem("savedNotes", JSON.stringify(list));
+    return true;
+  } catch {
+    showToast("Couldn’t update saved notes in this browser.", "error");
+    return false;
+  }
 }
 
 /* ---------- lazy script / style loading ---------- */

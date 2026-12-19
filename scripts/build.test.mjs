@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import {
-  slugify, assignSlugs, addHeadingIds, tocMarkup, stripHtml, esc, makeExcerpt, jsonForScript, purifyHook, optimizeCloudinaryUrl, filterBarMarkup, interestTagsMarkup,
+  slugify, assignSlugs, addHeadingIds, tocMarkup, stripHtml, esc, makeExcerpt, jsonForScript, purifyHook, optimizeCloudinaryUrl, filterBarMarkup, interestTagsMarkup, noteCardMarkup,
 } from '../assets/util.js';
 import {
   decodeDocument, prepareNotes, buildSitemap, buildRss, injectMarker, renderEssayPage, build, fetchCollection, parseFrontmatter, firstImageUrl,
@@ -56,6 +56,22 @@ test('the folded contents and the sticky menu link to the same sections', () => 
   assert.match(inline, /First &#38; last/);
   assert.match(inline, /href="#a-2"/);
   assert.equal(tocMarkup([], 'inline'), '');
+});
+
+test('each card has a standalone link and an independent save button hidden until enhanced', () => {
+  const note = { id: 'a"b', slug: 'sample', title: 'A & B', mins: 3, tags: ['Design'] };
+  const html = noteCardMarkup(note);
+  assert.match(html, /data-id="a&#34;b"/);
+  assert.match(html, /<h3><a class="note-link" href="\/essays\/sample">A &#38; B<\/a><\/h3>/);
+  assert.match(html, /<button type="button" class="card-save" hidden><\/button>/);
+  assert.doesNotMatch(html, /<a [^>]*>.*<button.*<\/a>/s);
+});
+
+test('cards in the fallback reader retain their supplied URL when rendered without animation', () => {
+  const html = noteCardMarkup({ id: 'a', href: '/notes?id=a', title: 'Sample', mins: 2 }, { animate: false });
+  assert.match(html, /href="\/notes\?id=a"/);
+  assert.match(html, /class="card-save"/);
+  assert.doesNotMatch(html, /animate-in/);
 });
 
 test('stripHtml / esc / makeExcerpt', () => {
