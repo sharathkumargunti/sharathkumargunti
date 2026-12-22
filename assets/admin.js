@@ -268,6 +268,7 @@ function showTab(name, { fresh = false } = {}) {
   currentTab = name;
   try { history.replaceState({ section:name, owner:auth.currentUser?.uid }, ''); } catch {}
   if (name === 'write') layoutEditor();
+  if (name === 'planner') planner?.refresh();
   window.scrollTo({ top: fresh ? 0 : scrollPositions.get(name) || 0, behavior: 'instant' });
 }
 tabs.forEach(tab => { tab.onclick = () => showTab(tab.dataset.tab); });
@@ -825,16 +826,19 @@ const data = { drafts: [], notes: [] };
 const fail = {};
 
 async function loadNotes() {
+  const token = session;
   const r = await Promise.allSettled([
     getDocs(query(collection(db, 'drafts'), orderBy('updatedAt', 'desc'))),
     getDocs(query(collection(db, 'notes'), orderBy('createdAt', 'desc')))
   ]);
+  if (token !== session) return;
   ['drafts', 'notes'].forEach((c, i) => {
     if (r[i].status === 'rejected') { fail[c] = errMsg(r[i].reason); data[c] = []; } 
     else { fail[c] = ''; data[c] = r[i].value.docs.map(s => { const d = s.data(); d.id = s.id; return d; }); }
   });
   effMap = assignSlugs(data.notes);
   renderLists();
+  planner?.refresh();
 }
 
 const tagsOf = n => {
@@ -1014,12 +1018,15 @@ function renderMsgs() {
 }
 
 async function loadMsgs() {
+  const token = session;
   try {
     const s = await getDocs(query(collection(db, 'messages'), orderBy('timestamp', 'desc'), limit(100)));
+    if (token !== session) return;
     msgs = s.docs.map(d => { const m = d.data(); m.id = d.id; return m; });
     msgsLoadedAt = Date.now();
     renderMsgs();
-  } catch (e) { $('msgs').innerHTML = `<div class="empty"><p>${esc(errMsg(e))}</p></div>`; }
+    planner?.refresh();
+  } catch (e) { if (token !== session) return; $('msgs').innerHTML = `<div class="empty"><p>${esc(errMsg(e))}</p></div>`; }
 }
 
 $('readall').onclick = async () => {
@@ -1040,6 +1047,26 @@ $('unonly').onclick = () => {
 $('refresh').onclick = loadMsgs;
 addEventListener('visibilitychange', () => { if (!document.hidden && auth.currentUser && Date.now() - msgsLoadedAt > 60000) loadMsgs(); });
 
+// The dashboard and Notes share the same draft replacement guard.
+async function openWriting(coll, id) {
+  if (cur?.coll === coll && cur.id === id) return showTab('write');
+  const token = session;
+  const n = data[coll].find(x => x.id === id); if (!n) return;
+  if (dirty) { const c = await ask({ title: 'Replace editor?', text: 'Unsaved edits will be lost.', ok: 'Replace', danger: true }); if (!c) return; }
+  if (token !== session) return;
+  reset();
+  $('title').value = n.title || '';
+  loadBody(n.content || '');
+  setTagsSelection(tagsOf(n));
+  $('excerpt').value = n.excerpt || '';
+  $('slug').value = slugFor(n, coll); slugTouched = true;
+  edits.reset(editorState());
+  syncHistory();
+  editing(coll, id, n.title || 'Untitled');
+  count(); updateOutlineMenu(); showTab('write', { fresh: true });
+  resizeTa();
+}
+
 /* ---------- list actions ---------- */
 document.addEventListener('click', async e => {
   document.querySelectorAll('.dropdown[open], .outline-dropdown[open]').forEach(d => {
@@ -1053,19 +1080,7 @@ document.addEventListener('click', async e => {
   const act = b.dataset.act, coll = b.dataset.coll, id = b.dataset.id;
   try {
     if (act === 'edit') {
-      const n = data[coll].find(x => x.id === id); if (!n) return;
-      if (dirty) { const c = await ask({ title: 'Replace editor?', text: 'Unsaved edits will be lost.', ok: 'Replace', danger: true }); if (!c) return; }
-      reset();
-      $('title').value = n.title || '';
-      loadBody(n.content || '');
-      setTagsSelection(tagsOf(n));
-      $('excerpt').value = n.excerpt || '';
-      $('slug').value = slugFor(n, coll); slugTouched = true;
-      edits.reset(editorState());
-      syncHistory();
-      editing(coll, id, n.title || 'Untitled');
-      count(); updateOutlineMenu(); showTab('write', { fresh: true });
-      resizeTa();
+      await openWriting(coll, id);
     } else if (act === 'clone') {
       const n = data[coll].find(x => x.id === id); if (!n) return;
       const cloneObj = {
@@ -1129,10 +1144,63 @@ try {
 }
 
 // Private dashboard entries live under the signed-in administrator's UID.
+// Reuse the lists already fetched by this admin page. Keep writing bodies out of the dashboard.
+function studioEntries() {
+  const entries = [];
+  if (cur || $('title').value.trim() || ta.value.trim()) {
+    entries.push({ kind:'editor', id:'current', title:$('title').value.trim() || 'Untitled',
+      meta:dirty ? 'Unsaved changes' : 'Open in Write', original:cur });
+  }
+  for (const coll of ['drafts','notes']) {
+    for (const n of data[coll]) {
+      entries.push({kind:coll==='drafts'?'draft':'published', id:n.id,
+        title:n.title || 'Untitled', meta:ago(n.updatedAt || n.createdAt)});
+    }
+  }
+  for (const m of msgs) {
+    entries.push({kind:'message',id:m.id,title:m.name || 'Message',details:m.message,
+      meta:ago(m.timestamp),read:!!m.read});
+  }
+  return entries;
+}
+
 let planner, pendingView;
 function openPlanner(uid, mountPlanner) {
   const items = collection(db, 'admins', uid, 'planner');
   return mountPlanner($('t-planner'), {
+    studio: studioEntries,
+    async startDraft(note) {
+      const token = session;
+      if (dirty && !await ask({title:'Replace editor?',text:'Unsaved changes in Write will be lost. Your private note will stay here.',ok:'Replace',danger:true})) return false;
+      if (token!==session) return false;
+      reset();
+      $('title').value = note.title;
+      $('slug').value = slugify(note.title);
+      loadBody(note.details || '');
+      mark(null,null,rich ? visual.selection() : selection(ta));
+      showTab('write',{fresh:true});
+      toast('Copied to Write. Your private note is unchanged.');
+      return true;
+    },
+    openInbox() {
+      onlyUnread = true;
+      $('unonly').setAttribute('aria-pressed','true');
+      renderMsgs();
+      showTab('msgs');
+    },
+    openWriting(item) {
+      if (!item || item.kind==='editor') return showTab('write');
+      return openWriting(item.kind==='draft'?'drafts':'notes',item.id);
+    },
+    async setRead(item, read) {
+      const token = session;
+      await updateDoc(doc(db,'messages',item.id),{read});
+      if (token !== session) return;
+      const m = msgs.find(m=>m.id===item.id);
+      if (m) m.read = read;
+      renderMsgs();
+      planner?.refresh();
+    },
     listen(next, fail, connection) {
       return onSnapshot(items, { includeMetadataChanges: true }, snap => {
         // Do not show an earlier session's cache until the server verifies access.
@@ -1210,6 +1278,11 @@ onAuthStateChanged(auth, u => {
   ++session;
   planner?.dispose();
   planner = null;
+  data.drafts = [];
+  data.notes = [];
+  msgs = [];
+  msgsLoadedAt = 0;
+  for (const container of ['drafts','published','msgs']) $(container).replaceChildren();
   closeActions();
   pendingView = takeView(u?.uid);
   if (!u) { try { history.replaceState(null, ''); } catch {} }

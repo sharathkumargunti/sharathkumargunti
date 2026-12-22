@@ -139,3 +139,64 @@ test('dashboard restores its view only after account data arrives and clears it 
   assert.equal(get('scope').value,'Legacy');
   assert.match(get('list').textContent,/Sample/);
 });
+
+test('overview combines writing, inbox, notes and plans without repeating items', async () => {
+  const {overview}=await import('../assets/dashboard.js');
+  const selected = '2028-07-14', now = stamp(selected,'12:00');
+  const task = {kind:'task',date:'2028-07-13',time:'',lead:-1,done:false};
+  const star = {...task,important:true,title:'Carry forward'};
+  const alarm = {...task,important:true,title:'Call',time:'09:00',lead:0};
+  const event = {...task,kind:'event',date:selected,time:'13:00'};
+  const done = {...task,date:selected,done:true};
+  const next = {...task,date:'2028-07-16',kind:'reminder',time:'09:30',lead:0};
+  const note = {...task,kind:'note',important:true,title:'Checklist'};
+  const draft = {kind:'draft'}, editor = {kind:'editor'}, message = {kind:'message',read:false};
+  const result = overview({rows:[alarm,star,done,event,next,note],studio:[draft,editor,message],selected,now});
+  assert.deepEqual(result.due,[alarm]);
+  assert.deepEqual(result.sections.map(s=>s.key),['focus','day','next','finished']);
+  assert.deepEqual(result.sections[0].items,[editor,star,note,message]);
+  const flat = [...result.due,...result.sections.flatMap(s=>s.items)];
+  assert.equal(flat.length,new Set(flat).size);
+  assert.deepEqual(result.sections[2].items,[next]);
+});
+
+test('filters honor private categories, and urgent alerts remain visible', async () => {
+  const {overview}=await import('../assets/dashboard.js');
+  const selected='2029-11-19', now=stamp(selected,'12:00');
+  const first={kind:'task',date:'2029-11-18',time:'',group:'A'};
+  const second={...first,group:'B'};
+  const due={...second,kind:'reminder',time:'11:00',lead:0};
+  const args={rows:[first,second,due],studio:[{kind:'message'}],selected,scope:'A',now};
+  for(const mode of ['day','past','open']){
+    const view=overview({...args,mode});
+    assert.deepEqual(view.due,[due]);
+    assert.deepEqual(view.sections.flatMap(s=>s.items),[first]);
+  }
+});
+
+test('search connects inbox, shortcuts and writing titles without duplicating the open draft', async () => {
+  const {searchAll,resolveSource}=await import('../assets/dashboard.js');
+  const message={kind:'message',id:'1',title:'Sam',details:'Shared book list'};
+  const draft={kind:'draft',id:'2',title:'Books to read'};
+  const current={kind:'editor',title:'Books to read',original:{coll:'drafts',id:'2'}};
+  const note={kind:'note',id:'1',title:'Book list'};
+  const links=[{label:'Book club',url:'https://example.org/'}];
+  const hits=searchAll('book',[note],[message,draft,current],links);
+  assert.deepEqual(hits.map(i=>i.kind),['message','editor','link','note']);
+  assert.deepEqual(searchAll('sam list',[note],[message],links),[message]);
+  assert.equal(resolveSource({kind:'message',id:'1'},[note,message]),message);
+  assert.equal(resolveSource({kind:'message',id:'1'},[note]),undefined);
+});
+
+test('a repeating task uses one overview slot while each date remains actionable in Open tasks', async () => {
+  const {overview} = await import('../assets/dashboard.js');
+  const selected='2028-11-20', now=stamp(selected,'10:00');
+  const repeat=occurrences({kind:'task',title:'Practice',date:selected,time:'',series:'sample'},'daily');
+  const next={kind:'task',title:'A separate task',date:'2028-11-28',time:''};
+  const args={rows:[...repeat,next],studio:[],selected,now};
+  const list=mode=>overview({...args,mode}).sections.flatMap(s=>s.items);
+  assert.deepEqual(list('day'),[repeat[0],next]);
+  assert.equal(list('open').length,8);
+  repeat[0].done=true;
+  assert.deepEqual(list('day'),[repeat[1],next,repeat[0]]);
+});
