@@ -1,3 +1,4 @@
+import { cleanPreview,linkTitle } from './link-preview.js';
 import { safeLink } from './planner-settings.js';
 
 export const types = {
@@ -41,8 +42,9 @@ export function resourceFrom(data) {
   if(isbn && !bookCover(isbn)) throw new Error('Use a 10 or 13 digit ISBN.');
   const name = data.title?.trim();
   if (!name && !url) throw new Error('Enter a title.');
-  const title = name || (youtubeId(url) ? 'YouTube · '+youtubeId(url) : new URL(url).hostname.replace(/^www\./,''));
-  return {kind:'vault',type,title:title.slice(0,160),url,isbn,
+  const preview=cleanPreview(data.preview,url);
+  const title = name || preview?.title || (youtubeId(url) ? 'YouTube · '+youtubeId(url) : linkTitle(url));
+  return {kind:'vault',type,title:title.slice(0,160),url,isbn,preview,
     group:(data.group || '').trim().slice(0,40),details:(data.details || '').trim().slice(0,10000),
     stage:Object.hasOwn(stages,data.stage) ? data.stage : 'saved',favorite:data.favorite===true};
 }
@@ -63,7 +65,7 @@ export function filterVault(items,{type='',category='',stage='',query=''}={}) {
   return items.filter(i=>{
     if (type && i.type!==type || category && i.group!==category) return false;
     if (stage==='favorite' ? !i.favorite : stage && i.stage!==stage) return false;
-    const text = [i.title,i.group,i.details,i.url,i.isbn,types[i.type]].join(' ').toLowerCase();
+    const text = [i.title,i.group,i.details,i.url,i.isbn,i.preview?.summary,types[i.type]].join(' ').toLowerCase();
     return terms.every(term=>text.includes(term));
   }).sort((a,b)=>Number(b.favorite)-Number(a.favorite) || b.savedAt-a.savedAt || a.title.localeCompare(b.title));
 }

@@ -1,3 +1,6 @@
+import {fetchPreview,previewRequest,siteIcon,linkTitle,cleanPreview} from './link-preview.js';
+import {transferHTML,setupTransfer} from './vault-transfer.js';
+import {safeLink} from './planner-settings.js';
 import {bookCover, types, stages, resourceFrom, resourcesOf, filterVault, thumbnail, youtubeId} from './vault-data.js';
 
 const options = entries => Object.entries(entries).map(([key,label])=>`<option value="${key}">${label}</option>`).join('');
@@ -6,35 +9,38 @@ const sourceName = item=>item.url ? new URL(item.url).hostname.replace(/^www\./,
 
 export function vaultHTML(icon,button) {
   return `<section id="pv-card" class="pd-tile" aria-label="Personal vault">
-    <header><h2>${icon('vault')} My vault <span id="pv-count"></span></h2>
-      <div class="pv-actions">
-      <button data-v="browse" class="pv-text">View all ${icon('right')}</button></div>
+    <header><h2>My vault <span id="pv-count"></span></h2>
+      <button data-v="browse" class="desk-action">View all</button>
     </header>
-    <div id="pv-tabs" role="group" aria-label="Vault filters">
-      ${Object.entries({'':'All',...filters}).map(([key,label])=>`<button data-v="filter" data-type="${key}">${label}</button>`).join('')}
-    </div>
-    <div id="pv-featured"></div>
-    <div id="pv-recent"></div>
+    <div id="pv-shelf"><div id="pv-featured"></div><div id="pv-recent"></div></div>
+    <form id="pv-capture">
+      <input type="text" maxlength="4096" autocomplete="off" placeholder="Paste a link or write a note…" aria-label="New vault item">
+      <button type="submit" class="pd-primary">Save</button>
+    </form>
   </section>
   <dialog id="pv-library" aria-labelledby="pv-heading">
-    <header><h2 id="pv-heading">Vault</h2><div class="pv-actions"><button data-v="new" class="pd-primary">${icon('plus')} Save</button>${button('cancel','x','Close')}</div></header>
+    <header><h2 id="pv-heading">My vault</h2>${button('cancel','x','Close')}</header>
     <input type="search" id="pv-find" placeholder="Search titles, categories, notes and links…" aria-label="Search the vault">
     <div class="pv-filters">
       <select id="pv-kind" aria-label="Item type"><option value="">All types</option>${options(filters)}</select>
-      <select id="pv-group" aria-label="Filter categories"></select>
       <select id="pv-state" aria-label="Reading status"><option value="">All statuses</option><option value="favorite">Starred</option>${options(stages)}</select>
     </div>
     <p id="pv-library-error" class="pd-error" role="alert" hidden></p><div id="pv-collection"></div>
+    <footer><button data-v="import">Import bookmarks</button><button data-v="new" class="pd-primary">Save item</button></footer>
   </dialog>
+  ${transferHTML(button)}
   <dialog id="pv-edit" aria-labelledby="pv-title">
     <form id="pv-form" autocomplete="off">
       <header><h2 id="pv-title">Save to vault</h2>${button('cancel','x','Close')}</header>
       <div class="pd-fields">
-        <label class="pd-span" id="pv-address">Link<input name="url" type="url" maxlength="4096" placeholder="Paste a URL or YouTube link" autocomplete="off"></label>
+        <label class="pd-span" id="pv-address">Link<input name="url" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="4096" placeholder="Paste a URL or YouTube link" autocomplete="off"></label>
         <div class="pd-span" id="pv-preview" hidden></div>
+        <div class="pd-span" id="pv-enrich" hidden>
+          <small id="pv-disclosure"></small>
+          <button data-v="enrich" type="button">Get preview</button>
+        </div>
         <label>Type<select name="type">${options(types)}</select></label>
-        <label>Category<input name="group" list="pv-categories" maxlength="40" placeholder="Choose or create"></label>
-        <datalist id="pv-categories"></datalist>
+        <label>Category<input name="group" maxlength="40" placeholder="Optional"></label>
         <label id="pv-isbn" class="pd-span" hidden>ISBN · optional cover from Open Library<input name="isbn" maxlength="26" placeholder="10 or 13 digits">
         <small>Adding an ISBN requests the cover from Open Library.</small></label>
         <label class="pd-span">Title<input name="title" maxlength="160" placeholder="Give it a name"></label>
@@ -44,6 +50,7 @@ export function vaultHTML(icon,button) {
       </div>
       <div id="pv-tools" hidden>
         <a id="pv-open" target="_blank" rel="noopener noreferrer">Open ${icon('external')}</a>
+        <button type="button" data-v="qr">QR code</button>
         <button type="button" data-v="timer">${icon('timer')} Focus</button>
         <button type="button" data-v="plan">${icon('task')} Create task</button>
         <button type="button" data-v="draft">Copy to Write</button>
@@ -57,96 +64,104 @@ export function vaultHTML(icon,button) {
 
 export function setupVault({root,listen,icon,esc,store,save,error,onNote,onFocus,onPlan}) {
   const get=name=>root.querySelector('#pv-'+name);
-  const library=get('library'), editor=get('edit'), form=get('form'), category=root.querySelector('#pd-scope');
+  const library=get('library'), editor=get('edit'), form=get('form'), capture=get('capture');
   const field=name=>form.elements.namedItem(name);
   const alert=form.querySelector('.pd-error');
-  let afterSave, items=[], type='', editing, saving=false, previousType='article';
+  let afterSave,items=[],editing,saving=false,previousType='article',metadata=null,request;
+  const tools=store.linkTools;
+  const transfer=setupTransfer({get,listen,items:()=>items,tools,store,save,error,esc,completed:()=>library.close()});
+  library.querySelector('[data-v=import]').hidden=!tools?.bookmarks;
   const find=id=>items.find(i=>i.id===id);
-  const typeButtons=[...get('tabs').querySelectorAll('button')];
-  // Only the YouTube and Open Library image endpoints are used for previews.
-  listen(root,'error',event=>{
-    if(event.target.matches?.('.pv-cover img')) event.target.remove();
-  },true);
-  const art = url=>`<span class="pv-cover" data-shade="${youtubeId(url).charCodeAt(0)%3}">
-    <span class="pv-provider">YouTube</span><img loading="lazy" referrerpolicy="no-referrer" src="${thumbnail(url)}" alt="">
-    <i>${icon('play')}</i></span>`;
-  function cover(i){
-    const isbn=i.type==='book'?bookCover(i.isbn):'';
-    const image=isbn?`<img loading="lazy" referrerpolicy="no-referrer" alt="" src="${isbn}">`:'';
-    return `<span class="pv-cover pv-print print-${i.type}" aria-hidden="true">
-      <span><i>${icon(i.type)}</i><b>${esc(i.title.slice(0,44))}</b></span>${image}</span>`;
+  const img=src=>`<img loading="lazy" referrerpolicy="no-referrer" src="${esc(src)}" alt="">`;
+  const cleanUrl=value=>{
+    const text=value.trim();
+    return safeLink(/^[\w.-]+\.[a-z]{2,}(?:[/?#]|$)/i.test(text)?'https://'+text:text);
+  };
+  function art(i,loadIcon=true){
+    const youtube=thumbnail(i.url);
+    const book=i.type==='book' && bookCover(i.isbn);
+    const src=youtube || book || i.preview?.image;
+    const glyph=loadIcon && i.url && !src?siteIcon(i.url,esc,tools):icon(i.type);
+    return `<span class="pv-cover cover-${i.type}" aria-hidden="true">
+      <span class="pv-art">${glyph}</span>
+      ${src?img(src):''}${youtube?`<i>${icon('play')}</i>`:''}
+    </span>`;
   }
-  function row(i,featured=false) {
-    const id=esc(i.id), title=esc(i.title);
-    const label=featured?[i.group||types[i.type],i.stage!=='saved'?stages[i.stage]:sourceName(i)].filter(Boolean)
-      :[i.group,sourceName(i),i.stage!=='saved'?stages[i.stage]:''].filter(Boolean);
-    const meta=esc(label.join(' · ') || (i.details || types[i.type]));
-    const thumb = thumbnail(i.url);
-    const graphic=thumb ? art(i.url) : featured || (i.type==='book' && bookCover(i.isbn)) ? cover(i) : `<span class="pv-icon pv-${i.type}">${icon(i.type)}</span>`;
-    const text=`<span class="pv-caption"><strong>${i.favorite?icon('star'):''}${title}</strong><small>${meta}</small></span>`;
-    const main=i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer" title="Open ${title}">${graphic}${text}</a>`
-      : `<button type="button" data-v="edit" data-id="${id}">${graphic}${text}</button>`;
+  function row(i,featured=false,inLibrary=false){
+    const id=esc(i.id),title=esc(i.title);
+    const meta=[sourceName(i)||types[i.type],i.group,i.stage!=='saved'?stages[i.stage]:''].filter(Boolean);
+    const summary=i.preview?.summary||i.details;
+    const text=`<span class="pv-caption"><strong>${i.favorite?icon('star'):''}${title}</strong>
+      <small>${esc(meta.join(' · '))}</small>
+      ${featured && summary?`<span class="pv-summary">${esc(summary)}</span>`:''}</span>`;
+    const content=art(i)+text;
+    const main=i.url ? `<a class="pv-main" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer" title="Open ${title}">${content}</a>`
+      : `<button class="pv-main" type="button" data-v="edit" data-id="${id}">${content}</button>`;
     const reading=['article','book','video'].includes(i.type);
     return `<div class="${featured?'pv-feature':'pv-row'}">${main}
-      ${(!featured || type) && reading ? `<button class="pv-mark" data-v="finish" data-id="${id}" data-done="${i.stage==='finished'}"
+      ${inLibrary && reading?`<button class="pv-mark" data-v="finish" data-id="${id}" data-done="${i.stage==='finished'}"
         title="${i.stage==='finished'?'Mark unfinished':'Mark finished'}" aria-label="${i.stage==='finished'?'Mark unfinished':'Mark finished'} · ${title}">${icon('check')}</button>`:''}
       <button data-v="edit" data-id="${id}" class="pv-edit" title="Edit ${title}" aria-label="Edit ${title}">${icon('pen')}</button></div>`;
   }
-  function paintCard() {
-    const visible=filterVault(items,{category:category.value,type});
-    get('count').textContent=visible.length || '';
-    for (const b of typeButtons) b.setAttribute('aria-pressed',String(b.dataset.type===type));
-    const featured=visible.slice(0,4);
-    const other=visible.slice(4,8);
-    get('featured').innerHTML=featured.map(i=>row(i,true)).join('');
-    get('recent').innerHTML=other.map(i=>row(i)).join('');
-    if (!visible.length) {
-      const first=!items.length && !type;
-      get('recent').innerHTML=`<div class="pv-empty">${icon('vault')}
-        <strong>${first?'Save something worth returning to':'Nothing saved here yet'}</strong>
-        <p>${first?'Keep articles, lectures, books, notes and document links together.':'Add an item or choose another filter.'}</p>
-        ${first?`<div class="pv-first"><button data-v="new">${icon('link')} Save a link</button>
-          <button data-v="new" data-type="note">${icon('pen')} Write a note</button></div>`:
-          `<button data-v="new">${icon('plus')} ${type?'Add '+types[type].toLowerCase():'Save to vault'}</button>`}</div>`;
-    }
+  function paintCard(){
+    const visible=filterVault(items);
+    get('count').textContent=visible.length||'';
+    const main=visible[0];
+    get('featured').innerHTML=main?row(main,true):
+      `<div class="pv-empty"><div class="pv-empty-art" aria-hidden="true"><i>${icon('book')}</i><i>${icon('video')}</i><i>${icon('document')}</i></div>
+       <strong>Your personal library</strong><p>Keep links, articles, videos, books and documents here.</p>
+       ${tools?.bookmarks?'<button class="desk-action" data-v="import">Import browser bookmarks</button>':''}</div>`;
+    get('recent').innerHTML=visible.slice(1,4).map(i=>row(i)).join('');
   }
-  const filtersNow=()=>({type:get('kind').value,category:get('group').value,stage:get('state').value,query:get('find').value});
+  const filtersNow=()=>({type:get('kind').value,stage:get('state').value,query:get('find').value});
   function paintLibrary() {
     const filtered=filterVault(items,filtersNow());
-    get('collection').innerHTML=filtered.map(i=>row(i)).join('') || '<p class="pd-empty-text">No matches in the vault.</p>';
+    get('collection').innerHTML=filtered.map(i=>row(i,false,true)).join('') || '<p class="pd-empty-text">No matches in the vault.</p>';
   }
-  function browse(filter={type,category:category.value}) {
+  function browse(filter={}) {
     get('find').value=filter.query || '';
-    for (const [key,value] of [['kind',filter.type],['group',filter.category],['state',filter.stage]]) {
+    for (const [key,value] of [['kind',filter.type],['state',filter.stage]]) {
       get(key).value=value || '';
       if (get(key).selectedIndex<0) get(key).value='';
     }
     paintLibrary();
     library.showModal();
   }
-  function update(records,notes,categories) {
+  function update(records,notes) {
     const plannerNotes=notes.map(i=>({...i,type:'note',stage:'saved',url:'',favorite:!!i.important,savedAt:Date.parse(i.date+'T00:00:00')}));
     items=[...resourcesOf(records),...plannerNotes];
-    const groups=[...new Set([...categories,...items.map(i=>i.group).filter(Boolean)])].sort();
-    const menu=get('group'),current=menu.value;
-    menu.replaceChildren(new Option('All categories',''),...groups.map(g=>new Option(g,g)));
-    if(groups.includes(current)) menu.value=current;
-
-    get('categories').replaceChildren(...groups.map(g=>new Option(g,g)));
     if(library.open) paintLibrary();
   }
-  function configure() {
-    const kind=field('type').value;
-    const optional=['note','book'].includes(kind);
+  function abortLookup(){
+    request?.abort();
+    request=undefined;
+    get('enrich').querySelector('button').disabled=false;
+  }
+  function configure(loadIcon=true){
+    const kind=field('type').value, optional=['note','book'].includes(kind);
     field('url').required=!optional;
     field('title').required=optional;
     field('url').placeholder=optional?'Optional link':'Paste a URL or YouTube link';
     get('progress').hidden=!['book','article','video'].includes(kind);
-    const preview=get('preview'), url=field('url').value;
     get('isbn').hidden=kind!=='book';
+    const preview=get('preview'), url=cleanUrl(field('url').value);
+    if(metadata?.url!==url) metadata=null;
     const isbn=kind==='book'?field('isbn').value:'';
-    preview.hidden=!thumbnail(url) && !bookCover(isbn);
-    preview.innerHTML=preview.hidden?'':thumbnail(url)?art(url):cover({type:'book',title:'',isbn});
+    const youtube=!!youtubeId(url);
+    const source=url && !youtube && !bookCover(isbn) && previewRequest(url);
+    get('enrich').hidden=!source;
+    if(source){
+      get('disclosure').textContent=source.source==='Microlink'?
+        'For public pages only. Get preview sends this address to Microlink without the query or fragment. '+source.page:
+        'Get a title and image directly from '+source.source+'.';
+      get('enrich').querySelector('button').textContent=metadata?'Refresh preview':'Get preview';
+    }
+    preview.hidden=!url&&!bookCover(isbn);
+    const heading=metadata?.title || (youtube?'YouTube video':url?linkTitle(url):'Open Library');
+    const summary=metadata?.summary || (url?new URL(url).hostname:'Cover by ISBN');
+    preview.innerHTML=preview.hidden?'':art({url,type:kind,preview:metadata,isbn},loadIcon)+
+      `<div><strong>${esc(heading)}</strong><small>${esc(summary)}</small></div>`;
+    get('tools').querySelector('[data-v=qr]').hidden=!(tools?.phoneCode && editing?.url);
     get('tools').hidden=!editing;
     get('tools').querySelector('[data-v=draft]').hidden=kind!=='note';
     form.querySelector('[data-v=remove]').hidden=!editing;
@@ -156,11 +171,12 @@ export function setupVault({root,listen,icon,esc,store,save,error,onNote,onFocus
   function open(item,draft,callback) {
     if(saving) return;
     if(item?.kind==='note') { library.close(); onNote(item.id); return; }
+    abortLookup();
     editing=item;
     afterSave=callback;
-    const defaults={type:library.open?get('kind').value||'article':type||'article',
-      group:library.open?get('group').value:category.value,stage:'saved'};
+    const defaults={type:library.open?get('kind').value||'link':'link',group:'',stage:'saved'};
     const data={...defaults,...item,...draft};
+    metadata=cleanPreview(data.preview,data.url);
     form.reset();
     for(const key of ['type','group','url','title','details','stage','isbn']) field(key).value=data[key] || '';
     field('favorite').checked=!!data.favorite;
@@ -173,7 +189,9 @@ export function setupVault({root,listen,icon,esc,store,save,error,onNote,onFocus
   }
   function read() {
     const data=Object.fromEntries(new window.FormData(form));
+    data.url=cleanUrl(data.url)||data.url.trim();
     data.favorite=field('favorite').checked;
+    data.preview=metadata;
     return data;
   }
   function closeAll() { editor.close(); library.close(); }
@@ -186,6 +204,7 @@ export function setupVault({root,listen,icon,esc,store,save,error,onNote,onFocus
       try { item={...resourceFrom(read()),savedAt:Date.now()}; }
       catch(e){ error(e.message,alert); return; }
     }
+    abortLookup();
     saving=true;
     const inputs=[...form.elements];
     inputs.forEach(el=>{el.disabled=true;});
@@ -195,33 +214,72 @@ export function setupVault({root,listen,icon,esc,store,save,error,onNote,onFocus
     if(ok){
       editor.close();
       if(!remove && afterSave) afterSave();
-      if(!remove && !library.open){
-        if(type && type!==item.type) type='';
-        if(category.value && category.value!==item.group) {
-          category.value='';
-          category.dispatchEvent(new window.Event('change'));
-        }
-        paintCard();
+      if(!remove && library.open && !filterVault([item],filtersNow()).length){
+        get('find').value=get('kind').value=get('state').value='';
+        paintLibrary();
       }
+      paintCard();
+    }
+  }
+  const captureInput=capture.querySelector('input');
+  function clearCapture(){captureInput.value='';}
+  listen(capture,'submit',e=>{
+    e.preventDefault();
+    const text=captureInput.value.trim(),url=cleanUrl(text);
+    if(url) open(null,{type:youtubeId(url)?'video':'link',url},clearCapture);
+    else if(text) open(null,{type:'note',title:text.slice(0,160),details:text.slice(160)},clearCapture);
+    else open();
+  });
+  listen(editor,'close',abortLookup);
+  async function enrich(){
+    abortLookup();
+    const url=cleanUrl(field('url').value);
+    const job=request=new AbortController();
+    const timeout=setTimeout(()=>job.abort(),8500);
+    const trigger=get('enrich').querySelector('button');
+    trigger.disabled=true;trigger.textContent='Loading…';error('',alert);
+    try{
+      const data=await fetchPreview(url,job.signal);
+      if(request!==job || url!==cleanUrl(field('url').value) || !editor.open)return;
+      if(data.title && (!field('title').value || field('title').value===linkTitle(url) || field('title').value===metadata?.title)) field('title').value=data.title;
+      metadata=data;
+    }catch{
+      if(request===job) error('The preview could not load. You can still save this link.',alert);
+    }finally{
+      clearTimeout(timeout);
+      if(request===job){abortLookup();configure();}
     }
   }
   listen(form,'submit',e=>{ e.preventDefault(); submit(); });
   listen(editor,'cancel',e=>{ if(saving) e.preventDefault(); });
   listen(field('type'),'change',()=>{previousType=field('type').value; configure();});
-  listen(field('url'),'input',()=>{
-    if(youtubeId(field('url').value)) field('type').value='video';
-    else if(!editing && field('type').value==='video') field('type').value=previousType;
+  listen(field('url'),'change',()=>{
+    const url=cleanUrl(field('url').value);
+    if(url)field('url').value=url;
     configure();
   });
-  listen(field('isbn'),'input',configure);
+  listen(field('url'),'input',event=>{
+    abortLookup();
+    error('',alert);
+    if(youtubeId(cleanUrl(field('url').value))) field('type').value='video';
+    else if(!editing && field('type').value==='video') field('type').value=previousType;
+    // Wait for paste or change before contacting a partly typed hostname.
+    configure(event.inputType==='insertFromPaste');
+  });
+  listen(field('isbn'),'input',()=>configure());
   listen(get('find'),'input',paintLibrary);
-  for(const filter of ['kind','group','state']) listen(get(filter),'change',paintLibrary);
+  for(const filter of ['kind','state']) listen(get(filter),'change',paintLibrary);
   listen(root,'click',async e=>{
     const b=e.target.closest('[data-v]');
     if(!b || b.disabled || saving) return;
     const i=find(b.dataset.id);
     switch(b.dataset.v) {
-      case 'filter': type=b.dataset.type; paintCard(); return;
+      case 'import': transfer.open();return;
+      case 'enrich': enrich();return;
+      case 'qr':
+        if(editing?.url!==cleanUrl(field('url').value)) return error('Save the changed link first.',alert);
+        try{transfer.phone(editing);}catch{error('This link is too long for a readable QR code.',alert);}
+        return;
       case 'browse': browse(); return;
       case 'new': open(null,b.dataset.type?{type:b.dataset.type}:null); return;
       case 'edit': if(i) open(i); return;
@@ -235,7 +293,7 @@ export function setupVault({root,listen,icon,esc,store,save,error,onNote,onFocus
       case 'draft': case 'timer': case 'plan':
         if(!editing) return;
         const values=read();
-        if(Object.keys(values).some(k=>values[k]!==editing[k]))
+        if(Object.keys(values).some(k=>k==='preview'?JSON.stringify(values.preview)!==JSON.stringify(editing.preview):values[k]!==editing[k]))
           return error('Save your changes first.',alert);
         if(b.dataset.v==='plan') {
           closeAll();
@@ -246,23 +304,24 @@ export function setupVault({root,listen,icon,esc,store,save,error,onNote,onFocus
     }
   });
   function snapshot(){
-    const view={type};
+    const view={quick:captureInput.value,importing:get('import').open};
     if(library.open) view.library={...filtersNow(),top:get('collection').scrollTop};
-    if(editor.open && !saving) view.editor={id:editing?.id,draft:read(),fromJot:!!afterSave};
+    if(editor.open && !saving) view.editor={id:editing?.id,draft:read(),fromJot:!!afterSave && afterSave!==clearCapture,fromCapture:afterSave===clearCapture};
     return view;
   }
   function restore(view,visible,clearJot){
     if(!view) return;
-    type=Object.hasOwn(types,view.type)?view.type:'';
+    captureInput.value=view.quick||'';
 
     paintCard();
     if(!visible) return;
     if(view.library){browse(view.library);get('collection').scrollTop=view.library.top || 0;}
-    if(view.editor && (!view.editor.id || find(view.editor.id))) open(find(view.editor.id),view.editor.draft,view.editor.fromJot?clearJot:null);
+    if(view.importing)transfer.open();
+    if(view.editor && (!view.editor.id || find(view.editor.id))) open(find(view.editor.id),view.editor.draft,view.editor.fromJot?clearJot:view.editor.fromCapture?clearCapture:null);
   }
   return {update,snapshot,restore,paintCard,
-    showType(value){type=value;paintCard();},
-    browseNotes(){browse({type:'note',category:category.value});},
+    dispose(){abortLookup();transfer.dispose();},
+    browseNotes(){browse({type:'note'});},
     capture(data,done){open(null,data,done);},
     openById(id){const i=find(id);if(i)open(i);},
     resources:()=>items.filter(i=>i.kind==='vault')};

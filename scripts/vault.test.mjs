@@ -30,7 +30,7 @@ test('vault accepts notes and books without URLs, validates URLs and filters rea
   const book=resourceFrom({type:'book',title:'New book',group:' Reading ',stage:'active'});
   const note=resourceFrom({type:'note',title:'Remember',details:'New ideas',favorite:true});
   const article=resourceFrom({type:'article',url:'https://example.com/news',stage:'finished'});
-  assert.equal(article.title,'example.com');
+  assert.equal(article.title,'News');
   const all=resourcesOf([book,note,article,{kind:'vault',type:'article',title:'unsafe',url:'javascript:alert(1)'},{kind:'identifier'}]);
   assert.equal(all.length,3);
   assert.equal(filterVault(all)[0].title,'Remember');
@@ -101,7 +101,7 @@ test('one dashboard handles category creation, lecture preview, reading, IDs and
   };
   const mounted=mountPlanner($('main'),store);
   t.after(()=>{mounted.dispose();window.close();});
-  click('.pd-top [data-v=new]');
+  click('#pv-capture button');
   input('#pv-form [name=url]','https://youtu.be/abcdefgh_01');
   assert.equal($('#pv-form [name=type]').value,'video');
   assert.equal($('#pv-preview img').referrerPolicy || $('#pv-preview img').getAttribute('referrerpolicy'),'no-referrer');
@@ -109,7 +109,8 @@ test('one dashboard handles category creation, lecture preview, reading, IDs and
   input('#pv-form [name=group]','Courses');
   click('#pv-form [type=submit]');
   await until(()=>!$('#pv-edit').open);
-  assert.equal($('#pd-scope option:last-child').value,'Courses');
+  assert.equal(rows[0].group,'Courses');
+  assert.equal($('#pv-form [name=group]').hasAttribute('list'),false);
   assert.equal($('.pv-feature strong').textContent,'Math & logic');
   click('[data-v=browse]');
   click('#pv-collection .pv-mark');
@@ -119,7 +120,7 @@ test('one dashboard handles category creation, lecture preview, reading, IDs and
   click('#pv-tools [data-v=timer]');
   assert.equal($('#fc-target').value,rows[0].id);
   assert.equal($('#fc-link').href,rows[0].url);
-  assert.equal($('#fc-toggle').textContent,'Pause');
+  assert.equal($('#fc-toggle').getAttribute('aria-label'),'Pause');
   click('#fc-toggle');
   input('#pd-quick input','Research');
   click('#pd-quick [type=submit]');
@@ -230,7 +231,7 @@ function browserFixture(t,rows){
   return {$,click,set,until,app};
 }
 
-test('one category links the week, quick capture and vault while keeping independent resources private',async t=>{
+test('weekly navigation and quick notes work without dashboard category controls',async t=>{
   const rows=[{...resourceFrom({type:'note',title:'Resource',group:'Archive'}),id:'vault1'}];
   const {$,click,set,until,app}=browserFixture(t,rows);
   assert.equal(document.querySelectorAll('#pd-week [data-pd=pick]').length,7);
@@ -243,11 +244,12 @@ test('one category links the week, quick capture and vault while keeping indepen
   click('#pd-quick button[type=submit]');
   await until(()=>!$('#pd-quick input').disabled);
   assert.ok($('.pd-task'));
-  set('#pd-scope','Archive');
-  assert.equal($('.pd-task'),null);
+  assert.equal($('#pd-scope'),null);
+  assert.equal($('#pv-group'),null);
+  assert.equal($('.pd-top .pd-actions'),null);
   set('#pd-jot','Call the library\nAsk about the opening hours');
   click('[data-pd=jot-task]');
-  assert.equal($('#pd-form [name=group]').value,'Archive');
+  assert.equal($('#pd-form [name=group]').value,'');
   assert.equal($('#pd-form [name=details]').value,'Ask about the opening hours');
   click('#pd-form button[type=submit]');
   await until(()=>!$('#pd-edit').open);
@@ -257,11 +259,11 @@ test('one category links the week, quick capture and vault while keeping indepen
   click('#pd-jot-save');
   await until(()=>!$('#pd-jot').disabled);
   assert.equal(rows.at(-1).type,'note');
-  assert.equal(rows.at(-1).group,'Archive');
+  assert.equal(rows.at(-1).group,'');
   set('#pd-jot','https://youtu.be/abcdefgh_01');
   click('#pd-jot-save');
   assert.equal($('#pv-form [name=type]').value,'video');
-  assert.equal($('#pv-form [name=group]').value,'Archive');
+  assert.equal($('#pv-form [name=group]').value,'');
   click('#pv-edit [data-pd=cancel]');
   assert.equal(app.snapshot().jot,'https://youtu.be/abcdefgh_01');
 });
@@ -296,3 +298,74 @@ test('existing IDs keep encryption and can adopt one unlock after confirming an 
   assert.equal($('#id-pass').value,'');
 });
 
+
+import {brand, bookmarks, phoneCode} from './desk-tools.mjs';
+import {publicSite, previewRequest, cleanPreview, linkTitle, siteIcon, fetchPreview} from '../assets/link-preview.js';
+
+test('local icons use exact domains and request only a favicon for unknown public sites',()=>{
+  const tools={brand};
+  assert.equal(brand(new URL('https://mail.google.com/')).title,'Gmail');
+  assert.equal(brand(new URL('https://docs.google.com/spreadsheets/d/1')).title,'Google Sheets');
+  assert.equal(brand(new URL('https://mail.google.com.example.org/')),null);
+  assert.match(siteIcon('https://www.github.com/',String,tools),/<svg/);
+  const icon=siteIcon('https://example.org/path?t=sensitive',String,tools);
+  assert.match(icon,/https:\/\/example.org\/favicon\.ico/);
+  assert.match(icon,/no-referrer/);
+  assert.doesNotMatch(icon,/sensitive/);
+  assert.doesNotMatch(siteIcon('https://local.lan/file',String,tools),/<img/);
+});
+
+test('bookmarks retain folder labels and skip existing, duplicate and unsafe addresses',()=>{
+  const html=`<!DOCTYPE NETSCAPE-Bookmark-file-1><dl>
+    <dt><h3>Research &amp; books</h3><dl>
+    <dt><a href="https://example.org/one">Read &amp; review</a>
+    <dt><a href="https://example.org/one">Duplicate</a>
+    <dt><a href="https://example.org/two">Existing</a>
+    <dt><a href="javascript:void(0)">Skip</a>
+    <dt><a href="https://user:pw@example.org/">Skip</a>
+    </dl><dt><a href="https://www.example.org/">Library</a></dl>`;
+  const {result,skipped,duplicates}=bookmarks(html,['https://example.org/two']);
+  assert.deepEqual(result,[
+    {title:'Read & review',url:'https://example.org/one',group:'Research & books'},
+    {title:'Library',url:'https://www.example.org/',group:''}
+  ]);
+  assert.equal(skipped,2);
+  assert.equal(duplicates,2);
+});
+
+test('QR output is a local image and requires a web URL',()=>{
+  assert.match(phoneCode('https://example.org/reading?part=one'),/^data:image\/gif;base64,/);
+  assert.throws(()=>phoneCode('file:///local'));
+  assert.throws(()=>phoneCode('https://example.org/'+'a'.repeat(2000)));
+});
+
+test('preview routing strips sensitive parameters and declines local addresses and document shares',()=>{
+  for(const url of ['http://example.org','https://127.0.0.1','https://[::1]','https://site.local','https://login:secret@example.org']){
+    assert.equal(publicSite(url),null);
+    assert.equal(previewRequest(url),null);
+  }
+  for(const url of ['https://docs.google.com/document/d/file','https://example.org/invite/secret','https://dropbox.com/share/file'])
+    assert.equal(previewRequest(url),null);
+  assert.equal(previewRequest('https://github.com/owner/repo?token=secret').address,'https://api.github.com/repos/owner/repo');
+  assert.equal(previewRequest('https://en.wikipedia.org/wiki/Urban_design#area').address,'https://en.wikipedia.org/api/rest_v1/page/summary/Urban_design');
+  const req=previewRequest('https://example.org/story?a=secret#detail');
+  assert.equal(new URL(req.address).searchParams.get('url'),'https://example.org/story');
+});
+
+test('saved previews stay tied to their original link and failed requests leave a readable fallback',async t=>{
+  const url='https://example.org/reading/how-cities-change.html';
+  assert.equal(linkTitle(url),'How cities change');
+  assert.equal(cleanPreview({url,title:'a'},url+'?b'),null);
+  assert.equal(cleanPreview({url,image:'javascript:alert(1)'},url).image,'');
+  t.mock.method(globalThis,'fetch',async(address,options)=>{
+    assert.equal(options.referrerPolicy,'no-referrer');
+    assert.equal(options.credentials,'omit');
+    return {ok:true,json:async()=>({status:'success',data:{title:'A title',description:'A short\nsummary.',image:{url:'https://example.org/img.png'}}})};
+  });
+  const preview=await fetchPreview(url);
+  assert.equal(preview.summary,'A short summary.');
+  assert.equal(resourceFrom({type:'article',url,preview}).title,'A title');
+  globalThis.fetch.mock.mockImplementation(async()=>({ok:false}));
+  await assert.rejects(fetchPreview(url));
+  assert.equal(resourceFrom({type:'article',url}).title,'How cities change');
+});

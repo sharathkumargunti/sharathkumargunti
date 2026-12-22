@@ -23,9 +23,9 @@ function deviceKey(owner, operation, key) {
 
 export function idsHTML(icon,button) {
   return `<section class="pd-tile" id="id-card">
-    <header><h2>${icon('shield')} Private IDs</h2>
+    <header><h2>Private IDs</h2>
       <div class="desk-tools"><button type="button" id="id-lock" data-pd="id-lock" hidden>${icon('lock')} Lock</button>
-      ${button('id-add','plus','Add ID')}</div></header>
+      <button class="desk-action" data-pd="id-add">Add ID</button></div></header>
     <div id="id-list"></div>
     <p id="id-status" role="status" class="pd-small" hidden></p>
   </section>
@@ -169,7 +169,7 @@ export function setupIds({root, listen, store, save, error, esc, icon}) {
     if(current && !busy && !ids.some(i=>i.id===current.id && i.sealed.data===current.sealed.data)) close();
     get('list').innerHTML=ids.map(i=>`<button data-pd="id-open" data-id="${esc(i.id)}">
       ${icon('id')}<strong>${esc(i.title)}</strong><span aria-hidden="true">••••</span>${icon('right')}</button>`).join('')
-      || '<button class="id-empty" data-pd="id-add">Add your first ID</button>';
+      || '<p class="pd-small">Keep your ID numbers encrypted and ready to copy.</p>';
     if(loaded && !busy && material && !ids.length) lock();
     if(!loaded && storage && ids.length){
       const token=sequence;

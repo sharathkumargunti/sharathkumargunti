@@ -23,9 +23,14 @@ export async function buildEditor() {
     },
   });
 
+  const desk = await build({
+    absWorkingDir:root,entryPoints:['scripts/desk-tools.mjs'],bundle:true,format:'esm',platform:'browser',
+    target:'es2022',minify:true,metafile:true,write:false,
+  });
+
   // Ship attribution alongside the code, including transitive dependencies.
   const packages = new Set();
-  for (const file of Object.keys(bundle.metafile.inputs)) {
+  for (const file of Object.keys({...bundle.metafile.inputs,...desk.metafile.inputs})) {
     const dir = file.match(/^.*node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0];
     if (dir) packages.add(dir);
   }
@@ -37,11 +42,16 @@ export async function buildEditor() {
       try { notice = await readFile(path.join(root, dir, file), 'utf8'); break; }
       catch (error) { if (error.code !== 'ENOENT') throw error; }
     }
+    if(name==='qrcode-generator' && !notice){
+      const mit=await readFile(path.join(root,'node_modules/parse5/LICENSE'),'utf8');
+      notice='Copyright (c) 2009 Kazuhiko Arase\n\n'+mit.slice(mit.indexOf('Permission is hereby granted'));
+    }
     licenses.push(name + ' ' + version + ' (' + license + ')\n' + (notice || ''));
   }
   const dest = path.join(root, 'assets/vendor');
   await mkdir(dest, { recursive: true });
   // Keep the iCalendar parser local and load it only inside the import worker.
+  await writeFile(path.join(dest,'desk-tools.js'),'// Licenses in writing-licenses.txt\n'+desk.outputFiles[0].text);
   const calendar = path.join(root, 'node_modules/ical.js');
   await copyFile(path.join(calendar, 'dist/ical.min.js'), path.join(dest, 'ical.js'));
   await copyFile(path.join(calendar, 'LICENSE'), path.join(dest, 'ical-license.txt'));

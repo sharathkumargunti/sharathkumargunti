@@ -1,38 +1,46 @@
 # Writing Studio and Dashboard
 
-A new visit to `/adminwithpassword` starts in **Write**. Choose **Dashboard** to see what needs attention. Switching tabs keeps the editor open. On phones, the three dots hold the public site, theme and sign-out actions.
+A new visit to `/adminwithpassword` starts in **Write**. Choose **Dashboard** to see your personal workspace. You can return to the editor without losing your draft. On the dashboard, the three dots hold the public site, theme and sign-out actions.
 
-## Use the dashboard
+The greeting uses the first name from the site's `SITE.name` setting. Change that setting when you fork the project. New accounts have no sample content, pinned sites or preset topics. Select the date by the greeting to open the month calendar.
 
-The dashboard keeps a personal vault, timer, ID numbers, plans and work in progress together. New accounts start empty. The dashboard has no preset topics or required categories.
+## Shortcuts
 
-### Start with the day
+Choose **Edit** on the Shortcuts card. Paste a website or document link, leave the suggested name or type your own, and use the arrows to move it. You can keep up to eight shortcuts. Each opens in a new tab.
 
-Pick a date in **My day** or use the arrows to move a week at a time. Dots mark unfinished items. Click the date under your greeting for the month and calendar imports. The expand icon opens the full plan. Choose **All categories** at the top to switch between projects. The week, tasks and vault respond together.
+[Simple Icons](https://simpleicons.org/) supplies local logos for common apps. For other public-looking HTTPS domains, the browser requests `/favicon.ico` directly from that site without a referrer. It sends the origin only, leaving out the path, query and fragment of your saved address. If an icon is missing, a letter stands in for it. The same icons appear on links in the vault.
 
-**Quick note** accepts a thought or a full URL. Choose **Save note** to keep it in your vault or **Make task** to schedule it. A pasted URL changes the action to **Save link** and opens a preview. Ctrl+Enter or Command+Enter saves a note or opens that preview. Your unfinished text stays in this browser tab until you save, clear it or sign out. Save it to sync across devices.
+## My vault
 
-Use the pencil on **Shortcuts** to add your sites, apps or document links. Icons are drawn locally. The dashboard only contacts a shortcut's host when you open its link.
+Paste a link or type a note on the card and choose **Save** to review the item. To start a blank entry, use **Save** with the field empty. Choose its type and optionally type a category. Books and notes can have just a title. Documents link to files you store elsewhere. Saving an article keeps the link, any requested preview and your notes. It does not archive the full page.
 
-### My vault
+- Star an item to feature it. Select its title or image to open it. Use the pencil to edit, add notes or remove it. **View all** searches links, categories, titles and notes and filters by type, star or status. Use the check button on an article, book or video to mark it finished.
+- Choose **Focus** inside a saved item to start working on it. **Create task** keeps a reference to the item and follows changes to its URL. Removing the item leaves the task intact.
+- Choose **QR code** on a saved link to open it with your phone's camera. [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) creates the code on your device. Anyone who can see the code can read the full link.
+- Choose **View all → Import bookmarks** and select a browser bookmarks HTML export up to 4 MB. [parse5](https://parse5.js.org/) reads the file locally. The importer skips duplicates and unsupported links, shows the first 1,000 new links and saves up to 100 checked entries at a time. Folder names become optional categories. Reopen the file to select another batch.
 
-Select **Save to vault** or the plus button next to the greeting on a phone. Paste a link, choose a type and type a new category or reuse an existing one. Books and notes need only a title. Documents are links to files you already store elsewhere. Saving an article keeps its link and your notes. The dashboard does not download a copy of the page.
+### Link previews and privacy
 
-- A YouTube watch, share, Shorts, live or embed link automatically selects **Video** and loads its thumbnail. Give a lecture a meaningful title. Without one, the video ID distinguishes it from other videos. No API key is needed. The browser sends the video ID to `i.ytimg.com` without a referrer when it requests a thumbnail, including during preview. If the image is blocked, the video remains clickable.
-- For books you can supply an optional ISBN. The browser requests the cover from [Open Library](https://openlibrary.org/dev/docs/api/covers) by ISBN with no referrer. A title cover appears if the library has no image. External image providers can see a request from your IP address.
-- Select a title or thumbnail to open a link. Use the pencil to edit the item, add notes, star it or remove it. **View all** lets you search the collection and filter by type, category, star or reading status. Mark articles, books and videos **Saved**, **In progress** or **Finished**. The check button toggles completion.
-- To work now, open a saved item with the pencil and choose **Focus**. To plan ahead, choose **Create task**, then set a date or reminder. The task keeps a reference to the resource. Its source link follows later changes to the URL. Removing the resource leaves the task intact.
-- Notes made in **My day** also appear under **My vault → Notes**. Open one to change the original dated note. A note made in the vault has no scheduled date. Either kind can be copied into Write.
+A plain link starts with an icon, a title based on its address and the site name. You can type a better title at any time.
 
-### Focus
+- Paste a YouTube watch, share, Shorts, live or embed link to select **Video** and see its thumbnail. This requests the video ID from `i.ytimg.com`. No API key is needed.
+- For a book, enter an ISBN to request a cover from [Open Library](https://openlibrary.org/dev/docs/api/covers).
+- Choose **Get preview** for a public page to request a title, summary and image. GitHub repository and Wikipedia article links go directly to their respective APIs. For other eligible pages, the dialog shows the exact address that will be sent to [Microlink](https://microlink.io/) before you choose it. Query strings and fragments are omitted. Skip this action if the address or path itself is private. The app excludes common document shares and local names, but it cannot detect every private address.
+- The browser requests icons, covers and preview images without a referrer. Image hosts and preview providers can see your IP address. A site can block previews or omit images. You can still save and open the link. Full saved URLs and metadata sync to your account, so avoid links containing secrets.
 
-Use **Pomodoro** for timed work and breaks or **Stopwatch** for open-ended work. Choose a task or resource, or leave the selection blank. The play button on a planned task starts a session for it. If the selected resource or linked task has a URL, an arrow beside the selection opens it in a new tab. Use the sliders on the card to change the default 25 minutes of focus and 5 minutes of rest. Breaks start manually.
+## Focus timer
 
-The timer keeps time when you switch to Write or refresh the same tab. Timer state and durations use that tab's session storage. Signing out clears them. There is no cross-device timer or background notification after the admin page closes.
+Press Play to start a 25-minute session. Pause and resume with the same button. Reset appears once you start. Select **Focus timer** to change work and break lengths, link a task or switch to the stopwatch. Breaks start manually. A play button on a task starts the timer for that task. A linked resource can be reopened from the timer.
 
-### Private IDs
+The timer keeps time when you switch to Write or reload the same tab. Timer state and durations use that tab's session storage. Signing out clears them. There is no cross-device timer or background notification after the admin page closes.
 
-Use the plus button in **Private IDs**. Choose one separate passphrase of at least 12 characters when adding your first ID. Once unlocked, you can add, reveal, edit and copy IDs that use this passphrase without retyping it. Each number stays hidden until you select its label. It hides again after 30 seconds, when you press Hide or when the window loses focus. Copying a number places it on your device clipboard.
+## Quick note
+
+Write a thought and choose **Save note** to keep it in the vault or **Make task** to schedule it. A full URL changes the action to **Save link** and opens the link editor. Ctrl+Enter or Command+Enter saves the note or opens that editor. Unfinished text stays in the current tab until you save, clear it or sign out. Choose **Saved notes** for both scheduled and undated notes.
+
+## Private IDs
+
+Choose **Add ID** in **Private IDs**. Choose one separate passphrase of at least 12 characters when adding your first ID. Once unlocked, you can add, reveal, edit and copy IDs that use this passphrase without retyping it. Each number stays hidden until you select its label. It hides again after 30 seconds, when you press Hide or when the window loses focus. Copying a number places it on your device clipboard.
 
 - On a shared device, leave **Remember on this device** off. The unlock key stays in memory until you lock, reload, leave the page or sign out. **Hide** conceals the displayed number. **Lock** also clears the key.
 - On a private device you can choose **Remember on this device** when setting up or unlocking. With browser support, this stores a non-extractable Web Crypto key in IndexedDB for your account. Your browser can reuse it after a refresh or restart once signed in. **Lock** or signing out removes the saved key. Clearing site data removes it as well. This option is specific to a browser profile and origin. If the browser blocks storage, the unlock applies only to the open page.
@@ -41,12 +49,12 @@ Use the plus button in **Private IDs**. Choose one separate passphrase of at lea
 
 Only the number is encrypted by the browser. Labels remain searchable. Keep sensitive numbers out of labels, URLs, quick notes and task descriptions. The feature requires HTTPS or a trusted local development origin. It uses Web Crypto with AES-256-GCM, a random IV and a per-record key derived with PBKDF2-SHA-256, 600,000 iterations and a random salt. The app keeps passphrase text and plain ID numbers out of Firestore, browser storage and reload state.
 
-### My day and Writing & inbox
+## My day and Writing & inbox
 
-- **My day** shows tasks, events, reminders and notes for the selected day. Star a task or note to keep it visible. Check off a task to move it to **Completed**, where you can reopen it.
-- **Coming up** shows the next three commitments. **Overview** can narrow the list to starred items, open tasks, overdue tasks, private notes or completed items. You can also select a type within your vault.
+- **My day** shows tasks, events, reminders and notes for the selected day. Use the arrows to step through weeks. Star a task or note to keep it visible. Check off a task to move it to **Completed**, where you can reopen it.
+- **Coming up** shows the next three commitments. Choose **Full plan** to open a larger view. The **Overview** menu can narrow the list to starred items, open tasks, overdue tasks, private notes or completed items.
 - **Writing & inbox** brings together your open writing or latest draft and up to two unread messages, with access to the rest.
-- **Search** (Ctrl+K or Command+K) finds personal items, vault entries, ID labels, shortcuts, messages and writing titles across dates and categories. It uses the admin page's existing writing list and most recent 100 messages. It does not index published writing bodies.
+- **Search everything** at the bottom (Ctrl+K or Command+K) finds personal items, vault entries, ID labels, shortcuts, messages and writing titles across dates and categories. It uses the admin page's existing writing list and most recent 100 messages. It does not index published writing bodies.
 
 ## Move between work and personal plans
 
@@ -56,11 +64,7 @@ Open an inbox message to read it, mark it read or unread, or create a **Follow u
 
 **Copy to Write** on a saved private note puts its title and text into a new, unpublished editor draft. The original stays private. The editor asks before replacing unsaved changes. Its normal local draft recovery applies to the copy. Saving that draft to the site's Drafts collection makes it accessible to other authorized site admins. Only publishing makes it public.
 
-## Make it yours
-
-Use the sliders beside **Search** to customize the greeting, favorite categories and up to eight shortcuts to web apps or documents. New accounts start with no presets. Shortcuts open in a new tab when you select them. Avoid links that contain access tokens.
-
-Type a category into an item or choose a suggestion. The filter appears once you have a favorite or a categorized item. The selected category applies to new plans, quick notes, vault items and calendar imports. **View all** in the vault has additional filters just for browsing. Removing a favorite leaves its existing items and labels intact.
+## Repeats and alerts
 
 Repeats create independent copies. Daily adds seven dates and weekly adds four, including the first date. **Custom days** accepts up to 30 comma-separated offsets. For example, 1, 7, 30 adds three follow-ups.
 
@@ -68,11 +72,11 @@ Reminders appear in the open admin panel. Due alerts stay visible across filters
 
 ## Calendars
 
-Click the date beneath the greeting and choose **Import .ics** to preview events from a calendar export. Processing happens locally with [ical.js](https://www.npmjs.com/package/ical.js/v/2.2.1) in a browser worker. Only selected copies are saved to your private planner. If you refresh the import dialog, select the file again.
+Click the date by the greeting and choose **Import .ics** to preview events from a calendar export. Processing happens locally with [ical.js](https://www.npmjs.com/package/ical.js/v/2.2.1) in a browser worker. Only selected copies are saved to your private planner. When you refresh a calendar or bookmark import, select the file again.
 
 - Files can be up to 2 MB. Select up to 100 events at a time. Events matching an existing title, local date, start and end time are skipped.
 - Single-day, all-day and timed events with an end or duration are supported. Zoned times convert to your device time. Repeating, canceled, multi-day, incomplete or unsupported events are skipped. Imported events include the title, location and description. Alerts and attendees are omitted.
-- **Export month** downloads the displayed month's events for the active category filter. For one event or timed item, open it and select **.ics**. Exports include details. Import the file into your calendar app and check its notification settings. File transfers are one-time copies. Changes are independent.
+- **Export month** downloads the displayed month's events. For one event or timed item, open it and select **.ics**. Exports include details. Import the file into your calendar app and check its notification settings. File transfers are one-time copies. Changes are independent.
 
 ## Reload and privacy
 
@@ -80,8 +84,8 @@ On refresh, the active tab returns. The dashboard restores the selected day, tas
 
 ## Setup and release
 
-Use Node.js 22 and run `npm ci`, then `npm test`. Run `npm run build:editor` for just the local editor and calendar libraries. The calendar parser and its MPL-2.0 license are copied from the pinned ical.js package to assets/vendor. The full site build calls this step and also connects to Firestore for published writing.
+Use Node.js 22 and run `npm ci`, then `npm test`. Run `npm run build:editor` to rebuild the editor, dashboard tools and calendar libraries locally. The dashboard bundle includes Simple Icons, parse5 and qrcode-generator. Their license notices ship in `assets/vendor/writing-licenses.txt`. The calendar parser and its MPL-2.0 license are copied from the pinned ical.js package to assets/vendor. The full site build calls this step and also connects to Firestore for published writing.
 
 The dashboard uses the site's Firebase Authentication and Firestore. Each authorized account needs an existing admin membership document at `admins/{uid}`. Plans, vault items and encrypted IDs live under `admins/{uid}/planner/{entryId}`. The `preferences` document in that collection holds each account's settings. The included planner rules require membership and a matching user ID. Writing and inbox records retain their existing site permissions. Dashboard access does not make those shared records private to one admin. Privileged project administrators retain their normal server access. No additional calendar account, API token or Firestore index is required.
 
-For a fork, configure your own Firebase project, hosting target and public site identity. The existing release workflow builds and deploys the rules and hosting files. For a manual upgrade, reconcile any live rule changes first and release the planner rule before the updated hosting files. The archive contains source and lockfiles. Live database records and generated bundles are separate.
+For a fork, configure your own Firebase project, hosting target and public site identity. The existing release workflow builds and deploys the rules and hosting files. For a manual upgrade, reconcile any live rule changes first and release the planner rule before the updated hosting files. The archive includes source, lockfiles and the local admin libraries. The build regenerates these libraries. Live database records stay in Firebase.

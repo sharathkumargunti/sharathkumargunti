@@ -1,4 +1,4 @@
-import { landscape } from './landscape.js';
+
 // A timestamp and accumulated time keep the clock accurate through sleep, throttling and reload.
 export function initialClock(values={}) {
   const minutes = (value,fallback) => Number.isInteger(value) && value>0 && value<=180 ? value : fallback;
@@ -32,28 +32,31 @@ export function stepClock(state,action,now=Date.now()) {
 
 export function focusHTML(icon,button) {
   return `<section id="fc-card" class="pd-tile" aria-labelledby="fc-title">
-    ${landscape()}
-    <header><h2 id="fc-title">${icon('timer')} Focus</h2>${button('timer-config','sliders','Focus settings')}</header>
-    <div class="fc-modes" role="group" aria-label="Focus mode">
-      <button data-clock="focus">Pomodoro</button><button data-clock="watch">Stopwatch</button>
+    <div class="fc-rings" aria-hidden="true">${Array.from({length:18},(_,n)=>`<i style="--ring:${n}"></i>`).join('')}</div>
+    <div class="fc-display">
+      <button type="button" data-pd="timer-config" aria-label="Timer options" title="Change duration, task or mode">
+        <span id="fc-title">Focus timer</span>${icon('chevron')}</button>
+      <div id="fc-time" role="timer" aria-live="off">25:00</div>
+      <div id="fc-status" role="status" hidden></div>
+      <div id="fc-subject" hidden><span id="fc-selected"></span>
+        <a hidden id="fc-link" aria-label="Open selected resource" title="Open selected resource" target="_blank" rel="noopener noreferrer">${icon('external')}</a>
+      </div>
     </div>
-    <div id="fc-time" role="timer" aria-live="off">25:00</div>
     <div id="fc-track"><i></i></div>
-    <div class="fc-targets"><select id="fc-target" aria-label="Focus on a task or resource"><option value="">Choose a task or resource</option></select>
-      <a hidden id="fc-link" aria-label="Open selected resource" title="Open selected resource" target="_blank" rel="noopener noreferrer">${icon('external')}</a>
-    </div>
     <div class="fc-actions">
-      <button id="fc-toggle" data-clock="toggle"></button>
-      <button data-clock="reset" title="Reset timer" aria-label="Reset timer">${icon('reset')}</button>
+      <button data-clock="reset" title="Reset timer" aria-label="Reset timer" hidden>${icon('reset')}</button>
+      <button id="fc-toggle" data-clock="toggle" aria-label="Start focus"></button>
     </div>
-    <div id="fc-status" role="status" hidden></div>
     <dialog id="fc-settings" aria-labelledby="fc-settings-title">
-      <form><header><h2 id="fc-settings-title">Focus settings</h2>${button('cancel','x','Close')}</header>
+      <form><header><h2 id="fc-settings-title">Timer options</h2>${button('cancel','x','Close')}</header>
       <div class="pd-fields">
+        <label class="pd-span">Mode<select name="mode"><option value="focus">Pomodoro</option><option value="watch">Stopwatch</option></select></label>
+        <label class="pd-span">What are you working on?<select id="fc-target" name="target"><option value="">Choose a task or resource</option></select></label>
+
         <label>Focus minutes<input required type="number" name="focus" min="1" max="180"></label>
         <label>Break minutes<input required type="number" name="rest" min="1" max="180"></label>
       </div>
-      <p class="pd-small">Changing the duration resets the current session. Breaks start when you’re ready.</p>
+      <p class="pd-small">Changes reset the current session. Breaks start manually.</p>
       <footer><button type="button" data-pd="cancel">Cancel</button><button class="pd-primary">Save</button></footer></form>
     </dialog>
   </section>`;
@@ -64,9 +67,11 @@ export function setupFocus({root,listen,store,icon}) {
   const target=get('target'), settings=get('settings'), form=settings.querySelector('form');
   const key = 'studio-focus:'+store.owner;
   let state=initialClock(), started=false, timer, lastLabel='';
-  const sourceLinks=new Map();
+  const sourceLinks=new Map(),itemTitles=new Map();
   function linkTarget() {
     const source=sourceLinks.get(state.target), anchor=get('link');
+    get('subject').hidden=!state.target || state.finished || state.mode==='rest';
+    get('selected').textContent=itemTitles.get(state.target)||'';
     anchor.hidden=!source;
     if(source) anchor.href=source;
     else anchor.removeAttribute('href');
@@ -82,14 +87,17 @@ export function setupFocus({root,listen,store,icon}) {
     get('time').classList.toggle('fc-long',view.label.length>5);
     get('track').firstElementChild.style.width=(view.progress*100)+'%';
     get('track').style.visibility = watch?'hidden':'';
-    get('card').querySelectorAll('.fc-modes button').forEach(b=>{
-      b.setAttribute('aria-pressed',String((b.dataset.clock==='watch')===watch));
-    });
+    get('title').textContent=watch?'Stopwatch':rest?'Break':'Focus timer';
     const title = state.since?'Pause':state.elapsed?'Resume':watch?'Start stopwatch':rest?'Start break':'Start focus';
     const toggle=get('toggle');
-    if (toggle.textContent!==title) toggle.innerHTML=icon(state.since?'pause':'play')+title;
+    if(toggle.title!==title){
+      toggle.title=title;
+      toggle.setAttribute('aria-label',title);
+      toggle.innerHTML=icon(state.since?'pause':'play');
+    }
+    get('card').querySelector('[data-clock=reset]').hidden=!!state.since||(!state.elapsed&&!rest&&!state.finished);
     const status=get('status');
-    status.hidden=!state.finished && !rest;
+    status.hidden=!state.finished;
     status.textContent=state.finished?(rest?'Focus complete. Time for a break.':'Break complete. Ready to focus.'):'Break';
     store.clock?.(state.since || state.elapsed ? view.label : state.finished?'Done':'');
     lastLabel = view.label;
@@ -116,17 +124,18 @@ export function setupFocus({root,listen,store,icon}) {
       draw();
     }
     // Only use links already validated by the vault. Task records keep references.
-    sourceLinks.clear();
+    const chosen=settings.open?target.value:state.target;
+    sourceLinks.clear();itemTitles.clear();
     for(const i of items) if(i.kind==='vault' && i.url) sourceLinks.set(i.id,i.url);
     for(const i of items) {
       if(i.kind==='task' && i.source?.kind==='vault' && sourceLinks.has(i.source.id))
         sourceLinks.set(i.id,sourceLinks.get(i.source.id));
     }
     const options=[new Option('Choose a task or resource','')];
-    for (const i of items) options.push(new Option(i.title,i.id));
+    for (const i of items) {itemTitles.set(i.id,i.title); options.push(new Option(i.title,i.id));}
     target.replaceChildren(...options);
-    if (items.some(i=>i.id===state.target)) target.value=state.target;
-    else if (state.target) { state.target=''; persist(); }
+    if(!itemTitles.has(state.target) && state.target) { state.target=''; persist(); }
+    target.value=itemTitles.has(chosen)?chosen:'';
     linkTarget();
   }
   function start(item) {
@@ -142,20 +151,21 @@ export function setupFocus({root,listen,store,icon}) {
     return true;
   }
   listen(document,'visibilitychange',tick);
-  listen(target,'change',()=>{
-    if ((state.since || state.elapsed) && state.target!==target.value) {
-      if (!resetAllowed()) { target.value=state.target; return; }
-      state=stepClock(state,'reset');
+  function configure(){
+    for(const field of [form.elements.focus,form.elements.rest]){
+      field.closest('label').hidden=field.disabled=form.elements.mode.value==='watch';
     }
-    state.target=target.value;
-    persist(); draw();
-  });
+  }
+  listen(form.elements.mode,'change',configure);
   listen(get('card'),'click',event=>{
     const b=event.target.closest('button');
     if (!b) return;
     if (b.dataset.pd==='timer-config') {
       form.elements.focus.value=state.focus;
       form.elements.rest.value=state.rest;
+      form.elements.mode.value=state.mode==='watch'?'watch':'focus';
+      target.value=state.target;
+      configure();
       settings.showModal();
       return;
     }
@@ -166,10 +176,13 @@ export function setupFocus({root,listen,store,icon}) {
   });
   listen(form,'submit',event=>{
     event.preventDefault();
-    const focus=Number(form.elements.focus.value),rest=Number(form.elements.rest.value);
-    if (focus!==state.focus || rest!==state.rest) {
+    const mode=form.elements.mode.value;
+    const focus=mode==='watch'?state.focus:Number(form.elements.focus.value);
+    const rest=mode==='watch'?state.rest:Number(form.elements.rest.value);
+    if (focus!==state.focus || rest!==state.rest || target.value!==state.target ||
+         mode!==(state.mode==='watch'?'watch':'focus')) {
       if (!resetAllowed()) return;
-      state=stepClock({...state,focus,rest},'reset');
+      state=stepClock({...state,focus,rest,mode,target:target.value},'reset');
       persist(); draw();
     }
     settings.close();

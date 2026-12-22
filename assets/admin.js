@@ -1166,10 +1166,10 @@ function studioEntries() {
 }
 
 let planner, pendingView;
-function openPlanner(uid, mountPlanner) {
+function openPlanner(uid, mountPlanner, linkTools) {
   const items = collection(db, 'admins', uid, 'planner');
   return mountPlanner($('t-planner'), {
-    owner: uid,
+    owner: uid, linkTools, firstName:SITE.name?.trim().split(/\s+/)[0],
     notify: message=>toast(message),
     clock(value) {
       const tab=document.querySelector('[data-tab="planner"]');
@@ -1273,8 +1273,10 @@ async function startPlanner(uid, token) {
   const region = $('t-planner');
   region.textContent = 'Loading your dashboard…';
   try {
-    const { mountPlanner } = await import('./planner.js');
-    if (token === session) planner = openPlanner(uid, mountPlanner);
+    const [{mountPlanner}, linkTools] = await Promise.all([
+      import('./planner.js'), import('./vendor/desk-tools.js').catch(()=>null),
+    ]);
+    if (token === session) planner = openPlanner(uid, mountPlanner, linkTools);
   } catch {
     if (token !== session) return;
     const retry = document.createElement('button');

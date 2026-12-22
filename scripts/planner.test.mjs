@@ -115,15 +115,17 @@ test('dashboard restores its view only after account data arrives and clears it 
   let mounted = mountPlanner(root,store);
   t.after(()=>mounted.dispose());
   sync([]);
-  assert.ok(get('scope').hidden && !get('links').querySelector('a'));
-  assert.ok(get('links').querySelector('[data-pd=links-edit]'));
+  assert.equal(get('scope'),null);
+  assert.ok(!get('links').querySelector('a'));
+  assert.equal(root.querySelectorAll('[data-pd=links-edit]').length,1);
   assert.doesNotMatch(get('title').textContent,/,/);
   const data = [
     {id:'preferences',name:'Test',categories:['Planning'],links:[]},
     {id:'old',title:'Sample',kind:'task',date:'2029-02-10',group:'Old',paper:'Legacy',time:'',end:''},
   ];
   sync(data);
-  get('scope').value = 'Legacy';
+  assert.equal(get('categories'),null);
+  assert.equal(root.querySelector('#pd-form [name=group]').hasAttribute('list'),false);
   get('mode').value = 'open';
   root.querySelector('[data-pd="month"]').click();
   root.querySelector('[data-pd="forward-month"]').click();
@@ -137,7 +139,7 @@ test('dashboard restores its view only after account data arrives and clears it 
   assert.equal(get('calendar').open,true);
   assert.equal(get('month').textContent,month);
   assert.equal(get('mode').value,'open');
-  assert.equal(get('scope').value,'Legacy');
+  assert.equal(get('scope'),null);
   assert.match(get('list').textContent,/Sample/);
 });
 

@@ -1,3 +1,4 @@
+import { siteIcon } from './link-preview.js';
 import { focusHTML, setupFocus } from './focus.js';
 import { vaultHTML, setupVault } from './vault.js';
 import { idsHTML, setupIds } from './private-ids.js';
@@ -45,18 +46,6 @@ const paths = {
 };
 const icon = name => `<svg class="pd-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
-// Shortcuts use local artwork, so rendering the dashboard never pings a saved site.
-function shortcutGlyph(link){
-  const host=new URL(link.url).hostname.replace(/^www\./,'');
-  const mapping={
-    'drive.google.com':'cloud','dropbox.com':'cloud','onedrive.live.com':'cloud',
-    'docs.google.com':'document','calendar.google.com':'calendar','openlibrary.org':'book',
-    'gutenberg.org':'book','mail.google.com':'mail','outlook.live.com':'mail',
-    'github.com':'code','gitlab.com':'code','youtube.com':'video','youtu.be':'video',
-    'music.youtube.com':'headphones','open.spotify.com':'headphones',
-  };
-  return Object.hasOwn(mapping,host)?icon(mapping[host]):esc(Array.from(link.label)[0]?.toUpperCase());
-}
 const kinds = { task:'Task', event:'Event', reminder:'Reminder', note:'Note' };
 const validDay = day => typeof day==='string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && keyOf(dateOf(day))===day;
 const today = () => keyOf(new Date());
@@ -76,8 +65,7 @@ function editorHTML() {
       <header><h2 id="pd-edit-title">New item</h2>${button('cancel','x','Close')}</header>
       <div class="pd-fields">
         <label>Type<select name="kind">${Object.entries(kinds).map(([v,k])=>`<option value="${v}">${k}</option>`).join('')}</select></label>
-        <label>Category<input name="group" list="pd-categories" placeholder="Optional" maxlength="40" autocomplete="off"></label>
-        <datalist id="pd-categories"></datalist>
+        <label>Category<input name="group" placeholder="Optional" maxlength="40" autocomplete="off"></label>
         <label class="pd-span">Title<input name="title" autocomplete="off" required maxlength="160" autofocus></label>
         <label>Date<input type="date" name="date" min="1900-01-01" max="9999-12-31" required></label>
         <label id="pd-all-day" class="pd-span"><input type="checkbox" name="allDay"> All day</label>
@@ -109,27 +97,25 @@ function shell() {
     <p class="pd-error" id="pd-error" role="alert" hidden></p>
     <div id="pd-body" hidden>
       <header class="pd-top">
-        <div class="pd-greeting">
-          <h1 id="pd-title"></h1>
-          <div class="pd-when">
-            <button data-pd="month" title="Open calendar"><span id="pd-date" aria-live="polite"></span>${icon('chevron')}</button>
-            <button data-pd="today" id="pd-today" hidden>Today</button>
-          </div>
-        </div>
-        <div class="pd-actions">
-          <label id="pd-area" hidden>${icon('folder')}<select id="pd-scope" aria-label="Dashboard category"></select></label>
-          <button data-pd="browse" aria-label="Search everything" aria-keyshortcuts="Control+k Meta+k">${icon('search')}<span>Search</span><kbd>⌘ K</kbd></button>
-          ${button('settings','sliders','Customize dashboard')}
-          <button data-v="new" class="pd-primary" aria-label="Save to vault">${icon('plus')}<span>Save to vault</span></button>
+        <h1 id="pd-title"></h1>
+        <div class="pd-when">
+          <button data-pd="month" title="Open calendar"><span id="pd-date" aria-live="polite"></span></button>
+          <button data-pd="today" id="pd-today" hidden>Today</button>
         </div>
       </header>
       <div id="pd-due" role="status"></div>
       <div class="pd-bento">
+        <section id="desk-shortcuts" class="pd-tile">
+          <header><h2>Shortcuts</h2><button class="desk-action" data-pd="links-edit" aria-label="Edit shortcuts">Edit</button></header>
+          <nav id="pd-links" aria-label="Shortcuts"></nav>
+        </section>
+        ${focusHTML(icon,button)}
+        ${vaultHTML(icon,button)}
         <section class="pd-tile" id="pd-plan">
-          <header><h2><button type="button" data-pd="month" title="Open calendar">${icon('calendar')} My day</button></h2>
+          <header><h2>My day</h2>
             <div class="pd-filters">
               <select id="pd-mode" aria-label="Plan view">${Object.entries(views).map(([value,name])=>`<option value="${value}">${name}</option>`).join('')}</select>
-              ${button('expand-plan','expand','Expand plan')}
+              <button class="desk-action" data-pd="expand-plan">Full plan</button>
             </div>
           </header>
           <div class="desk-week">
@@ -145,29 +131,21 @@ function shell() {
             <button class="pd-primary" type="submit" aria-label="Add">${icon('plus')}</button>
           </form>
         </section>
-        ${focusHTML(icon,button)}
-        <div class="desk-side">
-          <section id="desk-shortcuts" class="pd-tile">
-            <header><h2>${icon('grid')} Shortcuts</h2>${button('links-edit','pen','Manage shortcuts')}</header>
-            <nav id="pd-links" aria-label="Shortcuts"></nav>
-          </section>
-          <section class="pd-tile" id="desk-jot">
-            <header><h2>${icon('note')} Quick note</h2>${button('notes','right','View saved notes')}</header>
-            <textarea id="pd-jot" rows="3" maxlength="5000" placeholder="Write a thought or paste a link…" aria-label="Quick note"></textarea>
-            <footer><button data-pd="jot-task">${icon('task')} Make task</button>
-              <button id="pd-jot-save" data-pd="jot-save">Save note ${icon('send')}</button></footer>
-          </section>
-        </div>
-        ${vaultHTML(icon,button)}
-        <div class="desk-side desk-lower">
-          ${idsHTML(icon,button)}
-          <section id="pd-carry" class="pd-tile">
-            <header><h2>${icon('pen')} Writing &amp; inbox</h2></header>
-            <div id="pd-current"></div>
-          </section>
-        </div>
+        <section class="pd-tile" id="desk-jot">
+          <header><h2>Quick note</h2><button class="desk-action" data-pd="notes">Saved notes</button></header>
+          <textarea id="pd-jot" rows="3" maxlength="5000" placeholder="What’s on your mind?" aria-label="Quick note"></textarea>
+          <footer><button data-pd="jot-task">Make task</button>
+            <button id="pd-jot-save" data-pd="jot-save">Save note</button></footer>
+        </section>
+        ${idsHTML(icon,button)}
+        <section id="pd-carry" class="pd-tile">
+          <header><h2>Writing &amp; inbox</h2></header>
+          <div id="pd-current"></div>
+        </section>
       </div>
-      <div class="pd-bottom"><span>${icon('lock')} <span id="pd-status">Private</span></span><button data-pd="browse">All items ${icon('right')}</button></div>
+      <div class="pd-bottom"><span id="pd-status">Private</span>
+        <button data-pd="browse" aria-label="Search everything" aria-keyshortcuts="Control+k Meta+k">Search everything <kbd>⌘ K</kbd></button>
+      </div>
     </div>
     <dialog id="pd-expanded" aria-label="Expanded plan"><header><h2>My day</h2>${button('cancel','x','Close')}</header></dialog>
     <dialog id="pd-calendar" aria-label="Choose a day">
@@ -210,22 +188,17 @@ export function mountPlanner(root, store, resume) {
   let rows = [], editing, alive = true, ready = false, writing = false;
   let lastDue = '', lastTick = '', pending = 0, connected = true;
   const find = id => rows.find(item => item.id === id);
-  const scope = get('scope');
+  let shortcutSignature;
   let preferences = preferencesFrom(null);
-  const includes = i => !scope.value || i.group === scope.value;
-  const defaultsForScope = () => ({group:scope.value});
-  const monthEvents = () => rows.filter(i=>includes(i) && i.kind==='event' && i.date.slice(0,7)===month.slice(0,7));
-  function paintPreferences(resources) {
-    const groups = [...new Set([...preferences.categories,...[...rows,...resources].map(item=>item.group).filter(Boolean)])];
-    const filter = scope.value;
-    scope.replaceChildren(new Option('All categories',''), ...groups.map(group=>new Option(group,group)));
-    get('area').hidden=scope.hidden = !groups.length;
-    scope.value = groups.includes(filter) ? filter : '';
-    get('categories').replaceChildren(...groups.map(group=>new Option(group,group)));
+  const monthEvents = () => rows.filter(i=>i.kind==='event' && i.date.slice(0,7)===month.slice(0,7));
+  function paintPreferences() {
     const links = get('links');
-    links.innerHTML = preferences.links.map((l,n)=>`<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label)}">
-      <b aria-hidden="true" data-color="${n%4}">${shortcutGlyph(l)}</b><span>${esc(l.label)}</span></a>`).join('')
-      || `<button data-pd="links-edit">${icon('plus')} Pin your apps and websites</button>`;
+    const signature=JSON.stringify(preferences.links);
+    if(signature===shortcutSignature) return;
+    shortcutSignature=signature;
+    links.innerHTML=preferences.links.map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label)}">
+      ${siteIcon(l.url,esc,store.linkTools)}<span>${esc(l.label)}</span></a>`).join('')
+      || '<p>Use Edit to pin your most visited sites here.</p>';
   }
   const minute = () => Math.floor(Date.now()/60000);
   const listeners = new AbortController();
@@ -257,6 +230,10 @@ export function mountPlanner(root, store, resume) {
     }
   }
 
+  listen(root,'error',event=>{
+    const image=event.target;
+    if(image.matches?.('.site-icon img,.pv-cover img,.pv-preview-art img')) image.remove();
+  },true);
   const tools = {get, listen, button, save, store, error, root, icon, esc};
   const focusTimer = setupFocus(tools);
   const ids = setupIds(tools);
@@ -266,11 +243,11 @@ export function mountPlanner(root, store, resume) {
     onPlan:followUp,
   });
   const settings = setupSettings(tools);
-  const transfer = setupImport({...tools, rows:()=>rows, category:()=>scope.value, selectDay});
+  const transfer = setupImport({...tools, rows:()=>rows, category:()=>'', selectDay});
 
   function dateButton(key) {
     const day = dateOf(key);
-    const count = rows.filter(i => includes(i) && i.date === key && !i.done && !(i.kind==='reminder' && i.dismissed)).length;
+    const count = rows.filter(i => i.date === key && !i.done && !(i.kind==='reminder' && i.dismissed)).length;
     const outside = key.slice(0,7) !== month.slice(0,7);
     return `<button data-pd="pick" data-day="${key}" aria-label="${longDate(key)}, ${count} items" aria-pressed="${key === selected}"
       ${key === today() ? 'aria-current="date"' : ''} class="${outside?'pd-outside':''}">
@@ -321,7 +298,7 @@ export function mountPlanner(root, store, resume) {
         const label=linked.kind==='vault' ? vaultTypes[linked.type] : kindLabel[linked.kind];
         meta.push(i.title.endsWith(linked.title) ? label : label+' · '+linked.title);
       }
-      if (i.group && i.group!==scope.value) meta.push(i.group);
+      if (i.group) meta.push(i.group);
       if (!done && (i.kind==='note'||i.kind==='event')) preview=i.details;
     }
     const description = [...meta,preview].filter(Boolean).join(' · ');
@@ -346,7 +323,7 @@ export function mountPlanner(root, store, resume) {
 
   function paintList() {
     const mode = get('mode').value;
-    const {sections,due} = overview({rows,studio:[],scope:scope.value,selected,mode});
+    const {sections,due} = overview({rows,studio:[],selected,mode});
     const ongoing = studio.find(i=>i.kind==='editor') || studio.find(i=>i.kind==='draft');
     const messages = studio.filter(i=>i.kind==='message' && !i.read);
     const active = [ongoing,...messages.slice(0,2)].filter(Boolean);
@@ -367,10 +344,10 @@ export function mountPlanner(root, store, resume) {
         ${contents}${extra.length?`<div class="pd-more">${extra.join('')}</div>`:''}</section>`;
     }).join('');
     if (!sections.length && !due.length) {
-      const empty = mode!=='day' ? 'Nothing in this view.' : scope.value ? 'Nothing here for this category.'
+      const empty = mode!=='day' ? 'Nothing in this view.'
         : selected!==today() ? 'Nothing planned for this day.' : 'Your day is clear.';
       get('list').innerHTML = `<div class="pd-empty"><strong>${empty}</strong>
-        ${mode==='day' && !scope.value && selected===today()?'':'<button data-pd="reset">Back to today</button>'}</div>`;
+        ${mode==='day' && selected===today()?'':'<button data-pd="reset">Back to today</button>'}</div>`;
     }
   }
 
@@ -396,17 +373,17 @@ export function mountPlanner(root, store, resume) {
     const restore = focus && root.contains(focus) && focus.dataset.pd ? focus.dataset : null;
     const hour = new Date().getHours();
     const greeting = hour<12?'morning':hour<17?'afternoon':'evening';
-    get('title').textContent = 'Good '+greeting+(preferences.name?', '+preferences.name:'');
+    get('title').textContent='Good '+greeting+(store.firstName?', '+store.firstName:'');
     get('date').textContent = longDate(selected);
     get('today').hidden = selected===today();
     studio = store.studio?.() || [];
     const start=monday(selected);
     const counts=new Map();
-    for(const r of rows) if(includes(r) && !finished(r)) counts.set(r.date,(counts.get(r.date)||0)+1);
+    for(const r of rows) if(!finished(r)) counts.set(r.date,(counts.get(r.date)||0)+1);
     get('week').innerHTML=days.map((name,n)=>{
       const key=addDays(start,n), count=counts.get(key)||0;
       return `<button data-pd="pick" data-day="${key}" aria-pressed="${key===selected}" ${key===today()?'aria-current="date"':''}
-        aria-label="${longDate(key)}, ${count} items"><span>${name.slice(0,2)}</span><b>${dateOf(key).getDate()}</b><i data-busy="${!!count}"></i></button>`;
+        aria-label="${longDate(key)}, ${count} items"><span>${name}</span><b>${dateOf(key).getDate()}</b><i data-busy="${!!count}"></i></button>`;
     }).join('');
     paintList();
     if (get('search').open) paintSearch();
@@ -459,7 +436,7 @@ export function mountPlanner(root, store, resume) {
     const prefix = item.kind==='message'?'Follow up with ':item.kind==='vault'
       ? ({article:'Read ',book:'Read ',video:'Watch '}[item.type] || 'Review ') : '';
     const title = prefix+item.title;
-    openEditor('task',null,{title:title.slice(0,160), group:item.group || scope.value}, {kind:item.kind,id:item.id});
+    openEditor('task',null,{title:title.slice(0,160), group:item.group || ''}, {kind:item.kind,id:item.id});
     field('title').select();
   }
 
@@ -509,7 +486,7 @@ export function mountPlanner(root, store, resume) {
     source = ref || item?.source;
     fromQuick = quick;
     form.reset();
-    const defaults = {kind, date:selected, time:kind==='event'||kind==='reminder'?'09:00':'', end:'10:00', ...defaultsForScope()};
+    const defaults = {kind, date:selected, time:kind==='event'||kind==='reminder'?'09:00':'', end:'10:00', group:''};
     const values = {...defaults,...item};
     values.important = values.important ? '1' : '0';
     values.allDay = values.kind==='event' && !values.time;
@@ -571,23 +548,17 @@ export function mountPlanner(root, store, resume) {
       else if (fromQuick) get('quick').elements.quick.value = '';
       dialog.close();
       if (entry) {
-        if (!includes(entry)) { scope.value = ''; vault.paintCard(); }
         selectDay(entry.date);
       }
     }
   }
-  if(!/Mac|iPhone|iPad/.test(window.navigator.platform||'')) $('.pd-actions kbd').textContent='Ctrl K';
+  if(!/Mac|iPhone|iPad/.test(window.navigator.platform||'')) $('.pd-bottom kbd').textContent='Ctrl K';
   const expanded=get('expanded'),plan=get('plan'),grid=$('.pd-bento');
   function expandPlan() {
     expanded.append(plan);
     expanded.showModal();
   }
-  listen(expanded,'close',()=>grid.prepend(plan));
-  listen(scope,'change',()=>{
-    vault.showType('');
-    get('list').scrollTop=0;
-    paint();
-  });
+  listen(expanded,'close',()=>grid.insertBefore(plan,$('#desk-jot')));
   const jot=get('jot'), jotKey='studio-jot:'+store.owner;
   function persistJot(){
     if(!store.owner || store.demo) return;
@@ -598,7 +569,7 @@ export function mountPlanner(root, store, resume) {
   }
   function updateJot() {
     const text=jot.value.trim(), link=!!safeLink(text) && !/\s/.test(text);
-    get('jot-save').innerHTML=(link?'Save link':'Save note')+icon('send');
+    get('jot-save').textContent=link?'Save link':'Save note';
     get('jot-save').disabled=!text;
     $('[data-pd=jot-task]').disabled=!text;
   }
@@ -606,7 +577,7 @@ export function mountPlanner(root, store, resume) {
     if(jot.disabled) return;
     const text=jot.value.trim();
     if(!text) return jot.focus();
-    const title=text.split('\n')[0].slice(0,160),group=scope.value;
+    const title=text.split('\n')[0].slice(0,160),group='';
     const details=text.slice(title.length).trim();
     if(task){
       openEditor('task',null,{title,details,group},null,'jot');
@@ -616,7 +587,7 @@ export function mountPlanner(root, store, resume) {
       jot.disabled=true;
       const ok=await save(()=>store.create([{...resourceFrom({type:'note',title,details,group}),savedAt:Date.now()}]));
       jot.disabled=false;
-      if(ok) { clearJot(); vault.showType('note'); store.notify?.('Note saved to the vault.'); }
+      if(ok) { clearJot(); store.notify?.('Note saved to the vault.'); }
     }
   }
   function clearJot(){jot.value='';persistJot();updateJot();}
@@ -625,7 +596,7 @@ export function mountPlanner(root, store, resume) {
   listen(document,'keydown',e=>{
     if(root.hidden || !ready || $('dialog[open]') || !(e.metaKey||e.ctrlKey) || e.key.toLowerCase()!=='k') return;
     e.preventDefault();
-    $('.pd-actions [data-pd=browse]').click();
+    $('.pd-bottom [data-pd=browse]').click();
   });
   updateJot();
 
@@ -655,7 +626,7 @@ export function mountPlanner(root, store, resume) {
     if (input.disabled) return;
     if (!title || !['task','note'].includes(kind)) return captureDetails();
     input.disabled=true;
-    const ok = await save(()=>store.create([{kind, date:selected, title, ...defaultsForScope(), details:'',
+    const ok = await save(()=>store.create([{kind, date:selected, title, group:'', details:'',
       time:'',end:'',lead:-1,snooze:0,important:false,done:false,dismissed:false}]));
     if (ok) {
       input.value='';
@@ -677,14 +648,14 @@ export function mountPlanner(root, store, resume) {
       case 'resource': get('search').close(); vault.openById(b.dataset.id); return;
       case 'lookup': get('search').close(); ids.open(b.dataset.id); return;
       case 'expand-plan': expandPlan(); return;
-      case 'links-edit': settings.open(preferences); if(preferences.links.length<8)get('settings').querySelector('[data-pd=add-link]').click(); return;
+      case 'links-edit': settings.open(preferences); if(!preferences.links.length)get('settings').querySelector('[data-pd=add-link]').click(); return;
       case 'notes': vault.browseNotes(); return;
       case 'jot-save': case 'jot-task': captureJot(action==='jot-task'); return;
       case 'start-write': store.openWriting?.({kind:'editor'}); return;
       case 'details': captureDetails(); return;
       case 'unread': store.openInbox?.(); return;
       case 'late': get('mode').value='past'; paint(); return;
-      case 'reset': scope.value=''; vault.paintCard(); selectDay(today()); return;
+      case 'reset': selectDay(today()); return;
       case 'write': {
         const writing = findSource(b.dataset.kind,b.dataset.id);
         if (writing) { get('search').close(); store.openWriting?.(writing); }
@@ -731,7 +702,6 @@ export function mountPlanner(root, store, resume) {
         } catch(err) { error(err.message,form.querySelector('.pd-error')); }
         return;
       }
-      case 'settings': settings.open(preferences); return;
       case 'import':
         get('calendar').close();
         transfer.open();
@@ -806,8 +776,8 @@ export function mountPlanner(root, store, resume) {
       // Preserve labels on entries created by older versions.
       .map(i=>({...i,group:String(i.paper || i.group || '')})).sort(byTime);
     ids.update(next);
-    vault.update(next,rows.filter(i=>i.kind==='note'),[...preferences.categories,...rows.map(r=>r.group).filter(Boolean)]);
-    paintPreferences(vault.resources());
+    vault.update(next,rows.filter(i=>i.kind==='note'));
+    paintPreferences();
     focusTimer.update([...rows.filter(i=>i.kind==='task' && !i.done),...vault.resources()]);
     if(first && !resume) {
       try { if(store.owner && !store.demo) jot.value=window.sessionStorage.getItem(jotKey)||''; } catch {}
@@ -819,7 +789,6 @@ export function mountPlanner(root, store, resume) {
       if (Object.hasOwn(kinds,resume.quickType)) get('quick').elements.type.value = resume.quickType;
       showFinished = !!resume.showFinished;
       configureQuick();
-      if ([...scope.options].some(o=>o.value===resume.scope)) scope.value = resume.scope;
       get('quick').elements.quick.value = resume.quick || '';
       jot.value=resume.jot||'';
       updateJot();
@@ -843,6 +812,7 @@ export function mountPlanner(root, store, resume) {
     rows=[];
     clearJot();
     ids.lock();
+    vault.dispose();
     focusTimer.dispose();
     root.querySelectorAll('dialog[open]').forEach(d=>d.close());
     get('body').hidden=true;
@@ -860,7 +830,7 @@ export function mountPlanner(root, store, resume) {
     const panel = $('dialog[open]:not(#pd-expanded)') || $('dialog[open]');
     const view = {
       expanded:expanded.open,vault:vault.snapshot(),jot:jot.value,planScroll:get('list').scrollTop,
-      day:selected, month, scope:scope.value, mode:get('mode').value, quick:get('quick').elements.quick.value,
+      day:selected, month,  mode:get('mode').value, quick:get('quick').elements.quick.value,
       quickType:get('quick').elements.type.value, showFinished,
       panel:panel?.id, scroll:window.scrollY, panelScroll:panel?.scrollTop,
     };
@@ -906,6 +876,7 @@ export function mountPlanner(root, store, resume) {
     alive=false;
     clearJot();
     ids.dispose();
+    vault.dispose();
     focusTimer.dispose();
     transfer.stop();
     stop?.();
