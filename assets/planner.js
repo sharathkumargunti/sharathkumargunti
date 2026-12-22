@@ -1,9 +1,24 @@
+import { focusHTML, setupFocus } from './focus.js';
+import { vaultHTML, setupVault } from './vault.js';
+import { idsHTML, setupIds } from './private-ids.js';
+import { types as vaultTypes } from './vault-data.js';
 import { finished, overview, resolveSource, searchAll, views } from './dashboard.js';
 import { preferencesFrom, settingsHTML, setupSettings } from './planner-settings.js';
 import { downloadCalendar, importHTML, setupImport } from './planner-transfer.js';
 import { keyOf, dateOf, addDays, monday, monthStart, alarmAt, stamp, occurrences } from './planner-dates.js';
 
 const paths = {
+  vault:'M4 8v12h16V8M3 4h18v4H3zM10 12h4',
+  article:'M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h4',
+  document:'M6 3h8l5 5v13H6zM14 3v6h5M9 13h7m-7 4h5',
+  book:'M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14',
+  video:'M2 5h20v14H2zM10 9l5 3-5 3Z',
+  link:'m10 13 4-4M8 8l-3 3a5 5 0 0 0 7 7l2-2M16 16l3-3a5 5 0 0 0-7-7l-2 2',
+  timer:'M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0M10 2h4m-2 4V2m6 6 2-2m-8 8 3-3',
+  reset:'M4 11a8 8 0 1 1 1 6M4 5v6h6',
+  play:'M7 4 20 12 7 20Z',pause:'M8 5v14M16 5v14',
+  shield:'M12 2c2 2 5 3 8 3v6c0 5-3 9-8 11-5-2-8-6-8-11V5c3 0 6-1 8-3Zm-3 10 2 2 4-4',
+  id:'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM14 10h5m-5 4h4m-8-4a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM5 16c0-3 6-3 6 0',
   pen: 'm4 16 12-12q1-1 2 0l2 2q1 1 0 2L8 20l-5 1zM14 6l4 4',
   mail: 'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM3 7l9 6 9-6',
   chevron: 'm6 9 6 6 6-6',
@@ -75,32 +90,48 @@ function shell() {
     <p class="pd-error" id="pd-error" role="alert" hidden></p>
     <div id="pd-body" hidden>
       <header class="pd-top">
-        <h1 id="pd-title"></h1>
+        <div class="pd-greeting">
+          <h1 id="pd-title"></h1>
+          <div class="pd-when">
+            <button data-pd="month" title="Open calendar">${icon('calendar')}<span id="pd-date" aria-live="polite"></span>${icon('chevron')}</button>
+            <button data-pd="today" id="pd-today" hidden>Today</button>
+          </div>
+        </div>
         <div class="pd-actions">
           <button data-pd="browse" aria-label="Search everything">${icon('search')}<span>Search</span></button>
           ${button('settings','sliders','Customize dashboard')}
+          <button data-v="new" class="pd-primary" aria-label="Save to vault">${icon('plus')}<span>Save to vault</span></button>
         </div>
       </header>
-      <div class="pd-tools">
-        <div class="pd-when">
-          <button data-pd="month" title="Open calendar">${icon('calendar')}<span id="pd-date" aria-live="polite"></span>${icon('chevron')}</button>
-          <button data-pd="today" id="pd-today" hidden>Today</button>
-        </div>
-        <div class="pd-filters">
-          <select id="pd-scope" aria-label="Filter by category" hidden></select>
-          <select id="pd-mode" aria-label="Dashboard view">${Object.entries(views).map(([value,name])=>`<option value="${value}">${name}</option>`).join('')}</select>
-        </div>
-      </div>
       <nav id="pd-links" aria-label="Shortcuts" hidden></nav>
-      <div class="pd-sheet">
+      <div id="pd-due" role="status"></div>
+      <div class="pd-bento">
+        <div class="pd-stack">
+          ${vaultHTML(icon,button)}
+          <section class="pd-tile" id="pd-plan">
+            <header><h2>${icon('calendar')} Plan</h2>
+              <div class="pd-filters">
+                <select id="pd-scope" aria-label="Filter plan by category" hidden></select>
+                <select id="pd-mode" aria-label="Plan view">${Object.entries(views).map(([value,name])=>`<option value="${value}">${name}</option>`).join('')}</select>
+              </div>
+            </header>
         <form id="pd-quick" aria-label="Quick add">
           <select name="type" aria-label="What to add"><option value="task">Task</option><option value="note">Note</option><option value="event">Event</option><option value="reminder">Reminder</option></select>
           <input name="quick" aria-label="Quick entry" autocomplete="off" maxlength="160" placeholder="Add a task…">
           <button type="button" data-pd="details" title="Add details, a date or an alert">Details</button>
           <button class="pd-primary" type="submit" aria-label="Add">${icon('plus')}<span>Add</span></button>
         </form>
-        <div id="pd-due" role="status"></div>
-        <div id="pd-list"></div>
+              <div id="pd-list"></div>
+          </section>
+        </div>
+        <div class="pd-stack">
+          ${focusHTML(icon,button)}
+          ${idsHTML(icon,button)}
+          <section id="pd-carry" class="pd-tile" hidden>
+            <header><h2>${icon('pen')} In progress</h2></header>
+            <div id="pd-current"></div>
+          </section>
+        </div>
       </div>
       <div class="pd-bottom"><span>${icon('lock')} <span id="pd-status">Private</span></span><button data-pd="browse">All items ${icon('right')}</button></div>
     </div>
@@ -163,7 +194,7 @@ export function mountPlanner(root, store, resume) {
   }
   const minute = () => Math.floor(Date.now()/60000);
   const listeners = new AbortController();
-  const listen = (node, event, fn) => node.addEventListener(event, fn, {signal:listeners.signal});
+  const listen = (node, event, fn, capture=false) => node.addEventListener(event, fn, {signal:listeners.signal,capture});
   const error = (msg, el = get('error')) => {
     el.textContent = msg;
     el.hidden = !msg;
@@ -191,7 +222,14 @@ export function mountPlanner(root, store, resume) {
     }
   }
 
-  const tools = {get, listen, button, save, store, error};
+  const tools = {get, listen, button, save, store, error, root, icon, esc};
+  const focusTimer = setupFocus(tools);
+  const ids = setupIds(tools);
+  const vault = setupVault({...tools,
+    onNote(id) { const item=find(id); if(item) openEditor(item.kind,item); },
+    onFocus:item=>focusTimer.start(item),
+    onPlan:followUp,
+  });
   const settings = setupSettings(tools);
   const transfer = setupImport({...tools, rows:()=>rows, category:()=>scope.value, selectDay});
 
@@ -210,16 +248,16 @@ export function mountPlanner(root, store, resume) {
     get('grid').innerHTML = days.map(d=>`<span>${d}</span>`).join('') +
       Array.from({length:42},(_,i)=>dateButton(addDays(start,i))).join('');
   }
-  const kindIcon = {draft:'pen',editor:'pen',published:'pen',message:'mail',task:'task',event:'calendar',note:'note',reminder:'bell',link:'external'};
-  const kindLabel = {...kinds, draft:'Draft', editor:'Writing', published:'Published', message:'Inbox', link:'Shortcut'};
-  const actionOf = i => i.kind==='message' ? 'message' : ['editor','draft','published'].includes(i.kind) ? 'write' : 'edit';
-  const sourceOf = ref => resolveSource(ref,ref?.kind==='note'?rows:studio);
+  const kindIcon = {vault:'vault',identifier:'shield',draft:'pen',editor:'pen',published:'pen',message:'mail',task:'task',event:'calendar',note:'note',reminder:'bell',link:'external'};
+  const kindLabel = {...kinds, vault:'Vault',identifier:'Private ID', draft:'Draft', editor:'Writing', published:'Published', message:'Inbox', link:'Shortcut'};
+  const actionOf = i => i.kind==='vault'?'resource':i.kind==='identifier'?'lookup':i.kind==='message' ? 'message' : ['editor','draft','published'].includes(i.kind) ? 'write' : 'edit';
+  const sourceOf = ref => ref && resolveSource(ref,ref.kind==='vault'?vault.resources():ref.kind==='note'?rows:studio);
   const findSource = (kind,id) => (kind==='note'?rows:studio).find(i=>i.kind===kind && i.id===id);
   const attrs = i => `data-id="${esc(i.id)}" data-kind="${esc(i.kind)}"`;
   function paintSearch() {
-    const results = searchAll(get('query').value,rows,studio,preferences.links);
+    const results = searchAll(get('query').value,[...rows,...vault.resources(),...ids.labels()],studio,preferences.links);
     get('results').innerHTML = results.map(i=>{
-      const line = [kindLabel[i.kind],i.date ? longDate(i.date) : i.meta,i.time ? clock(i.time) : '',finished(i)?'Done':''].filter(Boolean);
+      const line = [vaultTypes[i.type] || kindLabel[i.kind],i.date ? longDate(i.date) : i.meta,i.time ? clock(i.time) : '',finished(i)?'Done':''].filter(Boolean);
       const label = `${icon(kindIcon[i.kind])}<span><strong>${esc(i.title)}</strong><small>${esc(line.join(' · '))}</small></span>`;
       return i.kind==='link' ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${label}</a>`
         : `<button data-pd="${actionOf(i)}" ${attrs(i)}>${label}</button>`;
@@ -244,7 +282,10 @@ export function mountPlanner(root, store, resume) {
         meta.push('Snoozed until '+dayLabel(keyOf(snooze))+' '+clock(snooze.toTimeString().slice(0,5)));
       } else if (i.time) meta.push(clock(i.time)+(i.end?' – '+clock(i.end):''));
       else if (i.kind==='event') meta.push('All day');
-      if (linked) meta.push(kindLabel[linked.kind]+' · '+linked.title);
+      if (linked) {
+        const label=linked.kind==='vault' ? vaultTypes[linked.type] : kindLabel[linked.kind];
+        meta.push(i.title.endsWith(linked.title) ? label : label+' · '+linked.title);
+      }
       if (i.group && i.group!==scope.value) meta.push(i.group);
       if (!done && (i.kind==='note'||i.kind==='event')) preview=i.details;
     }
@@ -263,20 +304,26 @@ export function mountPlanner(root, store, resume) {
         ${description?`<small class="${late?'pd-late':''}">${esc(description)}</small>`:''}</span>
         ${action==='write'?`<span class="pd-go">Continue ${icon('right')}</span>`:action==='message'?`<span class="pd-go">Read ${icon('right')}</span>`:''}
       </button>
+      ${task && !done?`<button data-pd="start-focus" ${attrs(i)} class="pd-start-focus" aria-label="Focus on ${esc(i.title)}" title="Start focus timer">${icon('play')}</button>`:''}
       ${option}
     </div>`;
   }
 
   function paintList() {
     const mode = get('mode').value;
-    const {sections,due} = overview({rows,studio,scope:scope.value,selected,mode});
+    const {sections,due} = overview({rows,studio:[],scope:scope.value,selected,mode});
+    const ongoing = studio.find(i=>i.kind==='editor') || studio.find(i=>i.kind==='draft');
+    const messages = studio.filter(i=>i.kind==='message' && !i.read);
+    const active = [ongoing,...messages.slice(0,2)].filter(Boolean);
+    get('carry').hidden=!active.length;
+    get('current').innerHTML=active.map(i=>rowHTML(i,'focus')).join('')+
+      (messages.length>2?'<div class="pd-more"><button data-pd="unread">View all unread</button></div>':'');
     paintAlarms(due);
-    const names = {...views, focus:'In progress', day:dayLabel(selected), next:'Coming up', finished:'Completed'};
+    const names = {...views, focus:'Starred & overdue', day:dayLabel(selected), next:'Coming up', finished:'Completed'};
     get('list').innerHTML = sections.map(({key,items,more})=>{
       const contents = items.map(item=>rowHTML(item,key)).join('');
       if (key==='finished') return `<details id="pd-finished" ${showFinished?'open':''}><summary>Completed · ${items.length}</summary>${contents}</details>`;
       const extra = [];
-      if (more?.messages>0) extra.push(`<button data-pd="unread">View all unread</button>`);
       if (more?.late>0) extra.push(`<button data-pd="late">View all overdue</button>`);
       const minutes = items.filter(i=>i.kind==='event' && i.time).reduce((n,i)=>n+(stamp(i.date,i.end)-stamp(i.date,i.time))/60000,0);
       const duration = key==='day' && minutes ? [Math.floor(minutes/60)?Math.floor(minutes/60)+'h':'',minutes%60?minutes%60+'m':''].filter(Boolean).join(' ') : '';
@@ -287,8 +334,7 @@ export function mountPlanner(root, store, resume) {
       const empty = mode!=='day' ? 'Nothing in this view.' : scope.value ? 'Nothing here for this category.'
         : selected!==today() ? 'Nothing planned for this day.' : 'Your day is clear.';
       get('list').innerHTML = `<div class="pd-empty"><strong>${empty}</strong>
-        <p>${mode==='day'?'Add a task or save a thought above. Star it to keep it here across days.':'Switch back to the overview to see everything.'}</p>
-        ${mode==='day' && !scope.value && selected===today()?'<button data-pd="start">Open Write</button>':'<button data-pd="reset">Back to today</button>'}</div>`;
+        ${mode==='day' && !scope.value && selected===today()?'':'<button data-pd="reset">Back to today</button>'}</div>`;
     }
   }
 
@@ -352,13 +398,23 @@ export function mountPlanner(root, store, resume) {
     box.hidden = !source;
     if (!source) return;
     const origin = sourceOf(source);
-    box.innerHTML = origin ? `<strong>${kindLabel[origin.kind]} · ${esc(origin.title)}</strong>
-      ${origin.details?`<p>${esc(origin.details)}</p>`:''}` : 'The original item is unavailable.';
+    if (!origin) {
+      box.textContent='The original item is unavailable.';
+      return;
+    }
+    const label = origin.kind==='vault' ? vaultTypes[origin.type] : kindLabel[origin.kind];
+    const title = esc(origin.title);
+    const link = origin.kind==='vault' && origin.url
+      ? `<a href="${esc(origin.url)}" target="_blank" rel="noopener noreferrer">${title}${icon('external')}</a>`
+      : title;
+    box.innerHTML = `<strong>${label} · ${link}</strong>${origin.details?`<p>${esc(origin.details)}</p>`:''}`;
   }
 
   function followUp(item) {
     if (!item) return;
-    const title = item.kind==='message'?'Follow up with '+item.title:item.title;
+    const prefix = item.kind==='message'?'Follow up with ':item.kind==='vault'
+      ? ({article:'Read ',book:'Read ',video:'Watch '}[item.type] || 'Review ') : '';
+    const title = prefix+item.title;
     openEditor('task',null,{title:title.slice(0,160), group:item.group || scope.value}, {kind:item.kind,id:item.id});
     field('title').select();
   }
@@ -519,7 +575,9 @@ export function mountPlanner(root, store, resume) {
     const item = find(b.dataset.id);
     switch (action) {
       case 'cancel': b.closest('dialog').close(); return;
-      case 'start': store.openWriting?.(); return;
+      case 'start-focus': if (item) focusTimer.start(item); return;
+      case 'resource': get('search').close(); vault.openById(b.dataset.id); return;
+      case 'lookup': get('search').close(); ids.open(b.dataset.id); return;
       case 'details': captureDetails(); return;
       case 'unread': store.openInbox?.(); return;
       case 'late': get('mode').value='past'; paint(); return;
@@ -645,6 +703,9 @@ export function mountPlanner(root, store, resume) {
       // Preserve labels on entries created by older versions.
       .map(i=>({...i,group:String(i.paper || i.group || '')})).sort(byTime);
     paintPreferences();
+    ids.update(next);
+    vault.update(next,rows.filter(i=>i.kind==='note'),preferences.categories);
+    focusTimer.update([...rows.filter(i=>i.kind==='task' && !i.done),...vault.resources()]);
     if (first && resume) {
       if (validDay(resume.day)) selected = resume.day;
       if (Object.hasOwn(views,resume.mode)) get('mode').value = resume.mode;
@@ -660,12 +721,17 @@ export function mountPlanner(root, store, resume) {
     get('body').hidden=false;
     status();
     paint();
-    if (first && resume && !root.hidden) restorePanel(resume);
+    if (first && resume) {
+      vault.restore(resume.vault,!root.hidden);
+      if (!root.hidden) restorePanel(resume);
+    }
     resume = null;
   },()=>{
     if (!alive) return;
     ready=false;
     rows=[];
+    ids.close();
+    focusTimer.dispose();
     root.querySelectorAll('dialog[open]').forEach(d=>d.close());
     get('body').hidden=true;
     get('wait').hidden=true;
@@ -681,11 +747,13 @@ export function mountPlanner(root, store, resume) {
     if (!ready) return resume;
     const panel = $('dialog[open]');
     const view = {
+      vault:vault.snapshot(),
       day:selected, month, scope:scope.value, mode:get('mode').value, quick:get('quick').elements.quick.value,
       quickType:get('quick').elements.type.value, showFinished,
       panel:panel?.id, scroll:window.scrollY, panelScroll:panel?.scrollTop,
     };
     if (panel===get('message')) view.messageId = messageId;
+    if (panel?.id==='id-dialog') view.lockedId=ids.activeId();
     if (panel===get('search')) {
       view.query = get('query').value;
       view.resultsScroll = get('results').scrollTop;
@@ -699,7 +767,11 @@ export function mountPlanner(root, store, resume) {
     return view;
   }
   function restorePanel(view) {
-    if (view.panel==='pd-message' && view.messageId) openMessage(view.messageId);
+    if (view.panel==='id-dialog') {
+      if (view.lockedId) ids.open(view.lockedId);
+      else root.querySelector('[data-pd=id-add]').click();
+    } else if (view.panel==='fc-settings') root.querySelector('[data-pd=timer-config]').click();
+    else if (view.panel==='pd-message' && view.messageId) openMessage(view.messageId);
     else if (view.panel==='pd-calendar') {
       month = validDay(view.month) ? monthStart(view.month) : monthStart(selected);
       paintMonth();
@@ -719,6 +791,8 @@ export function mountPlanner(root, store, resume) {
   }
   function dispose() {
     alive=false;
+    ids.close();
+    focusTimer.dispose();
     transfer.stop();
     stop?.();
     clearInterval(timer);

@@ -1168,6 +1168,15 @@ let planner, pendingView;
 function openPlanner(uid, mountPlanner) {
   const items = collection(db, 'admins', uid, 'planner');
   return mountPlanner($('t-planner'), {
+    owner: uid,
+    notify: message=>toast(message),
+    clock(value) {
+      const tab=document.querySelector('[data-tab="planner"]');
+      const time = tab.querySelector('.nav-time');
+      time.hidden = !value;
+      time.textContent = value;
+      tab.title = value ? 'Dashboard · '+value : 'Dashboard';
+    },
     studio: studioEntries,
     async startDraft(note) {
       const token = session;
