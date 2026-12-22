@@ -25,16 +25,24 @@ export function thumbnail(value) {
   return id ? 'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg' : '';
 }
 
+export function bookCover(value) {
+  const code=String(value || '').replace(/[\s-]/g,'').toUpperCase();
+  return /^(?:\d{9}[\dX]|97[89]\d{10})$/.test(code)
+    ? 'https://covers.openlibrary.org/b/isbn/'+code+'-M.jpg?default=false' : '';
+}
+
 export function resourceFrom(data) {
   const type = Object.hasOwn(types,data.type) ? data.type : 'link';
   const url = data.url ? safeLink(data.url) : '';
   if ((data.url && !url) || (!url && !['note','book'].includes(type)))
     throw new Error('Enter an http or https link without embedded credentials.');
   if (url.length>4096) throw new Error('Use a shorter link.');
+  const isbn = type==='book'?String(data.isbn || '').trim():'';
+  if(isbn && !bookCover(isbn)) throw new Error('Use a 10 or 13 digit ISBN.');
   const name = data.title?.trim();
   if (!name && !url) throw new Error('Enter a title.');
   const title = name || (youtubeId(url) ? 'YouTube · '+youtubeId(url) : new URL(url).hostname.replace(/^www\./,''));
-  return {kind:'vault',type,title:title.slice(0,160),url,
+  return {kind:'vault',type,title:title.slice(0,160),url,isbn,
     group:(data.group || '').trim().slice(0,40),details:(data.details || '').trim().slice(0,10000),
     stage:Object.hasOwn(stages,data.stage) ? data.stage : 'saved',favorite:data.favorite===true};
 }
@@ -55,7 +63,7 @@ export function filterVault(items,{type='',category='',stage='',query=''}={}) {
   return items.filter(i=>{
     if (type && i.type!==type || category && i.group!==category) return false;
     if (stage==='favorite' ? !i.favorite : stage && i.stage!==stage) return false;
-    const text = [i.title,i.group,i.details,i.url,types[i.type]].join(' ').toLowerCase();
+    const text = [i.title,i.group,i.details,i.url,i.isbn,types[i.type]].join(' ').toLowerCase();
     return terms.every(term=>text.includes(term));
   }).sort((a,b)=>Number(b.favorite)-Number(a.favorite) || b.savedAt-a.savedAt || a.title.localeCompare(b.title));
 }
@@ -64,8 +72,12 @@ export function filterVault(items,{type='',category='',stage='',query=''}={}) {
 const utf8 = new TextEncoder();
 const encode = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)));
 const decode = text => Uint8Array.from(atob(text),c=>c.charCodeAt(0));
+export function idMaterial(passphrase) {
+  if (typeof passphrase!=='string') throw new Error('Expected a passphrase.');
+  return crypto.subtle.importKey('raw', utf8.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+}
 async function idKey(passphrase, salt) {
-  const material = await crypto.subtle.importKey('raw', utf8.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+  const material = typeof passphrase==='string' ? await idMaterial(passphrase) : passphrase;
   return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},material,
     {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
@@ -73,7 +85,7 @@ const context = (owner,label) => utf8.encode(JSON.stringify(['private-id-v1',own
 
 export async function sealId(owner,label,number,passphrase) {
   if (!owner || !label || !number.trim()) throw new Error('Enter a label and ID number.');
-  if (passphrase.trim().length<12) throw new Error('Use a passphrase with at least 12 characters.');
+  if (typeof passphrase==='string' && passphrase.trim().length<12) throw new Error('Use a passphrase with at least 12 characters.');
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await idKey(passphrase,salt);

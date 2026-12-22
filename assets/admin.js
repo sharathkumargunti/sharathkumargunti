@@ -230,7 +230,8 @@ $('logout').onclick = async () => {
     const confirmation = await ask({ title: 'Log out?', text: 'Unsaved changes will be lost.', ok: 'Log out', danger: true });
     if (!confirmation) return;
   }
-  signOut(auth);
+  await planner?.lockIds();
+  await signOut(auth);
 };
 
 // Keep secondary actions out of the row of section tabs on narrow screens.

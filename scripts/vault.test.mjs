@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
-import {thumbnail, youtubeId, resourceFrom, resourcesOf, filterVault, sealId, unsealId} from '../assets/vault-data.js';
+import {thumbnail, bookCover, youtubeId, resourceFrom, resourcesOf, filterVault, sealId, unsealId} from '../assets/vault-data.js';
 import {initialClock, readClock, stepClock} from '../assets/focus.js';
 import {mountPlanner} from '../assets/planner.js';
 
@@ -109,7 +109,7 @@ test('one dashboard handles category creation, lecture preview, reading, IDs and
   input('#pv-form [name=group]','Courses');
   click('#pv-form [type=submit]');
   await until(()=>!$('#pv-edit').open);
-  assert.equal($('#pv-category option:last-child').value,'Courses');
+  assert.equal($('#pd-scope option:last-child').value,'Courses');
   assert.equal($('.pv-feature strong').textContent,'Math & logic');
   click('[data-v=browse]');
   click('#pv-collection .pv-mark');
@@ -118,6 +118,7 @@ test('one dashboard handles category creation, lecture preview, reading, IDs and
   click('.pv-feature .pv-edit');
   click('#pv-tools [data-v=timer]');
   assert.equal($('#fc-target').value,rows[0].id);
+  assert.equal($('#fc-link').href,rows[0].url);
   assert.equal($('#fc-toggle').textContent,'Pause');
   click('#fc-toggle');
   input('#pd-quick input','Research');
@@ -133,9 +134,8 @@ test('one dashboard handles category creation, lecture preview, reading, IDs and
   click('#id-submit');
   await until(()=>!$('#id-dialog').open);
   assert.ok(!JSON.stringify(rows).includes('sample-only-56'));
+  assert.equal($('#id-lock').hidden,false);
   click('#id-list [data-pd=id-open]');
-  input('#id-pass','sample identifier password');
-  click('#id-submit');
   await until(()=>!$('#id-visible').hidden);
   assert.equal($('#id-plain').textContent,'sample-only-56');
   window.dispatchEvent(new window.Event('blur'));
@@ -177,6 +177,8 @@ test('a planned lecture follows the saved URL on edits and keeps the task if the
   $('#pd-form [type=submit]').click();
   await new Promise(r=>setTimeout(r,0));
   assert.deepEqual(rows[1].source,{kind:'vault',id:'watch'});
+  $('.pd-start-focus').click();
+  assert.equal($('#fc-link').href,lecture.url);
   assert.ok(!JSON.stringify(rows[1]).includes('youtu.be'));
   lecture.url='https://youtu.be/abcdefgh_02';
   sync(rows);
@@ -185,6 +187,112 @@ test('a planned lecture follows the saved URL on edits and keeps the task if the
   rows.shift();
   sync(rows);
   assert.match($('#pd-source').textContent,/unavailable/);
+  assert.equal($('#fc-link').hidden,true);
   assert.equal($('#pd-source a'),null);
   assert.equal($('#pd-form [name=title]').value,'Watch Part one');
 });
+
+test('Open Library receives an ISBN only for valid book cover requests',()=>{
+  assert.equal(bookCover('978-0-14-143951-8'),'https://covers.openlibrary.org/b/isbn/9780141439518-M.jpg?default=false');
+  assert.equal(bookCover('0 8044 2957 X'),'https://covers.openlibrary.org/b/isbn/080442957X-M.jpg?default=false');
+  assert.equal(bookCover('0000000000000'),'');
+  assert.equal(bookCover('https://example.com/abcdefghij'),'');
+  assert.throws(()=>resourceFrom({type:'book',title:'My book',isbn:'invalid'}));
+  assert.equal(resourceFrom({type:'note',title:'Note',isbn:'0000000000'}).isbn,'');
+});
+
+function browserFixture(t,rows){
+  const {window}=new JSDOM('<main></main>',{url:'https://example.test/adminwithpassword'});
+  window.scrollTo=()=>{};
+  window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+  window.HTMLDialogElement.prototype.close=function(){this.open=false;};
+  for(const name of ['window','document','Option','AbortController']) {
+    const original=Object.getOwnPropertyDescriptor(globalThis,name);
+    Object.defineProperty(globalThis,name,{value:window[name],configurable:true});
+    t.after(()=>original?Object.defineProperty(globalThis,name,original):delete globalThis[name]);
+  }
+  const $=s=>document.querySelector(s);
+  const click=s=>$(s).click();
+  function set(s,value){
+    $(s).value=value;
+    $(s).dispatchEvent(new window.Event($(s).tagName==='SELECT'?'change':'input',{bubbles:true}));
+  }
+  async function until(ok){
+    for(let i=0;i<250;i++){if(ok())return;await new Promise(r=>setTimeout(r,20));}
+    assert.fail('Expected the dashboard to update');
+  }
+  let sync;
+  const store={owner:'owner',listen(fn){sync=fn;fn(rows);},
+    async change(id,patch){Object.assign(rows.find(i=>i.id===id),patch);sync(rows);},
+    async create(items){for(const item of items)rows.push({...item,id:'sample-'+rows.length}); sync(rows);}};
+  const app=mountPlanner($('main'),store);
+  t.after(()=>{app.dispose();window.close();});
+  return {$,click,set,until,app};
+}
+
+test('one category links the week, quick capture and vault while keeping independent resources private',async t=>{
+  const rows=[{...resourceFrom({type:'note',title:'Resource',group:'Archive'}),id:'vault1'}];
+  const {$,click,set,until,app}=browserFixture(t,rows);
+  assert.equal(document.querySelectorAll('#pd-week [data-pd=pick]').length,7);
+  const day=app.snapshot().day;
+  click('.desk-week [data-pd=next]');
+  assert.notEqual(app.snapshot().day,day);
+  click('#pd-today');
+  assert.equal(app.snapshot().day,day);
+  set('#pd-quick input','Task with no group');
+  click('#pd-quick button[type=submit]');
+  await until(()=>!$('#pd-quick input').disabled);
+  assert.ok($('.pd-task'));
+  set('#pd-scope','Archive');
+  assert.equal($('.pd-task'),null);
+  set('#pd-jot','Call the library\nAsk about the opening hours');
+  click('[data-pd=jot-task]');
+  assert.equal($('#pd-form [name=group]').value,'Archive');
+  assert.equal($('#pd-form [name=details]').value,'Ask about the opening hours');
+  click('#pd-form button[type=submit]');
+  await until(()=>!$('#pd-edit').open);
+  assert.equal($('#pd-jot').value,'');
+  assert.equal($('.pd-task strong').textContent,'Call the library');
+  set('#pd-jot','A private note');
+  click('#pd-jot-save');
+  await until(()=>!$('#pd-jot').disabled);
+  assert.equal(rows.at(-1).type,'note');
+  assert.equal(rows.at(-1).group,'Archive');
+  set('#pd-jot','https://youtu.be/abcdefgh_01');
+  click('#pd-jot-save');
+  assert.equal($('#pv-form [name=type]').value,'video');
+  assert.equal($('#pv-form [name=group]').value,'Archive');
+  click('#pv-edit [data-pd=cancel]');
+  assert.equal(app.snapshot().jot,'https://youtu.be/abcdefgh_01');
+});
+
+test('existing IDs keep encryption and can adopt one unlock after confirming an older passphrase',async t=>{
+  const pass='primary fictional phrase',old='old fictional phrase';
+  const rows=[
+    {id:'a',...await sealId('owner','First','SAMPLE-A',pass)},
+    {id:'b',...await sealId('owner','Second','SAMPLE-B',old)}
+  ];
+  const {$,click,set,until,app}=browserFixture(t,rows);
+  click('#id-list button[data-id=a]');
+  set('#id-pass',pass);
+  click('#id-submit');
+  await until(()=>!$('#id-visible').hidden);
+  click('#id-visible [data-pd=id-close]');
+  click('#id-list button[data-id=b]');
+  await until(()=>$('#id-dialog').open);
+  assert.equal($('#id-submit').textContent,'Unlock & update');
+  assert.equal(await unsealId('owner',rows[1],old),'SAMPLE-B');
+  set('#id-pass',old);
+  click('#id-submit');
+  await until(()=>!$('#id-visible').hidden);
+  assert.equal($('#id-plain').textContent,'SAMPLE-B');
+  assert.equal(await unsealId('owner',rows[1],pass),'SAMPLE-B');
+  await assert.rejects(unsealId('owner',rows[1],old));
+  assert.ok(!JSON.stringify(app.snapshot()).includes('SAMPLE-B'));
+  await app.lockIds();
+  assert.equal($('#id-plain').textContent,'');
+  click('#id-list button[data-id=b]');
+  assert.equal($('#id-submit').textContent,'Unlock');
+  assert.equal($('#id-pass').value,'');
+});
+

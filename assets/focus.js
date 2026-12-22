@@ -1,3 +1,4 @@
+import { landscape } from './landscape.js';
 // A timestamp and accumulated time keep the clock accurate through sleep, throttling and reload.
 export function initialClock(values={}) {
   const minutes = (value,fallback) => Number.isInteger(value) && value>0 && value<=180 ? value : fallback;
@@ -31,13 +32,16 @@ export function stepClock(state,action,now=Date.now()) {
 
 export function focusHTML(icon,button) {
   return `<section id="fc-card" class="pd-tile" aria-labelledby="fc-title">
+    ${landscape()}
     <header><h2 id="fc-title">${icon('timer')} Focus</h2>${button('timer-config','sliders','Focus settings')}</header>
     <div class="fc-modes" role="group" aria-label="Focus mode">
       <button data-clock="focus">Pomodoro</button><button data-clock="watch">Stopwatch</button>
     </div>
     <div id="fc-time" role="timer" aria-live="off">25:00</div>
     <div id="fc-track"><i></i></div>
-    <select id="fc-target" aria-label="Focus on a task or resource"><option value="">Choose what to work on</option></select>
+    <div class="fc-targets"><select id="fc-target" aria-label="Focus on a task or resource"><option value="">Choose a task or resource</option></select>
+      <a hidden id="fc-link" aria-label="Open selected resource" title="Open selected resource" target="_blank" rel="noopener noreferrer">${icon('external')}</a>
+    </div>
     <div class="fc-actions">
       <button id="fc-toggle" data-clock="toggle"></button>
       <button data-clock="reset" title="Reset timer" aria-label="Reset timer">${icon('reset')}</button>
@@ -60,7 +64,15 @@ export function setupFocus({root,listen,store,icon}) {
   const target=get('target'), settings=get('settings'), form=settings.querySelector('form');
   const key = 'studio-focus:'+store.owner;
   let state=initialClock(), started=false, timer, lastLabel='';
+  const sourceLinks=new Map();
+  function linkTarget() {
+    const source=sourceLinks.get(state.target), anchor=get('link');
+    anchor.hidden=!source;
+    if(source) anchor.href=source;
+    else anchor.removeAttribute('href');
+  }
   function persist() {
+    linkTarget();
     try { window.sessionStorage.setItem(key,JSON.stringify(state)); } catch {}
   }
   function draw() {
@@ -103,11 +115,19 @@ export function setupFocus({root,listen,store,icon}) {
       tick();
       draw();
     }
-    const options=[new Option('Choose what to work on','')];
+    // Only use links already validated by the vault. Task records keep references.
+    sourceLinks.clear();
+    for(const i of items) if(i.kind==='vault' && i.url) sourceLinks.set(i.id,i.url);
+    for(const i of items) {
+      if(i.kind==='task' && i.source?.kind==='vault' && sourceLinks.has(i.source.id))
+        sourceLinks.set(i.id,sourceLinks.get(i.source.id));
+    }
+    const options=[new Option('Choose a task or resource','')];
     for (const i of items) options.push(new Option(i.title,i.id));
     target.replaceChildren(...options);
     if (items.some(i=>i.id===state.target)) target.value=state.target;
     else if (state.target) { state.target=''; persist(); }
+    linkTarget();
   }
   function start(item) {
     if (!item || (state.target!==item.id && !resetAllowed())) return false;

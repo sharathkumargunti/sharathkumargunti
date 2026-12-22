@@ -115,7 +115,8 @@ test('dashboard restores its view only after account data arrives and clears it 
   let mounted = mountPlanner(root,store);
   t.after(()=>mounted.dispose());
   sync([]);
-  assert.ok(get('scope').hidden && get('links').hidden);
+  assert.ok(get('scope').hidden && !get('links').querySelector('a'));
+  assert.ok(get('links').querySelector('[data-pd=links-edit]'));
   assert.doesNotMatch(get('title').textContent,/,/);
   const data = [
     {id:'preferences',name:'Test',categories:['Planning'],links:[]},

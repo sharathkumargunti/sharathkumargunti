@@ -76,7 +76,7 @@ export function searchAll(query, rows, studio, links) {
   const terms = query.trim().toLowerCase().split(/\s+/);
   return all.filter(i=>{
     const title = i.kind==='message' ? 'inbox' : i.kind==='editor' ? 'writing' : i.kind;
-    const text = [title,i.title,i.details,i.group,i.date,i.url].join(' ').toLowerCase();
+    const text = [title,i.title,i.details,i.group,i.date,i.url,i.isbn,i.type].join(' ').toLowerCase();
     return terms.every(term=>text.includes(term));
   });
 }
