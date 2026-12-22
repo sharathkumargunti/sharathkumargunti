@@ -42,7 +42,7 @@ document.body.insertAdjacentHTML("afterbegin", SPRITE + ADMIN_SPRITE);
 // One Firebase version for the whole site (see assets/firebase-config.js)
 const FB = `https://www.gstatic.com/firebasejs/${SITE.firebaseVersion}`;
 const { initializeApp } = await import(`${FB}/firebase-app.js`);
-const { getFirestore, collection, doc, addDoc, setDoc, getDocs, updateDoc, deleteDoc, query, orderBy, limit, writeBatch, arrayUnion, serverTimestamp } = await import(`${FB}/firebase-firestore.js`);
+const { getFirestore, onSnapshot, collection, doc, addDoc, setDoc, getDocs, updateDoc, deleteDoc, query, orderBy, limit, writeBatch, arrayUnion, serverTimestamp } = await import(`${FB}/firebase-firestore.js`);
 const { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut } = await import(`${FB}/firebase-auth.js`);
 
 const app = initializeApp(firebaseConfig);
@@ -233,12 +233,22 @@ $('logout').onclick = async () => {
 };
 
 /* ---------- tabs ---------- */
-const tabs = document.querySelectorAll('[data-tab]');
-const showTab = n => {
-  tabs.forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === n));
-  ['write', 'notes', 'msgs'].forEach(t => { $('t-' + t).hidden = t !== n; });
-};
-tabs.forEach(b => { b.onclick = () => showTab(b.dataset.tab); });
+const tabs = document.querySelectorAll('.nav-tabs [data-tab]');
+const scrollPositions = new Map();
+let currentTab = 'write';
+function showTab(name, { fresh = false } = {}) {
+  if (!fresh && currentTab === name) return;
+  if (!fresh) scrollPositions.set(currentTab, window.scrollY);
+  for (const tab of tabs) {
+    const active = tab.dataset.tab === name;
+    tab.setAttribute('aria-pressed', String(active));
+    $(tab.getAttribute('aria-controls')).hidden = !active;
+  }
+  currentTab = name;
+  if (name === 'write') layoutEditor();
+  window.scrollTo({ top: fresh ? 0 : scrollPositions.get(name) || 0, behavior: 'instant' });
+}
+tabs.forEach(tab => { tab.onclick = () => showTab(tab.dataset.tab); });
 
 /* ---------- editor ---------- */
 const ta = $('content');
@@ -1031,8 +1041,7 @@ document.addEventListener('click', async e => {
       edits.reset(editorState());
       syncHistory();
       editing(coll, id, n.title || 'Untitled');
-      count(); updateOutlineMenu(); showTab('write');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      count(); updateOutlineMenu(); showTab('write', { fresh: true });
       resizeTa();
     } else if (act === 'clone') {
       const n = data[coll].find(x => x.id === id); if (!n) return;
@@ -1096,11 +1105,71 @@ try {
   console.warn('Starting the Markdown editor because visual editing is unavailable.', error);
 }
 
+// Private dashboard entries live under the signed-in administrator's UID.
+let closePlanner;
+function openPlanner(uid, mountPlanner) {
+  const items = collection(db, 'admins', uid, 'planner');
+  return mountPlanner($('t-planner'), {
+    listen(next, fail, connection) {
+      return onSnapshot(items, { includeMetadataChanges: true }, snap => {
+        // Do not show an earlier session's cache until the server verifies access.
+        connection(!snap.metadata.fromCache);
+        if (snap.metadata.fromCache) return;
+        next(snap.docs.map(d => ({ ...d.data(), id: d.id })));
+      }, fail);
+    },
+    create: entries => {
+      const batch = writeBatch(db);
+      for (const entry of entries) batch.set(doc(items), entry);
+      return batch.commit();
+    },
+    change: (id, data) => updateDoc(doc(items, id), data),
+    remove: id => deleteDoc(doc(items, id)),
+    alert(count, changed) {
+      const badge = $('due-count');
+      badge.hidden = !count;
+      badge.textContent = count || '';
+      if (count && changed) {
+        toast(count === 1 ? 'One reminder is due.' : count + ' reminders are due.');
+      }
+    },
+  });
+}
+
+// A slow or unavailable planner must never block login or drafting.
+let session = 0;
+async function startPlanner(uid, token) {
+  const region = $('t-planner');
+  region.textContent = 'Loading your dashboard…';
+  try {
+    const { mountPlanner } = await import('./planner.js');
+    if (token === session) closePlanner = openPlanner(uid, mountPlanner);
+  } catch {
+    if (token !== session) return;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Try again';
+    retry.onclick = () => startPlanner(uid, token);
+    region.replaceChildren('Dashboard unavailable. ', retry);
+  }
+}
 onAuthStateChanged(auth, u => {
+  ++session;
+  closePlanner?.();
+  closePlanner = null;
+  scrollPositions.clear();
   if (!u && !$('app').hidden) reset({ keepLocal: true });
   $('boot').hidden = true;
   $('auth').hidden = (u !== null); $('app').hidden = (u === null);
-  if (u) { loadNotes(); loadMsgs(); restoreLocal(); } 
-  else $('pass').value = '';
+  if (u) {
+    showTab('write', { fresh: true });
+    loadNotes();
+    loadMsgs();
+    restoreLocal();
+    startPlanner(u.uid, session);
+  } else {
+    $('pass').value = '';
+    $('t-planner').replaceChildren();
+  }
 });
 count();

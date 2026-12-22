@@ -40,6 +40,11 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    // Personal planner. Even other administrators cannot access this subcollection.
+    match /admins/{uid}/planner/{entryId} {
+      allow read, write: if isAdmin() && request.auth.uid == uid;
+    }
+
     // Lets the admin panel confirm "am I an admin?" for the signed-in user only.
     match /admins/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
