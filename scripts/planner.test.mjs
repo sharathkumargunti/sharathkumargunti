@@ -2,6 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { keyOf, dateOf, addDays, monday, monthStart, stamp, alarmAt, exportCalendar, occurrences } from '../assets/planner-dates.js';
 
+import { preferencesFrom, categoriesOf, safeLink } from '../assets/planner-settings.js';
+import { parseCalendar, uniqueEvents } from '../assets/planner-ical.js';
+import ICAL from 'ical.js';
+
+import { JSDOM } from 'jsdom';
+import { mountPlanner } from '../assets/planner.js';
+
 test('planner uses local days, Monday weeks and month boundaries', () => {
   assert.equal(keyOf(dateOf('2026-01-01')), '2026-01-01');
   assert.equal(monday('2026-01-04'), '2025-12-29');
@@ -32,22 +39,103 @@ test('reminders honour lead time, snoozes and completion', () => {
 });
 test('calendar exports fold long Unicode lines and escape user text', () => {
   const item={time:'10:00',end:'11:00',date:'2026-01-02',lead:10,id:'sample',
-    title:'Study, read; prepare',details:'New\nline '+ '✓'.repeat(40)};
+    title:'Start, read; prepare',details:'New\nline '+ '✓'.repeat(40)};
   const output=exportCalendar(item);
-  assert.match(output,/SUMMARY:Study\\, read\\; prepare/);
+  assert.match(output,/SUMMARY:Start\\, read\\; prepare/);
   assert.ok(output.includes('DESCRIPTION:New\\nline'));
   assert.ok(output.includes('TRIGGER:-PT10M'));
   assert.ok(output.split('\r\n').every(line=>Buffer.byteLength(line)<=75));
   assert.ok(!exportCalendar({...item,lead:-1}).includes('VALARM'));
 });
 
-test('only a study task can add the three spaced reviews', () => {
-  const task = { kind:'task', group:'Study', title:'Federalism', paper:'Mains GS II', date:'2028-02-28' };
-  const items = occurrences(task, 'revision');
+test('custom dates are ordered, independent, and bounded', () => {
+  const task = { kind:'task', group:'Project', title:'Review', date:'2028-02-28' };
+  const items = occurrences(task, 'custom','7, 1, 7, 30');
   assert.deepEqual(items.map(i=>i.date), ['2028-02-28','2028-02-29','2028-03-06','2028-03-29']);
   assert.deepEqual(items[0],task);
-  assert.equal(items[2].paper,'Mains GS II');
-  assert.equal(items[2].title,'Revise · Federalism');
-  assert.equal(occurrences({...task,group:'Personal'},'revision').length,1);
-  assert.equal(occurrences({...task,kind:'note'},'revision').length,1);
+  assert.ok(items.every(i=>i.group==='Project' && i.title==='Review'));
+  for (const bad of ['', '0','1, -2','3660', '1.2','1, ', '2,'.repeat(31)+'4'])
+    assert.throws(()=>occurrences(task, 'custom',bad));
+});
+test('no default categories or links, only valid browser shortcuts', () => {
+  assert.deepEqual(preferencesFrom(null),{name:'',categories:[],links:[]});
+  assert.deepEqual(categoriesOf('Home, Work, Home,, '),['Home','Work']);
+  assert.equal(safeLink('https://example.org/docs?q=1'),'https://example.org/docs?q=1');
+  for (const bad of ['javascript:alert(1)','data:text/html,hi','//example.com','https://a:b@example.org','ftp://example.org'])
+    assert.equal(safeLink(bad),'');
+  assert.deepEqual(preferencesFrom({links:[null,{label:'Test',url:'data:text/html,hi'}]}).links,[]);
+});
+test('single-day and all-day calendar events round trip, duplicate imports are ignored', () => {
+  const base = {kind:'event',date:'2027-04-11',lead:-1,title:'Meeting, part 1',details:'Line\nbreak '+ '✓'.repeat(40)};
+  const timed = {...base,time:'13:45',end:'15:00',id:'a'};
+  const day = {...base,time:'',end:'',id:'b'};
+  const {events,skipped} = parseCalendar(ICAL,exportCalendar([timed,day]));
+  assert.equal(skipped,0);
+  assert.equal(events.length,2);
+  assert.equal(events[0].time,timed.time);
+  assert.equal(events[0].end,timed.end);
+  assert.equal(events[0].date,timed.date);
+  assert.equal(events[0].details,base.details);
+  assert.equal(events[1].time,'');
+  assert.equal(events[1].date,day.date);
+  assert.deepEqual(uniqueEvents(events,[timed,day]),[]);
+  assert.deepEqual(uniqueEvents([...events,...events],[]),events);
+});
+test('unsupported entries are skipped and IANA time zones without VTIMEZONE resolve', () => {
+  const entry = body => 'BEGIN:VEVENT\r\nSUMMARY:Hello\r\n'+body+'\r\nEND:VEVENT\r\n';
+  const source = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\n'
+    +entry('DTSTART;VALUE=DATE:20280612\r\nRRULE:FREQ=DAILY')
+    +entry('DTSTART;VALUE=DATE:20280612\r\nDTEND;VALUE=DATE:20280614')
+    +entry('DTSTART;VALUE=DATE:20280612\r\nSTATUS:CANCELLED')
+    +entry('DTSTART;TZID=Unknown/Place:20280612T110000\r\nDURATION:PT10M')
+    +entry('DTSTART;TZID=Asia/Kolkata:20280612T110000\r\nDURATION:PT10M')
+    +'END:VCALENDAR';
+  const {events,skipped} = parseCalendar(ICAL,source);
+  assert.equal(skipped,4);
+  assert.equal(events.length,1);
+  assert.equal(stamp(events[0].date,events[0].time),Date.parse('2028-06-12T05:30Z'));
+  assert.throws(()=>parseCalendar(ICAL,'not a calendar'));
+});
+
+test('dashboard restores its view only after account data arrives and clears it on disposal', t => {
+  const {window} = new JSDOM('<section id="planner"></section>');
+  window.scrollTo = () => {};
+  window.HTMLDialogElement.prototype.showModal = function () { this.open=true; };
+  window.HTMLDialogElement.prototype.close = function () { this.open=false; };
+  t.after(()=>window.close());
+  for (const key of ['window','document','Option','AbortController']) {
+    const original = Object.getOwnPropertyDescriptor(globalThis,key);
+    Object.defineProperty(globalThis,key,{value:window[key],configurable:true});
+    t.after(()=>original ? Object.defineProperty(globalThis,key,original) : delete globalThis[key]);
+  }
+  const root = document.querySelector('#planner');
+  const get = id=>root.querySelector('#pd-'+id);
+  let sync;
+  const store = {listen(next) { sync = next; }};
+  let mounted = mountPlanner(root,store);
+  t.after(()=>mounted.dispose());
+  sync([]);
+  assert.ok(get('scope').hidden && get('links').hidden);
+  assert.doesNotMatch(get('title').textContent,/,/);
+  const data = [
+    {id:'preferences',name:'Test',categories:['Planning'],links:[]},
+    {id:'old',title:'Sample',kind:'task',date:'2029-02-10',group:'Old',paper:'Legacy',time:'',end:''},
+  ];
+  sync(data);
+  get('scope').value = 'Legacy';
+  get('mode').value = 'open';
+  root.querySelector('[data-pd="month"]').click();
+  root.querySelector('[data-pd="forward-month"]').click();
+  const month = get('month').textContent;
+  const view = mounted.snapshot();
+  mounted.dispose();
+  assert.equal(root.childElementCount,0);
+  mounted = mountPlanner(root,store,view);
+  assert.equal(get('calendar').open,false);
+  sync(data);
+  assert.equal(get('calendar').open,true);
+  assert.equal(get('month').textContent,month);
+  assert.equal(get('mode').value,'open');
+  assert.equal(get('scope').value,'Legacy');
+  assert.match(get('list').textContent,/Sample/);
 });

@@ -1,6 +1,10 @@
-import { keyOf, dateOf, addDays, monday, monthStart, alarmAt, stamp, exportCalendar, occurrences } from './planner-dates.js';
+import { preferencesFrom, settingsHTML, setupSettings } from './planner-settings.js';
+import { downloadCalendar, importHTML, setupImport } from './planner-transfer.js';
+import { keyOf, dateOf, addDays, monday, monthStart, alarmAt, stamp, occurrences } from './planner-dates.js';
 
 const paths = {
+  sliders: 'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4h4v4H8zM14 10h4v4h-4zM6 16h4v4H6z',
+  external: 'M7 17 17 7M8 7h9v9',
   plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6 6 18', check: 'm5 12 4 4 10-10',
   left: 'm15 6-6 6 6 6', right: 'm9 6 6 6-6 6',
   calendar: 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M8 14h2m4 0h2M8 17h2',
@@ -16,11 +20,7 @@ const paths = {
 const icon = name => `<svg class="pd-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
 const kinds = { task:'Task', event:'Event', reminder:'Reminder', note:'Note' };
-const groups = ['Study', 'Work', 'Personal', 'Health'];
-const papers = [
-  'Prelims GS', 'CSAT', 'Mains GS I', 'Mains GS II', 'Mains GS III', 'Mains GS IV',
-  'Essay', 'Optional I', 'Optional II', 'Language', 'Current affairs', 'Interview',
-];
+const validDay = day => typeof day==='string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && keyOf(dateOf(day))===day;
 const today = () => keyOf(new Date());
 const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const format = (key, options) => dateOf(key).toLocaleDateString('en-GB', options);
@@ -33,8 +33,12 @@ const clock = time => {
 const byTime = (a,b) => (a.date + a.time).localeCompare(b.date + b.time) || a.title.localeCompare(b.title);
 const button = (action, name, label) => `<button type="button" class="pd-round" data-pd="${action}" aria-label="${label}" title="${label}">${icon(name)}</button>`;
 const blank = (kind, text) => `<button type="button" class="pd-empty" data-pd="new-${kind}">${icon('plus')}${text}</button>`;
-const category = i => `<span class="pd-label pd-c${groups.indexOf(i.group)}">${esc(i.paper || i.group)}</span>`;
-const inputOptions = arr => arr.map(s=>`<option>${s}</option>`).join('');
+const tone = group => {
+  if (!group) return 'pd-neutral';
+  const hash = [...group].reduce((h,ch)=>(h*31+ch.codePointAt(0)) | 0,0);
+  return 'pd-c'+(Math.abs(hash)%4);
+};
+const category = i => i.group ? `<span class="pd-label">${esc(i.group)}</span>` : '';
 
 function editorHTML() {
   return `<dialog id="pd-edit" aria-labelledby="pd-edit-title">
@@ -42,15 +46,17 @@ function editorHTML() {
       <header><h2 id="pd-edit-title">New item</h2>${button('cancel','x','Close')}</header>
       <div class="pd-fields">
         <label>Type<select name="kind">${Object.entries(kinds).map(([v,k])=>`<option value="${v}">${k}</option>`).join('')}</select></label>
-        <label>Category<select name="group">${inputOptions(groups)}</select></label>
-        <label class="pd-span" id="pd-paper" hidden>UPSC paper<select name="paper"><option value="">General study</option>${inputOptions(papers)}</select></label>
+        <label>Category<input name="group" list="pd-categories" placeholder="Optional" maxlength="40" autocomplete="off"></label>
+        <datalist id="pd-categories"></datalist>
         <label class="pd-span">Title<input name="title" autocomplete="off" required maxlength="160" autofocus></label>
         <label>Date<input type="date" name="date" min="1900-01-01" max="9999-12-31" required></label>
+        <label id="pd-all-day" class="pd-span"><input type="checkbox" name="allDay"> All day</label>
         <label id="pd-time">Time<input type="time" name="time"></label>
         <label id="pd-end">End time<input type="time" name="end"></label>
         <label id="pd-lead">Remind me<select name="lead"><option value="-1">No alert</option><option value="0">At the start</option><option value="10">10 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></select></label>
         <label id="pd-important">Priority<select name="important"><option value="0">Normal</option><option value="1">Important</option></select></label>
-        <label id="pd-repeat">Repeat<select name="repeat"><option value="once">Once</option><option value="daily">Daily for 7 days</option><option value="weekly">Weekly for 4 weeks</option><option value="revision" hidden>Revision · 1, 7, 30 days</option></select></label>
+        <label id="pd-repeat">Repeat<select name="repeat"><option value="once">Once</option><option value="daily">Daily for 7 days</option><option value="weekly">Weekly for 4 weeks</option><option value="custom">Custom days</option></select></label>
+        <label class="pd-span" id="pd-offsets" hidden>Repeat after this many days<input name="offsets" placeholder="For example, 1, 7, 30" maxlength="180"></label>
         <p class="pd-span pd-small" id="pd-copy-help" hidden>Includes this date. Each copy can be changed or deleted separately.</p>
         <label class="pd-span">Details<textarea name="details" rows="3" maxlength="5000" placeholder="Add a note, location or link"></textarea></label>
       </div>
@@ -70,17 +76,16 @@ function shell() {
       <div class="pd-top">
         <div><h1 id="pd-title"></h1><div class="pd-sub">
           <p id="pd-date" aria-live="polite"></p>
-          <select id="pd-scope" aria-label="Filter planner by UPSC paper">
-            <option value="">Everything</option><option value="study">All study</option>
-            <optgroup label="UPSC papers">${inputOptions(papers)}</optgroup>
-          </select>
+          <select id="pd-scope" aria-label="Filter by category" hidden></select>
         </div></div>
         <div class="pd-actions">
+          ${button('settings','sliders','Customize dashboard')}
           ${button('browse','search','Search all items')}
           <button data-pd="month">${icon('calendar')} Calendar</button>
           <button data-pd="new-task" class="pd-primary">${icon('plus')} New item</button>
         </div>
       </div>
+      <nav id="pd-links" aria-label="Shortcuts" hidden></nav>
       <div class="pd-box pd-weekbar">
         ${button('prev','left','Previous week')}
         <div id="pd-week" aria-label="Week"></div>
@@ -118,18 +123,24 @@ function shell() {
     <dialog id="pd-calendar" aria-label="Choose a day">
       <header>${button('back-month','left','Previous month')}<h2 id="pd-month"></h2>${button('forward-month','right','Next month')}</header>
       <div id="pd-grid"></div>
-      <footer><button data-pd="today">Today</button><button data-pd="cancel">Close</button></footer>
+      <footer>
+        <button data-pd="import">Import .ics</button>
+        <button data-pd="export-month" title="Download events in this month">Export month</button>
+        <button data-pd="cancel">Close</button>
+      </footer>
     </dialog>
     <dialog id="pd-search" aria-label="All items">
       <header><h2>All items</h2>${button('cancel','x','Close')}</header>
       <input id="pd-query" type="search" placeholder="Search titles and details" aria-label="Search titles and details">
       <div id="pd-results"></div>
     </dialog>
+    ${settingsHTML(button)}
+    ${importHTML(button)}
     ${editorHTML()}`;
 }
 
 // Bind to the current admin session. The returned cleanup removes all private UI and listeners.
-export function mountPlanner(root, store) {
+export function mountPlanner(root, store, resume) {
   root.innerHTML = shell();
   const $ = selector => root.querySelector(selector);
   const get = id => $('#pd-' + id);
@@ -141,11 +152,22 @@ export function mountPlanner(root, store) {
   let lastDue = '', lastTick = '', pending = 0, connected = true;
   const find = id => rows.find(item => item.id === id);
   const scope = get('scope');
-  const includes = i => !scope.value || (i.group === 'Study' && (scope.value === 'study' || i.paper === scope.value));
-  const defaultsForScope = () => ({
-    group: scope.value ? 'Study' : 'Personal',
-    paper: papers.includes(scope.value) ? scope.value : '',
-  });
+  let preferences = preferencesFrom(null);
+  const includes = i => !scope.value || i.group === scope.value;
+  const defaultsForScope = () => ({group:scope.value});
+  const monthEvents = () => rows.filter(i=>includes(i) && i.kind==='event' && i.date.slice(0,7)===month.slice(0,7));
+  function paintPreferences() {
+    const groups = [...new Set([...preferences.categories,...rows.map(item=>item.group).filter(Boolean)])];
+    const filter = scope.value;
+    scope.replaceChildren(new Option('Everything',''), ...groups.map(group=>new Option(group,group)));
+    scope.hidden = !groups.length;
+    scope.value = groups.includes(filter) ? filter : '';
+    get('categories').replaceChildren(...groups.map(group=>new Option(group,group)));
+    const links = get('links');
+    links.hidden = !preferences.links.length;
+    links.innerHTML = preferences.links.map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">
+      <span>${esc(l.label)}</span>${icon('external')}</a>`).join('');
+  }
   const items = type => rows.filter(i => includes(i) && i.kind === type && i.date === selected);
   const minute = () => Math.floor(Date.now()/60000);
   const listeners = new AbortController();
@@ -177,6 +199,10 @@ export function mountPlanner(root, store) {
     }
   }
 
+  const tools = {get, listen, button, save, store, error};
+  const settings = setupSettings(tools);
+  const transfer = setupImport({...tools, rows:()=>rows, category:()=>scope.value, selectDay});
+
   function dateButton(key, weekly) {
     const day = dateOf(key);
     const count = rows.filter(i => includes(i) && i.date === key && !i.done && !(i.kind==='reminder' && i.dismissed)).length;
@@ -186,6 +212,7 @@ export function mountPlanner(root, store) {
       ${weekly ? `<span>${days[(day.getDay()+6)%7]}</span>` : ''}<b>${day.getDate()}</b><i class="${count ? 'pd-dot':''}"></i></button>`;
   }
   function paintMonth() {
+    get('calendar').querySelector('[data-pd=export-month]').disabled = !monthEvents().length;
     get('month').textContent = format(month, {month:'long',year:'numeric'});
     const start = monday(month);
     get('grid').innerHTML = days.map(d=>`<span>${d}</span>`).join('') +
@@ -193,7 +220,7 @@ export function mountPlanner(root, store) {
   }
   function paintSearch() {
     const q = get('query').value.trim().toLowerCase();
-    const results = rows.filter(i=>[i.title,i.details,i.group,i.paper,kinds[i.kind],i.date].join(' ').toLowerCase().includes(q));
+    const results = rows.filter(i=>[i.title,i.details,i.group,kinds[i.kind],i.date].join(' ').toLowerCase().includes(q));
     get('results').innerHTML = results.map(i=>`<button data-pd="edit" data-id="${esc(i.id)}">
       ${icon(i.kind==='event'?'calendar':i.kind==='reminder'?'bell':i.kind)}
       <span><strong>${esc(i.title)}</strong><small>${longDate(i.date)} ${i.time?clock(i.time):''}${i.done || (i.kind==='reminder' && i.dismissed)?' · Done':''}</small></span>
@@ -210,7 +237,7 @@ export function mountPlanner(root, store) {
     get('bar').max = tasks.length || 1;
     get('bar').value = done;
     get('list').innerHTML = tasks.map(i=>{
-      const label = [i.paper && i.paper !== scope.value ? esc(i.paper) : '',mode!=='day'?shortDate(i.date):'',i.time?clock(i.time):''].filter(Boolean).join(' · ');
+      const label = [i.group && i.group !== scope.value ? esc(i.group) : '',mode!=='day'?shortDate(i.date):'',i.time?clock(i.time):''].filter(Boolean).join(' · ');
       return `<div class="pd-task ${i.done?'pd-done':''}">
         <button class="pd-check" data-pd="check" data-id="${esc(i.id)}" role="checkbox" aria-checked="${i.done}" aria-label="${esc(i.title)}"><span>${i.done?icon('check'):''}</span></button>
         <button class="pd-taskname" data-pd="edit" data-id="${esc(i.id)}"><span>${esc(i.title)}</span>
@@ -224,7 +251,7 @@ export function mountPlanner(root, store) {
   function paintAlarms() {
     const active = rows.filter(i=>Number.isFinite(alarmAt(i))).sort((a,b)=>alarmAt(a)-alarmAt(b));
     const due = active.filter(i=>alarmAt(i)<=Date.now());
-    // Keep due alerts visible while browsing another paper.
+    // Keep due alerts visible while browsing another category.
     const next = active.slice(due.length).filter(i=>includes(i) && (selected===today() || keyOf(new Date(alarmAt(i)))===selected));
     const limit = selected===today()?Math.max(4,next.filter(i=>keyOf(new Date(alarmAt(i)))===selected).length):next.length;
     const signature = due.map(i=>i.id + '/' + alarmAt(i)).join('|');
@@ -244,7 +271,7 @@ export function mountPlanner(root, store) {
       <button data-pd="dismiss" data-id="${esc(i.id)}">${i.kind==='reminder'?'Done':'Dismiss'}</button>
     </div>`).join('');
     get('alarms').innerHTML = next.slice(0,limit).map(i=>`<button class="pd-alarm" data-pd="edit" data-id="${esc(i.id)}">
-       <i class="pd-c${groups.indexOf(i.group)}"></i><span><strong>${esc(i.title)}</strong><small>${i.snooze?'Snoozed · ':''}${when(i)}</small></span>${icon('right')}</button>`).join('')
+       <i class="${tone(i.group)}"></i><span><strong>${esc(i.title)}</strong><small>${i.snooze?'Snoozed · ':''}${when(i)}</small></span>${icon('right')}</button>`).join('')
       + (next.length>limit ? '<button data-pd="browse">All items</button>':'') || blank('reminder','Set a reminder');
   }
   function paint() {
@@ -252,16 +279,17 @@ export function mountPlanner(root, store) {
     const focus = document.activeElement;
     const restore = focus && root.contains(focus) && focus.dataset.pd ? [focus.dataset.pd,focus.dataset.id,focus.dataset.day] : null;
     const greeting = now.getHours()<12?'morning':now.getHours()<17?'afternoon':'evening';
-    get('title').textContent = selected===today() ? 'Good '+greeting+', Sharath' : format(selected,{weekday:'long'});
+    const name = preferences.name ? ', '+preferences.name : '';
+    get('title').textContent = selected===today() ? 'Good '+greeting+name : format(selected,{weekday:'long'});
     get('date').textContent = selected===today()?longDate(selected):format(selected,{day:'numeric',month:'long',year:'numeric'});
     get('week').innerHTML = days.map((_,i)=>dateButton(addDays(monday(selected),i),true)).join('');
     const events = items('event');
-    const minutes = events.reduce((s,i)=>s+(stamp(i.date,i.end)-stamp(i.date,i.time))/60000,0);
+    const minutes = events.filter(i=>i.time).reduce((s,i)=>s+(stamp(i.date,i.end)-stamp(i.date,i.time))/60000,0);
     get('hours').textContent = minutes ? [Math.floor(minutes/60)?Math.floor(minutes/60)+'h':'',minutes%60?minutes%60+'m':''].filter(Boolean).join(' ') : '';
     get('events').innerHTML = events.map(i=>{
-      const current = stamp(i.date,i.time)<=now && stamp(i.date,i.end)>now;
-      return `<button class="pd-event pd-c${groups.indexOf(i.group)}" data-pd="edit" data-id="${esc(i.id)}">
-        <span class="pd-time">${clock(i.time)}<small>${clock(i.end)}</small></span>
+      const current = i.time && stamp(i.date,i.time)<=now && stamp(i.date,i.end)>now;
+      return `<button class="pd-event ${tone(i.group)}" data-pd="edit" data-id="${esc(i.id)}">
+        <span class="pd-time">${i.time ? clock(i.time)+'<small>'+clock(i.end)+'</small>' : 'All day'}</span>
         <span class="pd-block"><span><strong>${esc(i.title)}</strong>
           ${i.details?`<small>${esc(i.details)}</small>`:''}</span>
           ${current?'<span class="pd-live">Now</span>':''}${category(i)}</span>
@@ -286,38 +314,38 @@ export function mountPlanner(root, store) {
   function configure() {
     const kind = field('kind').value;
     const event = kind==='event', reminder = kind==='reminder';
-    const timed = kind!=='note' && Boolean(field('time').value);
-    const study = field('group').value === 'Study';
-    get('paper').hidden = !study;
+    const allDay = event && field('allDay').checked;
+    const timed = !allDay && kind!=='note' && Boolean(field('time').value);
     get('repeat').hidden = Boolean(editing) || kind==='note';
-    const revision = field('repeat').querySelector('[value="revision"]');
-    revision.hidden = revision.disabled = !study || kind!=='task';
-    if (revision.hidden && field('repeat').value === 'revision') field('repeat').value = 'once';
-    get('copy-help').textContent = field('repeat').value === 'revision'
-      ? 'Adds this task and independent reviews 1, 7 and 30 days later.'
-      : 'Includes this date. Each copy can be changed or deleted separately.';
+    get('offsets').hidden = get('repeat').hidden || field('repeat').value!=='custom';
+    field('offsets').required = !get('offsets').hidden;
     get('copy-help').hidden = get('repeat').hidden || field('repeat').value==='once';
-    get('time').hidden = kind==='note';
-    get('end').hidden = !event;
+    get('all-day').hidden = !event;
+    get('time').hidden = kind==='note' || allDay;
+    get('end').hidden = !event || allDay;
     get('important').hidden = kind!=='task';
     get('lead').hidden = !timed || reminder;
     get('help').hidden = kind==='note';
-    field('time').required = event || reminder;
-    field('end').required = event;
-    form.querySelector('[data-pd=export]').hidden = !timed || !editing;
+    field('time').required = (event && !allDay) || reminder;
+    field('end').required = event && !allDay;
+    form.querySelector('[data-pd=export]').hidden = (!timed && !allDay) || !editing;
     form.querySelector('[data-pd=delete]').hidden = !editing;
     form.querySelector('[type=submit]').textContent = editing?'Save changes':'Add '+kinds[kind].toLowerCase();
     get('edit-title').textContent = (editing?'Edit ':'New ')+kinds[kind].toLowerCase();
   }
-  function openEditor(kind, item) {
+  function openEditor(kind, item, draft) {
     if (writing) return;
     editing = item;
     form.reset();
-    const defaults = {kind, date:selected, time:kind==='event'||kind==='reminder'?'09:00':'', end:'10:00', group:'Personal'};
-    if (!item) Object.assign(defaults, defaultsForScope());
-    for (const [name,value] of Object.entries({...defaults,...item})) {
-      const el = field(name);
-      if (el && el.tagName) el.value = name==='important'?Number(value):value;
+    const defaults = {kind, date:selected, time:kind==='event'||kind==='reminder'?'09:00':'', end:'10:00', ...defaultsForScope()};
+    const values = {...defaults,...item};
+    values.important = values.important ? '1' : '0';
+    values.allDay = values.kind==='event' && !values.time;
+    Object.assign(values,draft);
+    for (const el of form.elements) {
+      if (!el.name || !Object.hasOwn(values,el.name)) continue;
+      if (el.type==='checkbox') el.checked = !!values[el.name];
+      else el.value = values[el.name];
     }
     error('',form.querySelector('.pd-error'));
     configure();
@@ -326,14 +354,15 @@ export function mountPlanner(root, store) {
   function readForm() {
     const v = name => field(name).value.trim();
     const kind = v('kind'), date = v('date');
-    const time = kind==='note'?'':v('time'), end = kind==='event'?v('end'):'';
+    const allDay = kind==='event' && field('allDay').checked;
+    const time = kind==='note'||allDay?'':v('time'), end = kind==='event'&&!allDay?v('end'):'';
     const title = v('title');
     if (!title) throw new Error('Add a title.');
     if (end && (end<=time || stamp(date,end)<=stamp(date,time))) throw new Error('Choose an end after the start on the same day.');
     const lead = kind==='reminder'?0:time?Number(v('lead')):-1;
     const same = editing?.kind===kind && editing.date===date && editing.time===time && editing.lead===lead;
     return {kind, title, date, time, end, lead, details:v('details'), group:v('group'),
-      paper:v('group')==='Study'?v('paper'):'',
+      ...(editing?.paper ? {paper:''} : {}),
       important:kind==='task' && v('important')==='1',
       done:kind==='task' && editing?.kind==='task' ? editing.done : false,
       dismissed:same?editing.dismissed:false, snooze:same?editing.snooze:0};
@@ -341,16 +370,19 @@ export function mountPlanner(root, store) {
   async function commit(remove = false) {
     if (writing) return;
     const message = form.querySelector('.pd-error');
-    let entry;
+    let entry, copies;
     if (!remove) {
-      try { entry=readForm(); } catch(e) { error(e.message,message); return; }
+      try {
+        entry=readForm();
+        if (!editing) copies = occurrences(entry, entry.kind==='note'?'once':field('repeat').value, field('offsets').value);
+      } catch(e) { error(e.message,message); return; }
     } else if (!editing || !confirm('Delete this item?')) return;
     const id = editing?.id;
     writing = true;
     const inputs = [...form.elements];
     inputs.forEach(el=>{el.disabled=true;});
     form.querySelector('[type=submit]').textContent='Saving…';
-    const ok = await save(()=>remove ? store.remove(id) : id ? store.change(id,entry) : store.create(occurrences(entry, entry.kind==='note'?'once':field('repeat').value)),message);
+    const ok = await save(()=>remove ? store.remove(id) : id ? store.change(id,entry) : store.create(copies),message);
     inputs.forEach(el=>{el.disabled=false;});
     writing = false;
     if (alive) configure();
@@ -363,7 +395,7 @@ export function mountPlanner(root, store) {
     }
   }
   listen(scope,'change',paint);
-  listen(field('group'),'change',configure);
+  listen(field('allDay'),'change',configure);
   listen(field('kind'),'change',configure);
   listen(field('repeat'),'change',configure);
   listen(field('time'),'input',configure);
@@ -396,15 +428,16 @@ export function mountPlanner(root, store) {
       case 'export': {
         if (!form.reportValidity()) return;
         try {
-          const data = exportCalendar({...readForm(),id:editing.id});
-          const a = document.createElement('a');
-          a.download = 'planner-'+field('date').value+'.ics';
-          a.href = URL.createObjectURL(new Blob([data],{type:'text/calendar;charset=utf-8'}));
-          a.click();
-          setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+          downloadCalendar({...readForm(),id:editing.id},field('date').value);
         } catch(err) { error(err.message,form.querySelector('.pd-error')); }
         return;
       }
+      case 'settings': settings.open(preferences); return;
+      case 'import':
+        get('calendar').close();
+        transfer.open();
+        return;
+      case 'export-month': downloadCalendar(monthEvents(),month.slice(0,7)); return;
       case 'browse':
         get('query').value='';
         paintSearch();
@@ -463,14 +496,27 @@ export function mountPlanner(root, store) {
   listen(document,'visibilitychange',tick);
   const stop = store.listen(next=>{
     if (!alive) return;
+    const first = !ready;
+    preferences = preferencesFrom(next.find(row=>row.id==='preferences'));
     rows = next.filter(i=>Object.hasOwn(kinds,i.kind) && typeof i.title==='string' &&
-      /^\d{4}-\d\d-\d\d$/.test(i.date) && [i.time,i.end].every(t=>t==='' || /^\d\d:\d\d$/.test(t))).sort(byTime);
+      validDay(i.date) && [i.time,i.end].every(t=>t==='' || /^([01]\d|2[0-3]):[0-5]\d$/.test(t)))
+      // Preserve labels on entries created by older versions.
+      .map(i=>({...i,group:String(i.paper || i.group || '')})).sort(byTime);
+    paintPreferences();
+    if (first && resume) {
+      if (validDay(resume.day)) selected = resume.day;
+      if (['day','past','open'].includes(resume.mode)) get('mode').value = resume.mode;
+      if ([...scope.options].some(o=>o.value===resume.scope)) scope.value = resume.scope;
+      get('quick').elements.quick.value = resume.quick || '';
+    }
     ready=true;
     lastTick=minute();
     get('wait').hidden=true;
     get('body').hidden=false;
     status();
     paint();
+    if (first && resume && !root.hidden) restorePanel(resume);
+    resume = null;
   },()=>{
     if (!alive) return;
     ready=false;
@@ -486,13 +532,50 @@ export function mountPlanner(root, store) {
     get('wait').textContent = online ? 'Loading your dashboard…' : 'Waiting for a connection to confirm access…';
     status();
   });
-  return () => {
+  function snapshot() {
+    if (!ready) return resume;
+    const panel = $('dialog[open]');
+    const view = {
+      day:selected, month, scope:scope.value, mode:get('mode').value, quick:get('quick').elements.quick.value,
+      panel:panel?.id, scroll:window.scrollY, panelScroll:panel?.scrollTop,
+    };
+    if (panel===get('search')) {
+      view.query = get('query').value;
+      view.resultsScroll = get('results').scrollTop;
+    } else if (panel===dialog && !writing) {
+      view.id = editing?.id;
+      view.draft = Object.fromEntries([...form.elements].filter(el=>el.name)
+        .map(el=>[el.name,el.type==='checkbox'?el.checked:el.value]));
+    } else if (panel===get('settings')) view.settings = settings.snapshot();
+    return view;
+  }
+  function restorePanel(view) {
+    if (view.panel==='pd-calendar') {
+      month = validDay(view.month) ? monthStart(view.month) : monthStart(selected);
+      paintMonth();
+      get('calendar').showModal();
+    } else if (view.panel==='pd-search') {
+      get('query').value = view.query || '';
+      paintSearch();
+      get('search').showModal();
+      get('results').scrollTop = view.resultsScroll || 0;
+    } else if (view.panel==='pd-edit' && view.draft && (!view.id || find(view.id))) {
+      openEditor(view.draft.kind,find(view.id),view.draft);
+    } else if (view.panel==='pd-settings') settings.open(view.settings || preferences);
+    else if (view.panel==='pd-import') transfer.open();
+    const panel = $('dialog[open]');
+    if (panel) panel.scrollTop = view.panelScroll || 0;
+    window.scrollTo({top:view.scroll || 0,behavior:'instant'});
+  }
+  function dispose() {
     alive=false;
+    transfer.stop();
     stop?.();
     clearInterval(timer);
     listeners.abort();
     store.alert?.(0,false);
     root.querySelectorAll('dialog[open]').forEach(d=>d.close());
     root.replaceChildren();
-  };
+  }
+  return {dispose,snapshot};
 }

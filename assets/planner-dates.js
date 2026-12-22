@@ -20,7 +20,7 @@ export const alarmAt = item => {
   return item.snooze || stamp(item.date, item.time) - item.lead * 60000;
 };
 
-// iCalendar export for a single item, with an optional calendar alert.
+// iCalendar export including optional alerts.
 const utc = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const escapeText = s => String(s).replace(/([\\,;])/g, '\\$1').replace(/\r\n|\r|\n/g, '\\n');
 function fold(line) {
@@ -34,30 +34,41 @@ function fold(line) {
   }
   return out;
 }
-export function exportCalendar(item) {
+const calDate = day => day.replaceAll('-', '');
+function eventLines(item) {
   const start = stamp(item.date, item.time);
   const end = item.end ? stamp(item.date, item.end) : start + 15 * 60000;
-  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Personal dashboard//Planner//EN',
-    'BEGIN:VEVENT','UID:' + escapeText(item.id) + '@planner.local','DTSTAMP:' + utc(Date.now()),
-    'DTSTART:' + utc(start),'DTEND:' + utc(end),'SUMMARY:' + escapeText(item.title),
-    'DESCRIPTION:' + escapeText(item.details)];
+  const dates = item.time ? ['DTSTART:' + utc(start), 'DTEND:' + utc(end)]
+    : ['DTSTART;VALUE=DATE:' + calDate(item.date), 'DTEND;VALUE=DATE:' + calDate(addDays(item.date,1))];
+  const lines = ['BEGIN:VEVENT','UID:' + escapeText(item.id) + '@planner.local','DTSTAMP:' + utc(Date.now()),
+    ...dates,'SUMMARY:' + escapeText(item.title), 'DESCRIPTION:' + escapeText(item.details)];
   if (Number.isFinite(alarmAt(item))) {
     lines.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:' + escapeText(item.title),
       item.snooze ? 'TRIGGER;VALUE=DATE-TIME:' + utc(item.snooze) : 'TRIGGER:-PT' + item.lead + 'M',
       'END:VALARM');
   }
-  return [...lines, 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+  return [...lines,'END:VEVENT'];
 }
 
-// A bounded set of independent entries keeps later edits and deletions local.
-export function occurrences(item, repeat) {
-  if (repeat === 'revision' && item.kind === 'task' && item.group === 'Study') {
-    return [0, 1, 7, 30].map(days => ({
-      ...item,
-      date: addDays(item.date, days),
-      title: days ? ('Revise · ' + item.title).slice(0, 160) : item.title,
-    }));
-  }
-  const [count, step] = repeat === 'daily' ? [7,1] : repeat === 'weekly' ? [4,7] : [1,0];
-  return Array.from({length:count}, (_, index)=>({...item,date:addDays(item.date,index*step)}));
+export function exportCalendar(items) {
+  const events = Array.isArray(items) ? items : [items];
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Personal dashboard//Planner//EN',
+    ...events.flatMap(eventLines),'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+}
+
+// Repeats are independent so editing or removing one never changes other dates.
+export function occurrences(item, repeat, offsets = '') {
+  let days = [0];
+  if (repeat === 'custom') {
+    const values = offsets.split(',').map(s=>s.trim());
+    if (values.length>30 || values.some(s=>!/^\d{1,4}$/.test(s) || Number(s)<1 || Number(s)>3650))
+      throw new Error('Enter up to 30 day offsets between 1 and 3650, separated by commas.');
+    days.push(...new Set(values.map(Number).sort((a,b)=>a-b)));
+  } else if (repeat === 'daily') days = [0,1,2,3,4,5,6];
+  else if (repeat === 'weekly') days = [0,7,14,21];
+  return days.map(delta=>{
+    const date = addDays(item.date,delta);
+    if (date.length !== 10) throw new Error('Choose an earlier date for these repeats.');
+    return {...item,date};
+  });
 }

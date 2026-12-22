@@ -1,5 +1,5 @@
 // Local ESM bundle for the admin page. No editor scripts are loaded by readers.
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -41,6 +41,10 @@ export async function buildEditor() {
   }
   const dest = path.join(root, 'assets/vendor');
   await mkdir(dest, { recursive: true });
+  // Keep the iCalendar parser local and load it only inside the import worker.
+  const calendar = path.join(root, 'node_modules/ical.js');
+  await copyFile(path.join(calendar, 'dist/ical.min.js'), path.join(dest, 'ical.js'));
+  await copyFile(path.join(calendar, 'LICENSE'), path.join(dest, 'ical-license.txt'));
   await writeFile(path.join(dest, 'writing.js'), '// Licenses in writing-licenses.txt\n' + bundle.outputFiles[0].text);
   await writeFile(path.join(dest, 'writing-licenses.txt'), licenses.join('\n\n'));
 }

@@ -50,7 +50,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 
-const DEFAULT_TAGS = ['UPSC CSE', 'Geopolitics', 'Defense', 'Economy', 'AI & Tech', 'Personal'];
+const DEFAULT_TAGS = ['General'];
 const KEY = 'admin-draft';
 let slugTouched = false; // true once the link was typed by hand (or loaded from a saved essay)
 
@@ -180,6 +180,7 @@ const paint = () => {
   const isDark = root.classList.contains('dark-mode');
   const useEl = themeBtn.querySelector('use');
   if (useEl) useEl.setAttribute('href', isDark ? '#i-sun' : '#i-moon');
+  themeBtn.querySelector('span').textContent = isDark ? 'Light mode' : 'Dark mode';
   themeBtn.style.color = isDark ? '#FFD700' : '';
 };
 themeBtn.onclick = () => {
@@ -232,6 +233,26 @@ $('logout').onclick = async () => {
   signOut(auth);
 };
 
+// Keep secondary actions out of the row of section tabs on narrow screens.
+const more = $('nav-more');
+const actions = $('nav-actions');
+const menuOpen = () => more.getAttribute('aria-expanded') === 'true';
+function closeActions(focus = false) {
+  more.setAttribute('aria-expanded', 'false');
+  if (focus) more.focus({preventScroll:true});
+}
+more.onclick = () => more.setAttribute('aria-expanded', String(!menuOpen()));
+document.addEventListener('click', e => {
+  if (menuOpen() && !more.contains(e.target)) closeActions(actions.contains(e.target));
+});
+document.addEventListener('focusin', e => {
+  if (!more.contains(e.target) && !actions.contains(e.target)) closeActions();
+});
+document.addEventListener('keydown', e => {
+  if (menuOpen() && e.key === 'Escape') closeActions(true);
+});
+matchMedia('(max-width:790px)').addEventListener('change', () => closeActions());
+
 /* ---------- tabs ---------- */
 const tabs = document.querySelectorAll('.nav-tabs [data-tab]');
 const scrollPositions = new Map();
@@ -245,6 +266,7 @@ function showTab(name, { fresh = false } = {}) {
     $(tab.getAttribute('aria-controls')).hidden = !active;
   }
   currentTab = name;
+  try { history.replaceState({ section:name, owner:auth.currentUser?.uid }, ''); } catch {}
   if (name === 'write') layoutEditor();
   window.scrollTo({ top: fresh ? 0 : scrollPositions.get(name) || 0, behavior: 'instant' });
 }
@@ -964,8 +986,9 @@ let msgs = [], onlyUnread = false, msgsLoadedAt = 0;
 
 function renderMsgs() {
   const un = msgs.filter(m => !m.read).length;
-  $('unread').hidden = (un === 0); $('unread').textContent = un; $('readall').hidden = (un === 0);
-  document.title = (un > 0 ? `(${un}) ` : '') + 'Admin | Sharath Kumar Gunti';
+  $('unread').hidden = (un === 0); $('unread').textContent = un > 99 ? '99+' : un;
+  $('unread').closest('button').setAttribute('aria-label', un ? 'Inbox, ' + un + ' unread' : 'Inbox'); $('readall').hidden = (un === 0);
+  document.title = (un > 0 ? `(${un}) ` : '') + 'Writing Studio';
   
   const shown = onlyUnread ? msgs.filter(m => !m.read) : msgs;
   
@@ -1106,7 +1129,7 @@ try {
 }
 
 // Private dashboard entries live under the signed-in administrator's UID.
-let closePlanner;
+let planner, pendingView;
 function openPlanner(uid, mountPlanner) {
   const items = collection(db, 'admins', uid, 'planner');
   return mountPlanner($('t-planner'), {
@@ -1123,17 +1146,47 @@ function openPlanner(uid, mountPlanner) {
       for (const entry of entries) batch.set(doc(items), entry);
       return batch.commit();
     },
+    preferences: data => setDoc(doc(items, 'preferences'), data),
     change: (id, data) => updateDoc(doc(items, id), data),
     remove: id => deleteDoc(doc(items, id)),
     alert(count, changed) {
       const badge = $('due-count');
       badge.hidden = !count;
-      badge.textContent = count || '';
+      badge.textContent = count > 99 ? '99+' : count || '';
+      badge.closest('button').setAttribute('aria-label', count ? 'Dashboard, ' + count + ' due' : 'Dashboard');
       if (count && changed) {
         toast(count === 1 ? 'One reminder is due.' : count + ' reminders are due.');
       }
     },
-  });
+  }, pendingView?.planner);
+}
+
+// Reload state stays in this tab. Never put private filters or drafts in a URL.
+const viewKey = 'studio-reload';
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+function saveView() {
+  if (!auth.currentUser || $('app').hidden) return;
+  try {
+    sessionStorage.setItem(viewKey, JSON.stringify({
+      owner:auth.currentUser.uid, section:currentTab, scroll:window.scrollY,
+      planner:currentTab==='planner' ? planner?.snapshot() ?? pendingView?.planner : null,
+      query:$('q').value, tag:$('tf').value, unread:onlyUnread,
+    }));
+  } catch { /* The active section can still be restored from history. */ }
+}
+addEventListener('pagehide', saveView);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveView(); });
+
+function takeView(uid) {
+  let saved;
+  try {
+    const raw = sessionStorage.getItem(viewKey);
+    sessionStorage.removeItem(viewKey);
+    if (raw) saved = JSON.parse(raw);
+  } catch {}
+  if (!uid || session !== 1 || performance.getEntriesByType('navigation')[0]?.type !== 'reload') return;
+  const view = saved?.owner === uid ? saved : history.state;
+  if (view?.owner === uid && [...tabs].some(tab=>tab.dataset.tab === view.section)) return view;
 }
 
 // A slow or unavailable planner must never block login or drafting.
@@ -1143,7 +1196,7 @@ async function startPlanner(uid, token) {
   region.textContent = 'Loading your dashboard…';
   try {
     const { mountPlanner } = await import('./planner.js');
-    if (token === session) closePlanner = openPlanner(uid, mountPlanner);
+    if (token === session) planner = openPlanner(uid, mountPlanner);
   } catch {
     if (token !== session) return;
     const retry = document.createElement('button');
@@ -1155,17 +1208,38 @@ async function startPlanner(uid, token) {
 }
 onAuthStateChanged(auth, u => {
   ++session;
-  closePlanner?.();
-  closePlanner = null;
+  planner?.dispose();
+  planner = null;
+  closeActions();
+  pendingView = takeView(u?.uid);
+  if (!u) { try { history.replaceState(null, ''); } catch {} }
   scrollPositions.clear();
   if (!u && !$('app').hidden) reset({ keepLocal: true });
   $('boot').hidden = true;
   $('auth').hidden = (u !== null); $('app').hidden = (u === null);
   if (u) {
-    showTab('write', { fresh: true });
-    loadNotes();
-    loadMsgs();
+    const view = pendingView;
+    const section = view?.section || 'write';
+    const token = session;
+    $('q').value = view?.query || '';
+    onlyUnread = !!view?.unread;
+    $('unonly').setAttribute('aria-pressed', String(onlyUnread));
+    showTab(section, { fresh:true });
+    const restoreScroll = name => {
+      if (token === session && section === name && currentTab === name && view?.scroll)
+        window.scrollTo({top:view.scroll, behavior:'instant'});
+    };
+    loadNotes().then(() => {
+      if (token !== session) return;
+      if (view?.tag && [...$('tf').options].some(o=>o.value===view.tag)) {
+        $('tf').value = view.tag;
+        renderLists();
+      }
+      restoreScroll('notes');
+    });
+    loadMsgs().then(()=>restoreScroll('msgs'));
     restoreLocal();
+    restoreScroll('write');
     startPlanner(u.uid, session);
   } else {
     $('pass').value = '';
