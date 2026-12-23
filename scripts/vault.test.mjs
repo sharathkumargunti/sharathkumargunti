@@ -426,4 +426,3 @@ test('Markdown includes the filtered collection, escapes notes and skips ID and 
   assert.match(md,/Remember/);
   assert.doesNotMatch(md,/<script>|Hidden ID|Secret task|Other/);
 });
-

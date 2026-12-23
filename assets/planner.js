@@ -7,6 +7,10 @@ import { finished, overview, resolveSource, searchAll, views } from './dashboard
 import { safeLink, preferencesFrom, settingsHTML, setupSettings } from './planner-settings.js';
 import { downloadCalendar, importHTML, setupImport } from './planner-transfer.js';
 import { keyOf, dateOf, addDays, monday, monthStart, alarmAt, stamp, occurrences } from './planner-dates.js';
+import {
+  workspaceBarHTML, pulseTileHTML, weatherTileHTML, habitsTileHTML,
+  goalsTileHTML, journalTileHTML, radarTileHTML, extraDialogsHTML, setupBentoSuite,
+} from './bento-modules.js';
 
 const paths = {
   cloud:'M7 19a5 5 0 1 1-.6-10 6 6 0 0 1 11.8.5A4.8 4.8 0 0 1 18 19Z',
@@ -43,8 +47,10 @@ const paths = {
   star: 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3L7.5 14 3 9.6l6.2-.9Z',
   down: 'M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4',
   lock: 'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2ZM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
+  target: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-4a6 6 0 1 0 0-12 6 6 0 0 0 0 12Zm0-4a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
+  flame: 'M12 3q5 5 5 10a5 5 0 1 1-10 0q0-3 2-6 1 2 3 2-1-3 0-6Z',
 };
-const icon = name => `<svg class="pd-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+const icon = name => `<svg class="pd-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name] || paths.grid}"/></svg>`;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
 const kinds = { task:'Task', event:'Event', reminder:'Reminder', note:'Note' };
 const validDay = day => typeof day==='string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && keyOf(dateOf(day))===day;
@@ -59,6 +65,7 @@ const clock = time => {
 };
 const byTime = (a,b) => (a.date + a.time).localeCompare(b.date + b.time) || a.title.localeCompare(b.title);
 const button = (action, name, label) => `<button type="button" class="pd-round" data-pd="${action}" aria-label="${label}" title="${label}">${icon(name)}</button>`;
+
 function editorHTML() {
   return `<dialog id="pd-edit" aria-labelledby="pd-edit-title">
     <form id="pd-form">
@@ -93,6 +100,8 @@ function editorHTML() {
 }
 
 function shell() {
+  const vaultMarkup = vaultHTML(icon, button).replace('id="pv-card" class="pd-tile"', 'id="pv-card" class="pd-tile" data-modes="all knowledge"');
+  const idsMarkup = idsHTML(icon, button).replace('id="id-card"', 'id="id-card" data-modes="all life"');
   return `<div id="pd-wait" role="status">Loading your dashboard…</div>
     <p class="pd-error" id="pd-error" role="alert" hidden></p>
     <div id="pd-body" hidden>
@@ -103,15 +112,13 @@ function shell() {
           <button data-pd="today" id="pd-today" hidden>Today</button>
         </div>
       </header>
+      ${workspaceBarHTML(icon)}
       <div id="pd-due" role="status"></div>
       <div class="pd-bento">
-        <section id="desk-shortcuts" class="pd-tile">
-          <header><h2>Shortcuts</h2><button class="desk-action" data-pd="links-edit" aria-label="Edit shortcuts">Edit</button></header>
-          <nav id="pd-links" aria-label="Shortcuts"></nav>
-        </section>
+        ${pulseTileHTML()}
         ${focusHTML(icon,button)}
-        ${vaultHTML(icon,button)}
-        <section class="pd-tile" id="pd-plan">
+        ${weatherTileHTML()}
+        <section class="pd-tile" id="pd-plan" data-modes="all focus life">
           <header><h2>My day</h2>
             <div class="pd-filters">
               <select id="pd-mode" aria-label="Plan view">${Object.entries(views).map(([value,name])=>`<option value="${value}">${name}</option>`).join('')}</select>
@@ -132,17 +139,26 @@ function shell() {
             <button class="pd-primary" type="submit" aria-label="Add">${icon('plus')}</button>
           </form>
         </section>
-        <section class="pd-tile" id="desk-jot">
+        ${habitsTileHTML()}
+        ${vaultMarkup}
+        ${goalsTileHTML()}
+        ${journalTileHTML()}
+        <section class="pd-tile" id="desk-jot" data-modes="all knowledge studio">
           <header><h2>Quick note</h2><button class="desk-action" data-pd="notes">Saved notes</button></header>
           <textarea id="pd-jot" rows="3" maxlength="5000" placeholder="What’s on your mind?" aria-label="Quick note"></textarea>
           <footer><button data-pd="jot-task">Make task</button>
             <button id="pd-jot-save" data-pd="jot-save">Save note</button></footer>
         </section>
-        ${idsHTML(icon,button)}
-        <section id="pd-carry" class="pd-tile">
+        ${radarTileHTML()}
+        <section id="desk-shortcuts" class="pd-tile" data-modes="all knowledge studio">
+          <header><h2>Shortcuts</h2><button class="desk-action" data-pd="links-edit" aria-label="Edit shortcuts">Edit</button></header>
+          <nav id="pd-links" aria-label="Shortcuts"></nav>
+        </section>
+        <section id="pd-carry" class="pd-tile" data-modes="all studio">
           <header><h2>Writing &amp; inbox</h2></header>
           <div id="pd-current"></div>
         </section>
+        ${idsMarkup}
       </div>
       <div class="pd-bottom"><span id="pd-status">Private</span>
         <button data-pd="browse" aria-label="Search everything" aria-keyshortcuts="Control+k Meta+k">Search everything <kbd>⌘ K</kbd></button>
@@ -161,7 +177,7 @@ function shell() {
     </dialog>
     <dialog id="pd-search" aria-label="Search everything">
       <header><h2>Search everything</h2>${button('cancel','x','Close')}</header>
-      <input id="pd-query" type="search" placeholder="Writing, messages, links, plans…" aria-label="Search everything">
+      <input id="pd-query" type="search" placeholder="Goals, habits, renewals, vault, plans, writing…" aria-label="Search everything">
       <div id="pd-results"></div>
     </dialog>
     <dialog id="pd-message" aria-labelledby="pd-sender">
@@ -173,7 +189,8 @@ function shell() {
     </dialog>
     ${settingsHTML(button)}
     ${importHTML(button)}
-    ${editorHTML()}`;
+    ${editorHTML()}
+    ${extraDialogsHTML(icon, button)}`;
 }
 
 // Bind to the current admin session. The returned cleanup removes all private UI and listeners.
@@ -205,6 +222,7 @@ export function mountPlanner(root, store, resume) {
   const listeners = new AbortController();
   const listen = (node, event, fn, capture=false) => node.addEventListener(event, fn, {signal:listeners.signal,capture});
   const error = (msg, el = get('error')) => {
+    if (!el) return;
     el.textContent = msg;
     el.hidden = !msg;
   };
@@ -243,6 +261,7 @@ export function mountPlanner(root, store, resume) {
     onFocus:item=>focusTimer.start(item),
     onPlan:followUp,
   });
+  const suite = setupBentoSuite({...tools, onFocus:item=>focusTimer.start(item)});
   const settings = setupSettings(tools);
   const transfer = setupImport({...tools, rows:()=>rows, category:()=>'', selectDay});
 
@@ -261,17 +280,37 @@ export function mountPlanner(root, store, resume) {
     get('grid').innerHTML = days.map(d=>`<span>${d}</span>`).join('') +
       Array.from({length:42},(_,i)=>dateButton(addDays(start,i))).join('');
   }
-  const kindIcon = {vault:'vault',identifier:'shield',draft:'pen',editor:'pen',published:'pen',message:'mail',task:'task',event:'calendar',note:'note',reminder:'bell',link:'external'};
-  const kindLabel = {...kinds, vault:'Vault',identifier:'Private ID', draft:'Draft', editor:'Writing', published:'Published', message:'Inbox', link:'Shortcut'};
-  const actionOf = i => i.kind==='vault'?'resource':i.kind==='identifier'?'lookup':i.kind==='message' ? 'message' : ['editor','draft','published'].includes(i.kind) ? 'write' : 'edit';
+  const kindIcon = {
+    vault:'vault',identifier:'shield',draft:'pen',editor:'pen',published:'pen',
+    message:'mail',task:'task',event:'calendar',note:'note',reminder:'bell',link:'external',
+    goal:'target',habit:'flame',admin_item:'clock',
+  };
+  const kindLabel = {
+    ...kinds, vault:'Vault',identifier:'Private ID', draft:'Draft', editor:'Writing',
+    published:'Published', message:'Inbox', link:'Shortcut',
+    goal:'Goal', habit:'Habit', admin_item:'Renewal / Bill',
+  };
+  const actionOf = i => {
+    if (i.kind==='vault') return 'resource';
+    if (i.kind==='identifier') return 'lookup';
+    if (i.kind==='message') return 'message';
+    if (['editor','draft','published'].includes(i.kind)) return 'write';
+    if (['goal','habit','admin_item'].includes(i.kind)) return 'bento-item';
+    return 'edit';
+  };
   const sourceOf = ref => ref && resolveSource(ref,ref.kind==='vault'?vault.resources():ref.kind==='note'?rows:studio);
   const findSource = (kind,id) => (kind==='note'?rows:studio).find(i=>i.kind===kind && i.id===id);
   const attrs = i => `data-id="${esc(i.id)}" data-kind="${esc(i.kind)}"`;
   function paintSearch() {
-    const results = searchAll(get('query').value,[...rows,...vault.resources(),...ids.labels()],studio,preferences.links);
+    const results = searchAll(
+      get('query').value,
+      [...rows,...vault.resources(),...ids.labels(),...suite.searchable()],
+      studio,
+      preferences.links
+    );
     get('results').innerHTML = results.map(i=>{
       const line = [vaultTypes[i.type] || kindLabel[i.kind],i.date ? longDate(i.date) : i.meta,i.time ? clock(i.time) : '',finished(i)?'Done':''].filter(Boolean);
-      const label = `${icon(kindIcon[i.kind])}<span><strong>${esc(i.title)}</strong><small>${esc(line.join(' · '))}</small></span>`;
+      const label = `${icon(kindIcon[i.kind] || 'grid')}<span><strong>${esc(i.title)}</strong><small>${esc(line.join(' · '))}</small></span>`;
       return i.kind==='link' ? `<a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${label}</a>`
         : `<button data-pd="${actionOf(i)}" ${attrs(i)}>${label}</button>`;
     }).join('') || '<p class="pd-empty-text">No matches.</p>';
@@ -459,6 +498,7 @@ export function mountPlanner(root, store, resume) {
     selected = day;
     get('mode').value = 'day';
     get('list').scrollTop=0;
+    suite.setDay(day);
     paint();
   }
   function configure() {
@@ -562,7 +602,7 @@ export function mountPlanner(root, store, resume) {
     expanded.append(plan);
     expanded.showModal();
   }
-  listen(expanded,'close',()=>grid.insertBefore(plan,$('#desk-jot')));
+  listen(expanded,'close',()=>grid.insertBefore(plan,$('#hb-card')));
   const jot=get('jot'), jotKey='studio-jot:'+store.owner;
   function persistJot(){
     if(!store.owner || store.demo) return;
@@ -651,6 +691,7 @@ export function mountPlanner(root, store, resume) {
       case 'start-focus': if (item && focusTimer.start(item) && expanded.open) expanded.close(); return;
       case 'resource': get('search').close(); vault.openById(b.dataset.id); return;
       case 'lookup': get('search').close(); ids.open(b.dataset.id); return;
+      case 'bento-item': get('search').close(); suite.openById(b.dataset.kind, b.dataset.id); return;
       case 'expand-plan': expandPlan(); return;
       case 'links-edit': settings.open(preferences); if(!preferences.links.length)get('settings').querySelector('[data-pd=add-link]').click(); return;
       case 'notes': vault.browseNotes(); return;
@@ -809,8 +850,9 @@ export function mountPlanner(root, store, resume) {
       .map(i=>({...i,group:String(i.paper || i.group || '')})).sort(byTime);
     ids.update(next);
     vault.update(next,rows.filter(i=>i.kind==='note'));
+    suite.update(next, rows, selected);
     paintPreferences();
-    focusTimer.update([...rows.filter(i=>i.kind==='task' && !i.done),...vault.resources()]);
+    focusTimer.update([...rows.filter(i=>i.kind==='task' && !i.done),...suite.focusTargets(),...vault.resources()]);
     if(first && !resume) {
       try { if(store.owner && !store.demo) jot.value=window.sessionStorage.getItem(jotKey)||''; } catch {}
       updateJot();
@@ -819,6 +861,7 @@ export function mountPlanner(root, store, resume) {
       if (validDay(resume.day)) selected = resume.day;
       if (Object.hasOwn(views,resume.mode)) get('mode').value = resume.mode;
       if (Object.hasOwn(kinds,resume.quickType)) get('quick').elements.type.value = resume.quickType;
+      if (resume.bentoMode) suite.setMode(resume.bentoMode);
       showFinished = resume.showFinished !== false;
       configureQuick();
       get('quick').elements.quick.value = resume.quick || '';
@@ -846,6 +889,7 @@ export function mountPlanner(root, store, resume) {
     ids.lock();
     vault.dispose();
     focusTimer.dispose();
+    suite.dispose();
     root.querySelectorAll('dialog[open]').forEach(d=>d.close());
     get('body').hidden=true;
     get('wait').hidden=true;
@@ -862,8 +906,8 @@ export function mountPlanner(root, store, resume) {
     const panel = $('dialog[open]:not(#pd-expanded)') || $('dialog[open]');
     const view = {
       expanded:expanded.open,vault:vault.snapshot(),jot:jot.value,planScroll:get('list').scrollTop,
-      day:selected, month,  mode:get('mode').value, quick:get('quick').elements.quick.value,
-      quickType:get('quick').elements.type.value, showFinished,
+      day:selected, month, mode:get('mode').value, bentoMode:suite.mode(),
+      quick:get('quick').elements.quick.value, quickType:get('quick').elements.type.value, showFinished,
       panel:panel?.id, scroll:window.scrollY, panelScroll:panel?.scrollTop,
     };
     if (panel===get('message')) view.messageId = messageId;
@@ -910,6 +954,7 @@ export function mountPlanner(root, store, resume) {
     ids.dispose();
     vault.dispose();
     focusTimer.dispose();
+    suite.dispose();
     transfer.stop();
     stop?.();
     clearInterval(timer);

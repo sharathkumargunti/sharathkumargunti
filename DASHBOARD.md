@@ -94,3 +94,19 @@ Use Node.js 22 and run `npm ci`, then `npm test`. Run `npm run build:editor` to 
 The dashboard uses the site's Firebase Authentication and Firestore. Each authorized account needs an existing admin membership document at `admins/{uid}`. Plans, vault items and encrypted IDs live under `admins/{uid}/planner/{entryId}`. The `preferences` document in that collection holds each account's settings. The included planner rules require membership and a matching user ID. Writing and inbox records retain their existing site permissions. Dashboard access does not make those shared records private to one admin. Privileged project administrators retain their normal server access. No additional calendar account, API token or Firestore index is required.
 
 For a fork, configure your own Firebase project, hosting target and public site identity. The existing release workflow builds and deploys the rules and hosting files. For a manual upgrade, reconcile any live rule changes first and release the planner rule before the updated hosting files. The archive includes source, lockfiles and the local admin libraries. The build regenerates these libraries. Live database records stay in Firebase.
+
+## Reimagined All-in-One Bento OS Additions
+
+The dashboard now renders as a responsive **12-column Bento Grid** with context filtering, inclusive display settings, and new personal modules stored privately under your existing `admins/{uid}/planner` Firestore subcollection (no rule changes required):
+
+- **Workspace Modes** (`All`, `Deep Work`, `Knowledge`, `Life`, `Studio`, keyboard shortcuts `Alt+1` through `Alt+5`): filter the bento grid to only the cards needed for your current mode.
+- **Display & Accessibility**: device-local controls for text scale (`100%`, `112%`, `124%`), cozy vs. compact card density, WCAG AAA high-contrast borders, and reduced motion.
+- **Life Pulse**: daily momentum SVG ring combining today's completed tasks, habits, and logged focus minutes alongside a 7-day activity sparkline.
+- **Focus Studio Soundscapes**: offline procedural Web Audio generator (Brown noise, Soft rain, Warm drone) built directly into the Focus timer card, plus automatic `focus_log` tracking when a focus session finishes.
+- **Local Pulse (Open-Meteo)**: opt-in city weather and 3-day outlook powered by open-source Open-Meteo (zero API key, zero GPS, no requests until you set a city).
+- **Habits & Consistency**: 1-tap daily check-ins, live current/best streaks, and a 12-week GitHub-style SVG heatmap.
+- **Goals & Countdowns**: track major exams, projects, and milestones with live `D-XX` countdown pills, interactive milestone checklists, and 1-tap Focus timer launch.
+- **Daily Reflection**: 5-level mood/energy tracker and 3 daily reflection prompts synced to the selected calendar day, with archive viewer and Markdown export.
+- **Renewals & Bills Radar**: track recurring bills, rent, subscriptions, and renewals in INR (or USD/EUR/GBP), with monthly burn rollup and 1-click due-date advancement.
+- **Portable Full Backup**: export your entire personal dashboard as JSON or an Obsidian-ready Markdown digest (strictly excluding encrypted Private IDs).
+- **Local Preview**: run `python3 -m http.server 8000` and open `/dashboard-preview.html` to test the full Bento dashboard locally with sample data before deploying.

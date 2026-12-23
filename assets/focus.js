@@ -1,3 +1,5 @@
+import { createSoundscape, SOUNDSCAPES } from './bento-modules.js';
+import { keyOf } from './planner-dates.js';
 
 // A timestamp and accumulated time keep the clock accurate through sleep, throttling and reload.
 export function initialClock(values={}) {
@@ -31,7 +33,7 @@ export function stepClock(state,action,now=Date.now()) {
 }
 
 export function focusHTML(icon,button) {
-  return `<section id="fc-card" class="pd-tile" aria-labelledby="fc-title">
+  return `<section id="fc-card" class="pd-tile" data-modes="all focus" aria-labelledby="fc-title">
     <div class="fc-rings" aria-hidden="true">${Array.from({length:18},(_,n)=>`<i style="--ring:${n}"></i>`).join('')}</div>
     <div class="fc-display">
       <button type="button" data-pd="timer-config" aria-label="Timer options" title="Change duration, task or mode">
@@ -40,6 +42,12 @@ export function focusHTML(icon,button) {
       <div id="fc-status" role="status" hidden></div>
       <div id="fc-subject" hidden><span id="fc-selected"></span>
         <a hidden id="fc-link" aria-label="Open selected resource" title="Open selected resource" target="_blank" rel="noopener noreferrer">${icon('external')}</a>
+      </div>
+      <div class="fc-audio" aria-label="Ambient focus soundscape">
+        ${icon('headphones')}
+        <select id="fc-sound" aria-label="Ambient soundscape">
+          ${Object.entries(SOUNDSCAPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
+        </select>
       </div>
     </div>
     <div id="fc-track"><i></i></div>
@@ -51,8 +59,7 @@ export function focusHTML(icon,button) {
       <form><header><h2 id="fc-settings-title">Timer options</h2>${button('cancel','x','Close')}</header>
       <div class="pd-fields">
         <label class="pd-span">Mode<select name="mode"><option value="focus">Pomodoro</option><option value="watch">Stopwatch</option></select></label>
-        <label class="pd-span">What are you working on?<select id="fc-target" name="target"><option value="">Choose a task or resource</option></select></label>
-
+        <label class="pd-span">What are you working on?<select id="fc-target" name="target"><option value="">Choose a task, goal or resource</option></select></label>
         <label>Focus minutes<input required type="number" name="focus" min="1" max="180"></label>
         <label>Break minutes<input required type="number" name="rest" min="1" max="180"></label>
       </div>
@@ -65,9 +72,19 @@ export function focusHTML(icon,button) {
 export function setupFocus({root,listen,store,icon}) {
   const get = key=>root.querySelector('#fc-'+key);
   const target=get('target'), settings=get('settings'), form=settings.querySelector('form');
+  const soundSelect=get('sound');
+  const soundscape = createSoundscape();
   const key = 'studio-focus:'+store.owner;
   let state=initialClock(), started=false, timer, lastLabel='';
   const sourceLinks=new Map(),itemTitles=new Map();
+
+  if (soundSelect) {
+    listen(soundSelect, 'change', () => {
+      const actual = soundscape.play(soundSelect.value);
+      if (actual !== soundSelect.value) soundSelect.value = actual;
+    });
+  }
+
   function linkTarget() {
     const source=sourceLinks.get(state.target), anchor=get('link');
     get('subject').hidden=!state.target || state.finished || state.mode==='rest';
@@ -106,10 +123,15 @@ export function setupFocus({root,listen,store,icon}) {
     if (!state.since) return;
     const view=readClock(state);
     if (view.done) {
+      const finishedFocus = state.mode === 'focus';
+      const minsLogged = state.focus;
       state=stepClock(state,'finish');
       persist();
       draw();
       store.notify?.(get('status').textContent);
+      if (finishedFocus && store.create) {
+        Promise.resolve(store.create([{ kind:'focus_log', date:keyOf(new Date()), minutes:minsLogged, target:state.target || '' }])).catch(()=>{});
+      }
     } else if (view.label!==lastLabel) draw();
   }
   function resetAllowed() {
@@ -131,7 +153,7 @@ export function setupFocus({root,listen,store,icon}) {
       if(i.kind==='task' && i.source?.kind==='vault' && sourceLinks.has(i.source.id))
         sourceLinks.set(i.id,sourceLinks.get(i.source.id));
     }
-    const options=[new Option('Choose a task or resource','')];
+    const options=[new Option('Choose a task, goal or resource','')];
     for (const i of items) {itemTitles.set(i.id,i.title); options.push(new Option(i.title,i.id));}
     target.replaceChildren(...options);
     if(!itemTitles.has(state.target) && state.target) { state.target=''; persist(); }
@@ -188,7 +210,9 @@ export function setupFocus({root,listen,store,icon}) {
     settings.close();
   });
   return {update,start,dispose() {
-    clearInterval(timer); store.clock?.('');
+    clearInterval(timer);
+    soundscape.dispose();
+    store.clock?.('');
     try { window.sessionStorage.removeItem(key); } catch {}
   }};
 }

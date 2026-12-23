@@ -256,4 +256,3 @@ test('completed tasks offer a named Delete action without deleting the linked bo
   assert.equal(view.stage,'favorite');
   assert.equal($('#pv-collection strong').textContent,'My book');
 });
-
