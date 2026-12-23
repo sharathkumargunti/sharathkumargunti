@@ -231,6 +231,43 @@ function browserFixture(t,rows){
   return {$,click,set,until,app};
 }
 
+test('dashboard commands use the selected date and keep quick-entry text separate',t=>{
+  const {$,click,set,app}=browserFixture(t,[]);
+  click('.desk-week [data-pd=next]');
+  const selected=app.snapshot().day;
+  set('#pd-quick input','Unfinished task');
+  click('#pd-create summary');
+  assert.equal($('#pd-create').open,true);
+  click('#pd-create [data-kind=event]');
+  assert.equal($('#pd-create').open,false);
+  assert.equal($('#pd-edit').open,true);
+  assert.equal($('#pd-form [name=kind]').value,'event');
+  assert.equal($('#pd-form [name=date]').value,selected);
+  assert.equal($('#pd-form [name=title]').value,'');
+  click('#pd-edit [data-pd=cancel]');
+  assert.equal($('#pd-quick input').value,'Unfinished task');
+  document.dispatchEvent(new window.KeyboardEvent('keydown',{key:'k',ctrlKey:true}));
+  assert.equal($('#pd-search').open,true);
+  assert.equal(document.activeElement,$('#pd-query'));
+});
+
+test('daily pulse switches between the ring and seven days of real activity',async t=>{
+  const rows=[];
+  const {$,click,set,until}=browserFixture(t,rows);
+  assert.equal($('.ps-ring b').textContent,'0%');
+  set('#ps-period','week');
+  assert.equal(document.querySelectorAll('.ps-column').length,7);
+  assert.equal($('#ps-body .ps-total').textContent,'0 tasks · 0 check-ins · 0 min');
+  set('#pd-quick input','Review');
+  click('#pd-quick button[type=submit]');
+  await until(()=>!$('#pd-quick input').disabled);
+  click('.pd-check');
+  await until(()=>rows[0].done);
+  assert.match($('.ps-column:last-child').getAttribute('aria-label'),/1 task ·/);
+  set('#ps-period','today');
+  assert.equal($('.ps-ring b').textContent,'100%');
+});
+
 test('weekly navigation and quick notes work without dashboard category controls',async t=>{
   const rows=[{...resourceFrom({type:'note',title:'Resource',group:'Archive'}),id:'vault1'}];
   const {$,click,set,until,app}=browserFixture(t,rows);

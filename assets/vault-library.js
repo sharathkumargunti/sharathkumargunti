@@ -8,7 +8,7 @@ const hasProgress = i => ['article', 'video', 'book', 'document'].includes(i.typ
 export function libraryHTML(icon, button) {
   return `<section id="pv-card" class="pd-tile" aria-label="Personal vault">
     <header>
-      <h2>My vault <span id="pv-count"></span></h2>
+      <h2>${icon('vault')}My vault <span id="pv-count"></span></h2>
       <div class="pv-head-acts">
         <button type="button" id="pv-due-pill" class="pv-due-pill" data-v="shelf-tab" data-tab="review" hidden></button>
         <button type="button" class="desk-action pv-drive-btn" data-v="drive" title="Connect Google Drive folder or batch import">${icon('cloud')} Drive</button>

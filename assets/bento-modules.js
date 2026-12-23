@@ -278,7 +278,7 @@ export function computePulse({ rows = [], habits = [], goals = [], focusLogs = [
     const tDone = rows.filter(r => r.kind === 'task' && r.date === day && r.done).length;
     const hDone = habits.filter(h => h.completions.includes(day)).length;
     const fMin = focusLogs.filter(f => f.date === day).reduce((s, f) => s + (Number(f.minutes) || 0), 0);
-    return { day, label: DAY_LETTERS[dateOf(day).getDay()], value: tDone * 15 + hDone * 20 + fMin };
+    return { day, label: DAY_LETTERS[dateOf(day).getDay()], tasks:tDone, habits:hDone, minutes:fMin, value: tDone * 15 + hDone * 20 + fMin };
   });
 
   return {
@@ -315,31 +315,44 @@ export function journalMarkdown(entries = []) {
   return ['# Daily Reflections', ...blocks].join('\n\n---\n\n') + '\n';
 }
 
-/* ============================================================================
-   3. BENTO MARKUP FOR CLEAN TILES & DIALOGS (NO TOP FILTERS)
-   ============================================================================ */
-export function pulseTileHTML() {
+// Dashboard panels and their editors.
+export function pulseTileHTML(icon) {
   return `<section id="ps-card" class="pd-tile" aria-labelledby="ps-heading">
-    <header><h2 id="ps-heading">Life pulse</h2><span id="ps-badge" class="bento-pill">Today</span></header>
+    <header><h2 id="ps-heading">${icon('activity')}Daily pulse</h2>
+      <label class="pd-select">
+        <select id="ps-period" aria-label="Activity period"><option value="today">Today</option><option value="week">Last 7 days</option></select>
+        ${icon('chevron')}
+      </label>
+    </header>
     <div id="ps-body"></div>
   </section>`;
 }
 
-export function weatherTileHTML() {
+export function weatherTileHTML(icon) {
   return `<section id="wx-card" class="pd-tile" aria-labelledby="wx-heading">
-    <header><h2 id="wx-heading">Local pulse</h2><button type="button" class="desk-action" data-wx="config">Set city</button></header>
-    <div id="wx-body"></div>
+    <header><h2 id="wx-heading">${icon('clock')}Local time</h2>
+      <button type="button" class="desk-action" data-wx="config" title="Choose city for weather">${icon('pin')}<span id="wx-location">Set city</span></button>
+    </header>
+    <div class="wx-clock"><time id="wx-time"></time><span id="wx-period"></span></div>
+    <div id="wx-daylight">
+      <div class="wx-track" aria-hidden="true">
+        <svg viewBox="0 0 240 60" preserveAspectRatio="none">
+          <path d="M0 60Q120 -52 240 60" stroke-dasharray="4 5"/>
+          <path id="wx-elapsed" d="M0 60Q120 -52 240 60" pathLength="100"/>
+        </svg>
+        <span id="wx-sun"></span>
+      </div>
+      <div class="wx-hours"><span>6 AM</span><span id="wx-progress"></span><span>10 PM</span></div>
+    </div>
+    <div id="wx-body" hidden></div>
   </section>`;
 }
 
-export function habitsTileHTML() {
+export function habitsTileHTML(icon) {
   return `<section id="hb-card" class="pd-tile" aria-labelledby="hb-heading">
     <header>
-      <h2 id="hb-heading">Habits &amp; consistency <span id="hb-summary"></span></h2>
-      <div class="desk-tools">
-        <span id="hb-rate" class="bento-pill" hidden></span>
-        <button type="button" class="desk-action" data-hb="new">Add habit</button>
-      </div>
+      <h2 id="hb-heading">${icon('habit')}Habits <span id="hb-summary"></span></h2>
+      <button type="button" class="desk-action" data-hb="new">${icon('plus')}Add habit</button>
     </header>
     <div id="hb-list"></div>
     <div id="hb-heatmap" aria-label="12-week habit consistency heatmap"></div>
@@ -347,20 +360,20 @@ export function habitsTileHTML() {
   </section>`;
 }
 
-export function goalsTileHTML() {
+export function goalsTileHTML(icon) {
   return `<section id="gl-card" class="pd-tile" aria-labelledby="gl-heading">
-    <header><h2 id="gl-heading">Goals &amp; countdowns <span id="gl-count"></span></h2>
-      <button type="button" class="desk-action" data-gl="new">Add goal</button></header>
+    <header><h2 id="gl-heading">${icon('target')}Goals <span id="gl-count"></span></h2>
+      <button type="button" class="desk-action" data-gl="new">${icon('plus')}Add goal</button></header>
     <div id="gl-list"></div>
     <p id="gl-error" class="pd-error" role="alert" hidden></p>
   </section>`;
 }
 
-export function journalTileHTML() {
+export function journalTileHTML(icon) {
   return `<section id="jr-card" class="pd-tile" aria-labelledby="jr-heading">
     <header>
-      <h2 id="jr-heading">Daily reflection <span id="jr-day-label"></span></h2>
-      <button type="button" class="desk-action" data-jr="history">History</button>
+      <h2 id="jr-heading">${icon('book')}Daily reflection <span id="jr-day-label"></span></h2>
+      <button type="button" class="desk-action" data-jr="history">${icon('clock')}History</button>
     </header>
     <div class="jr-moods" role="group" aria-label="Mood and energy">
       ${MOODS.map(m => `<button type="button" class="jr-mood" data-jr="mood" data-value="${m.value}" aria-pressed="false" title="${m.label}"><span aria-hidden="true">${m.symbol}</span><small>${m.label}</small></button>`).join('')}
@@ -378,10 +391,10 @@ export function journalTileHTML() {
   </section>`;
 }
 
-export function radarTileHTML() {
+export function radarTileHTML(icon) {
   return `<section id="ad-card" class="pd-tile" aria-labelledby="ad-heading">
-    <header><h2 id="ad-heading">Renewals &amp; bills <span id="ad-burn"></span></h2>
-      <button type="button" class="desk-action" data-ad="new">Add item</button></header>
+    <header><h2 id="ad-heading">${icon('wallet')}Renewals &amp; bills <span id="ad-burn"></span></h2>
+      <button type="button" class="desk-action" data-ad="new">${icon('plus')}Add item</button></header>
     <div id="ad-list"></div>
     <p id="ad-error" class="pd-error" role="alert" hidden></p>
   </section>`;
@@ -503,43 +516,49 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
   const safeGet = k => { try { return window.localStorage.getItem(k); } catch { return null; } };
   const safeSet = (k, v) => { try { if (v === null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); } catch {} };
 
+  const countLabel = (n, unit) => `${n} ${unit}${n===1?'':'s'}`;
   function paintPulse() {
     const p = computePulse({ rows, habits, goals, focusLogs });
-    const r = 34, circ = 2 * Math.PI * r, dash = circ * (1 - p.score / 100);
-    const maxV = Math.max(30, ...p.spark.map(s => s.value));
-    const bars = p.spark.map((s, i) => {
-      const h = Math.max(4, Math.round((s.value / maxV) * 26));
-      return `<g><rect x="${i * 15}" y="${28 - h}" width="10" height="${h}" rx="3" class="${i === 6 ? 'ps-bar-today' : 'ps-bar'}"><title>${s.day}</title></rect>
-        <text x="${i * 15 + 5}" y="39" text-anchor="middle" class="ps-day-lbl">${s.label}</text></g>`;
-    }).join('');
-    $('#ps-badge').textContent = p.score >= 80 ? 'Strong pace' : p.score >= 40 ? 'In motion' : 'Fresh start';
-    $('#ps-body').innerHTML = `<div class="ps-grid">
-      <div class="ps-ring-wrap">
-        <svg viewBox="0 0 84 84" class="ps-ring" role="img" aria-label="Daily momentum ${p.score}%">
-          <circle cx="42" cy="42" r="${r}" class="ps-ring-bg"/>
-          <circle cx="42" cy="42" r="${r}" class="ps-ring-fg" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dash.toFixed(1)}"/>
-        </svg>
-        <div class="ps-ring-val"><strong>${p.score}%</strong><small>Momentum</small></div>
-      </div>
-      <div class="ps-metrics">
-        <div class="ps-stat"><b>${p.tasksDone}/${p.tasksDone + p.tasksOpen}</b><span>Tasks</span></div>
-        <div class="ps-stat"><b>${p.habitsDone}/${p.habitsTotal}</b><span>Habits</span></div>
-        <div class="ps-stat"><b>${p.focusToday}m</b><span>Focus</span></div>
-        <div class="ps-stat"><b>${p.activeGoals}</b><span>Goals</span></div>
-      </div>
+    const body = $('#ps-body');
+    if ($('#ps-period').value === 'week') {
+      const max = Math.max(1, ...p.spark.map(s => s.value));
+      const total = field => p.spark.reduce((n,s)=>n+s[field],0);
+      const bars = p.spark.map(s => {
+        const label = dateOf(s.day).toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
+        const stats = `${label} · ${countLabel(s.tasks,'task')} · ${countLabel(s.habits,'check-in')} · ${s.minutes} min`;
+        return `<div class="ps-column" title="${stats}" aria-label="${stats}" role="img">
+          <div class="ps-bar"><i style="height:${100*s.value/max}%"></i></div>${s.label}
+        </div>`;
+      }).join('');
+      body.innerHTML = `<div class="ps-week">${bars}</div>
+        <div class="ps-total">${countLabel(total('tasks'),'task')} · ${countLabel(total('habits'),'check-in')} · ${total('minutes')} min</div>`;
+      return;
+    }
+    body.innerHTML = `<div class="ps-ring" role="img" aria-label="Today's momentum ${p.score}%">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="53"/>
+        ${p.score?`<circle cx="60" cy="60" r="53" pathLength="100" stroke-dasharray="${p.score} 100"/>`:''}
+      </svg>
+      <b>${p.score}%</b><span>Momentum</span>
     </div>
-    <div class="ps-spark-row"><span>7-day rhythm</span><svg viewBox="0 0 100 42" class="ps-spark" aria-hidden="true">${bars}</svg></div>`;
+    <dl class="ps-metrics">
+      <div><dt>${icon('checkCircle')}Tasks</dt><dd>${p.tasksDone}<span> / ${p.tasksDone + p.tasksOpen}</span></dd></div>
+      <div><dt>${icon('habit')}Habits</dt><dd>${p.habitsDone}<span> / ${p.habitsTotal}</span></dd></div>
+      <div><dt>${icon('timer')}Focus</dt><dd>${p.focusToday}m</dd></div>
+      <div><dt>${icon('target')}Goals</dt><dd>${p.activeGoals}</dd></div>
+    </dl>`;
   }
+  listen($('#ps-period'), 'change', paintPulse);
 
   function paintGoals() {
     const active = goals.filter(g => !g.completed).length;
     $('#gl-count').textContent = goals.length ? `${active} active` : '';
     const el = $('#gl-list');
     if (!goals.length) {
-      el.innerHTML = `<div class="bento-empty"><p>Track big exams, projects, and life milestones with live countdowns.</p><button type="button" class="desk-action" data-gl="new">Create your first goal</button></div>`;
+      el.innerHTML = `<div class="bento-empty">${icon('target')}<p>Set a target and track your milestones.</p><button type="button" class="desk-action" data-gl="new">Create a goal</button></div>`;
       return;
     }
-    el.innerHTML = goals.slice(0, 6).map(g => {
+    el.innerHTML = goals.map(g => {
       const pct = goalProgress(g), d = daysRemaining(g.targetDate), id = esc(g.id);
       const pill = g.completed ? '<span class="gl-badge gl-done">Achieved</span>'
         : d === null ? '' : d < 0 ? `<span class="gl-badge gl-late">${Math.abs(d)}d late</span>`
@@ -565,25 +584,10 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
     const doneCount = habits.filter(h => h.completions.includes(selectedDay)).length;
     $('#hb-summary').textContent = habits.length ? `${doneCount}/${habits.length}` : '';
 
-    // Calculate 7-day consistency rate across all habits
-    const rateEl = $('#hb-rate');
     const last7 = Array.from({ length: 7 }, (_, i) => addDays(selectedDay, i - 6));
-    if (habits.length) {
-      const hits7 = habits.reduce((sum, h) => sum + last7.filter(d => h.completions.includes(d)).length, 0);
-      const rate = Math.round((hits7 / (habits.length * 7)) * 100);
-      rateEl.textContent = `${rate}% · 7d`;
-      rateEl.hidden = false;
-    } else {
-      rateEl.hidden = true;
-    }
-
+    const hits = habits.reduce((n,h) => n + last7.filter(d => h.completions.includes(d)).length, 0);
+    const rate = habits.length ? Math.round(hits / (habits.length * 7) * 100) : 0;
     const el = $('#hb-list');
-    if (!habits.length) {
-      el.innerHTML = `<div class="bento-empty"><p>Check in daily to build streaks and a 12-week consistency heatmap.</p><button type="button" class="desk-action" data-hb="new">Add your first habit</button></div>`;
-      $('#hb-heatmap').replaceChildren();
-      return;
-    }
-
     el.innerHTML = habits.map(h => {
       const done = h.completions.includes(selectedDay);
       const streak = currentStreak(h.completions, selectedDay);
@@ -599,23 +603,28 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
           <span class="hb-name"><strong>${esc(h.title)}</strong>${h.category ? `<small>${esc(h.category)}</small>` : ''}</span>
         </button>
         <span class="hb-dots" aria-hidden="true">${dots}</span>
-        <span class="hb-streak" title="Current streak: ${streak}d · Best: ${best}d">${streak ? `${streak}d` : '—'}</span>
+        <span class="hb-streak" title="Current streak: ${streak}d · Best: ${best}d">${icon('flame')}${streak}d</span>
         <button type="button" class="hb-edit" data-hb="edit" data-id="${id}" aria-label="Edit ${esc(h.title)}">${icon('pen')}</button>
       </div>`;
     }).join('');
 
-    const cells = heatmapMatrix(habits, 12, todayKey());
-    const totalCheckins = cells.reduce((s, c) => s + c.done, 0);
-    const rects = cells.map(c =>
-      `<rect x="${18 + c.col * 14}" y="${c.row * 14}" width="11" height="11" rx="2.5" class="hm-l${c.level}"><title>${c.day}: ${c.done}/${c.total} habits</title></rect>`
+    if (!habits.length) {
+      el.innerHTML = `<div class="bento-empty">${icon('leaf')}<strong>Build a daily routine</strong>
+        <button type="button" class="desk-action" data-hb="new">Create your first habit</button></div>`;
+    }
+
+    // Label the actual rolling days. The first cell is not necessarily a Monday.
+    const cells = heatmapMatrix(habits, 12, selectedDay);
+    const checkins = cells.reduce((n,c)=>n+c.done,0);
+    const labels = cells.slice(0,7).map((c,i)=>`<text x="0" y="${i*12+8}">${i%2?'':DAY_LETTERS[dateOf(c.day).getDay()]}</text>`).join('');
+    const rects = cells.map(c=>
+      `<rect x="${17+c.col*16}" y="${c.row*12}" width="13" height="9" rx="2.4" class="hm-l${c.level}"><title>${c.day} · ${c.done}/${c.total} habits</title></rect>`
     ).join('');
-    const labels = [
-      { y: 9, t: 'M' }, { y: 37, t: 'W' }, { y: 65, t: 'F' },
-    ].map(l => `<text x="0" y="${l.y}" class="hm-lbl">${l.t}</text>`).join('');
-    $('#hb-heatmap').innerHTML = `<div class="hm-wrap">
-      <div class="hm-head"><span>12 weeks · ${totalCheckins} check-ins</span><span class="hm-legend">Less <i class="hm-l0"></i><i class="hm-l1"></i><i class="hm-l2"></i><i class="hm-l3"></i><i class="hm-l4"></i> More</span></div>
-      <svg class="hm-svg" viewBox="0 0 185 95" role="img" aria-label="12-week consistency heatmap">${labels}${rects}</svg>
-    </div>`;
+    $('#hb-heatmap').innerHTML = `<div class="hm-head">
+        <span>Consistency</span><span id="hb-rate">${habits.length ? rate+'% · 7 days' : ''}</span>
+      </div>
+      <svg class="hm-svg" viewBox="0 0 206 81" role="img" aria-label="12 weeks with ${countLabel(checkins,'check-in')}">${labels}${rects}</svg>
+      <div class="hm-foot"><span>${countLabel(checkins,'check-in')} · 12 weeks</span><span class="hm-legend">Less ${[0,1,2,3,4].map(n=>`<i class="hm-l${n}"></i>`).join('')} More</span></div>`;
   }
 
   function paintJournal(force = false) {
@@ -656,10 +665,10 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
     $('#ad-burn').textContent = burn ? `≈ ₹${burn.toLocaleString('en-IN')}/mo` : '';
     const el = $('#ad-list');
     if (!radar.length) {
-      el.innerHTML = `<div class="bento-empty"><p>Track subscriptions, rent, bills, and document renewals in one place.</p><button type="button" class="desk-action" data-ad="new">Add first item</button></div>`;
+      el.innerHTML = `<div class="bento-empty">${icon('wallet')}<p>No renewals or bills yet.</p><button type="button" class="desk-action" data-ad="new">Add a due date</button></div>`;
       return;
     }
-    el.innerHTML = radar.slice(0, 5).map(item => {
+    el.innerHTML = radar.map(item => {
       const d = daysRemaining(item.dueDate), id = esc(item.id);
       const sym = { INR: '₹', USD: '$', EUR: '€', GBP: '£' }[item.currency] || '₹';
       const amt = item.amount ? `${sym}${item.amount.toLocaleString('en-IN')}` : '';
@@ -678,42 +687,47 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
     }).join('');
   }
 
+  function paintClock() {
+    const now = new Date(), hour = now.getHours();
+    const pct = Math.min(1, Math.max(0, (hour*60+now.getMinutes()-360)/960));
+    $('#wx-time').textContent = (hour%12 || 12)+':'+String(now.getMinutes()).padStart(2,'0');
+    $('#wx-period').textContent = hour < 12 ? 'AM' : 'PM';
+    // Follow the same quadratic curve as the waking-day timeline.
+    const sun = $('#wx-sun');
+    sun.style.left = 100*pct+'%';
+    sun.style.top = (60-224*pct*(1-pct))/60*100+'%';
+    $('#wx-elapsed').setAttribute('stroke-dasharray', (100*pct)+' 100');
+    $('#wx-progress').textContent = Math.round(pct*100)+'% of day';
+  }
+
   async function paintWeather() {
     const box = $('#wx-body');
-    if (!box) return;
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-    const dayPct = Math.min(100, Math.max(0, Math.round(((now.getHours() * 60 + now.getMinutes() - 360) / 960) * 100)));
-    let city = null;
-    try { city = JSON.parse(safeGet(WX_KEY) || 'null'); } catch {}
-
-    if (!city || !Number.isFinite(city.lat)) {
-      box.innerHTML = `<div class="wx-clock"><strong>${timeStr}</strong><small>Day: ${dayPct}%</small></div>
-        <div class="gl-track"><i style="width:${dayPct}%"></i></div>
-        <p class="pd-small" style="margin-top:10px">Set your city for live Open-Meteo weather.</p>`;
-      return;
-    }
-
     wxAbort?.abort();
-    wxAbort = new AbortController();
-    box.innerHTML = `<div class="wx-clock"><strong>${esc(city.name)}</strong><small>${timeStr} · Loading…</small></div>`;
+    let city;
+    try { city = JSON.parse(safeGet(WX_KEY)); } catch {}
+    const valid = Number.isFinite(city?.lat) && Number.isFinite(city?.lon);
+    $('#wx-location').textContent = valid ? city.name : 'Set city';
+    $('#wx-daylight').hidden = valid;
+    box.hidden = !valid;
+    if (!valid) return;
+    const request = wxAbort = new AbortController();
+    box.textContent = 'Loading forecast…';
     try {
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=3`;
-      const res = await fetch(url, { signal: wxAbort.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      const res = await fetch(url, { signal: request.signal, credentials:'omit', referrerPolicy:'no-referrer' });
       if (!res.ok) throw new Error();
-      const data = await res.json();
-      const cur = data.current || {};
-      const days = (data.daily?.time || []).map((d, i) =>
-        `<div class="wx-day"><span>${d.slice(5)}</span><b>${Math.round(data.daily.temperature_2m_max[i])}°</b><small>${Math.round(data.daily.temperature_2m_min[i])}°</small></div>`
-      ).join('');
-      box.innerHTML = `<div class="wx-now">
-          <div><div class="wx-temp">${Math.round(cur.temperature_2m)}°C</div><div class="wx-city">${esc(city.name)} · ${wmoLabel(cur.weather_code)}</div></div>
-          <div class="wx-meta"><span>Feels ${Math.round(cur.apparent_temperature)}°</span><span>RH ${cur.relative_humidity_2m}%</span><span>${timeStr}</span></div>
-        </div>
+      const {current, daily} = await res.json();
+      if (request.signal.aborted) return;
+      const days = daily.time.map((day,i) => {
+        const label = dateOf(day).toLocaleDateString('en-GB',{weekday:'short'});
+        return `<div>${label} <b>${Math.round(daily.temperature_2m_max[i])}°</b> ${Math.round(daily.temperature_2m_min[i])}°</div>`;
+      }).join('');
+      box.innerHTML = `<div class="wx-now"><b>${Math.round(current.temperature_2m)}°C</b> ${esc(wmoLabel(current.weather_code))}</div>
+        <div>Feels like ${Math.round(current.apparent_temperature)}° · ${Number(current.relative_humidity_2m)}% humidity</div>
         <div class="wx-days">${days}</div>`;
     } catch {
-      if (!root.isConnected) return;
-      box.innerHTML = `<div class="wx-clock"><strong>${esc(city.name)}</strong><small>${timeStr} · Offline</small></div><div class="gl-track"><i style="width:${dayPct}%"></i></div>`;
+      if (request.signal.aborted) return;
+      box.innerHTML = 'Forecast unavailable. <button class="desk-action" data-wx="refresh">Try again</button>';
     }
   }
 
@@ -938,7 +952,8 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
 
     const wx = e.target.closest('[data-wx]');
     if (wx) {
-      if (wx.dataset.wx === 'config') {
+      if (wx.dataset.wx === 'refresh') paintWeather();
+      else if (wx.dataset.wx === 'config') {
         $('#wx-matches').replaceChildren();
         $('#wx-status').textContent = '';
         $('#wx-dialog').showModal();
@@ -982,9 +997,22 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
     }
   });
 
+  paintClock();
   paintWeather();
 
   return {
+    tick(day, newDay) {
+      paintClock();
+      if (newDay) {
+        selectedDay = day;
+        paintPulse();
+        paintGoals();
+        paintHabits();
+        paintJournal();
+        paintRadar();
+        paintWeather();
+      }
+    },
     update(records, planRows, day) {
       allRecords = records || [];
       rows = planRows || [];
