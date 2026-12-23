@@ -109,10 +109,19 @@ function shell() {
     <p class="pd-error" id="pd-error" role="alert" hidden></p>
     <div id="pd-body" hidden>
       <header class="pd-top">
-        <h1 id="pd-title"></h1>
+        <div><h1 id="pd-title"></h1>
         <div class="pd-when">
           <button data-pd="month" title="Open calendar"><span id="pd-date" aria-live="polite"></span></button>
           <button data-pd="today" id="pd-today" hidden>Today</button>
+        </div></div>
+        <div class="desk-bar">
+          <div class="desk-views" role="group" aria-label="Dashboard view">
+            <button type="button" data-desk="home">Home</button>
+            <button type="button" data-desk="progress">Progress</button>
+            <button type="button" data-desk="library">Library</button>
+          </div>
+          <button type="button" data-pd="browse">Search</button>
+          <button type="button" class="pd-primary" data-pd="details">New item</button>
         </div>
       </header>
       <div id="pd-due" role="status"></div>
@@ -227,6 +236,18 @@ export function mountPlanner(root, store, resume) {
   const minute = () => Math.floor(Date.now()/60000);
   const listeners = new AbortController();
   const listen = (node, event, fn, capture=false) => node.addEventListener(event, fn, {signal:listeners.signal,capture});
+  const desk = {home:['pd-plan','fc-card','desk-jot','pd-carry','wx-card','desk-shortcuts'],
+    progress:['hb-card','gl-card','jr-card','ps-card','ad-card'], library:['pv-card','id-card']};
+  const showView = view => {
+    if (!desk[view]) view = 'home';
+    for (const tile of root.querySelectorAll('.pd-bento > .pd-tile'))
+      tile.classList.toggle('desk-off', tile.inert = !desk[view].includes(tile.id));
+    for (const b of root.querySelectorAll('[data-desk]')) b.setAttribute('aria-pressed', b.dataset.desk === view);
+    try { localStorage.setItem('desk-view', view); } catch {}
+  };
+  listen(root, 'click', e => { const b = e.target.closest('[data-desk]'); if (b) showView(b.dataset.desk); });
+  let savedView; try { savedView = localStorage.getItem('desk-view'); } catch {}
+  showView(savedView);
   const error = (msg, el = get('error')) => {
     if (!el) return;
     el.textContent = msg;

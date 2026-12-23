@@ -1,0 +1,49 @@
+/* Dashboard design, loaded after bento.css */
+@font-face{font-family:DeskSans;src:url('/assets/fonts/inter-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:swap}
+#app #t-planner{--surface:#fff;--bg:#eceef2;--well:#f0f1f4;--ink:#13151a;--text:#23262e;--pd-muted:#606774;--pd-line:rgba(19,21,26,.08);--blue:#2f55d4;--pale:#e7ecfd;--gap:14px;--pad:24px;--radius-card:28px;--radius-item:16px;--serif:DeskSans,system-ui,sans-serif;--mix:22%;font-family:var(--serif)}
+html.dark-mode #app #t-planner{--surface:#1c1c1f;--bg:#121212;--well:#27272b;--ink:#f4f4f6;--text:#e4e4e8;--pd-muted:#a5a9b3;--pd-line:rgba(255,255,255,.09);--blue:#9db4ff;--pale:rgba(157,180,255,.16);--mix:12%}
+html:not(.dark-mode) body:has(#app:not([hidden]) #t-planner:not([hidden])){background:#eceef2}
+
+#app #t-planner .pd-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin:32px 4px 22px}
+#app #t-planner #pd-title{font:800 clamp(2rem,4.6vw,3.2rem)/1.05 var(--serif);letter-spacing:-.045em;margin:0 0 4px}
+.desk-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.desk-views{display:flex;padding:4px;border-radius:99px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+#app #t-planner .desk-views button{height:36px;padding:0 16px;border:0;border-radius:99px;font-weight:600}
+#app #t-planner .desk-views button[aria-pressed=true]{background:var(--surface);color:var(--ink)}
+#app #t-planner .desk-bar>button{height:44px;padding:0 18px;border:0;border-radius:99px}
+
+#app #t-planner .pd-bento{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gap);align-items:stretch}
+#app #t-planner .pd-bento>.pd-tile{--hue:var(--surface);grid-column:span 6;background:color-mix(in srgb,var(--hue) var(--mix),var(--surface));border:0;box-shadow:none;border-radius:var(--radius-card);padding:var(--pad)}
+#app #t-planner .pd-bento>#pd-plan{grid-column:span 7;grid-row:span 3;order:-3}
+#app #t-planner .pd-bento>#fc-card{grid-column:span 5;order:-2;background:#163f2f;color:#f4f7f2;min-height:190px}
+#app #t-planner .pd-bento>#desk-jot{grid-column:span 5;order:-1;--hue:#ffbe1a}
+#app #t-planner .pd-bento>#pd-carry{grid-column:span 5}
+#app #t-planner .pd-bento>#wx-card{order:1;--hue:#3b9bff}
+#app #t-planner .pd-bento>#desk-shortcuts{order:2}
+#app #t-planner .pd-bento>#hb-card{grid-column:span 7;--hue:#2fb56a}
+#app #t-planner .pd-bento>#gl-card{grid-column:span 5;--hue:#7c5cff}
+#app #t-planner .pd-bento>#jr-card{--hue:#ff7448}
+#app #t-planner .pd-bento>#ps-card{order:1;--hue:#0fb5a8}
+#app #t-planner .pd-bento>#ad-card{grid-column:span 12;order:2;--hue:#f59e0b}
+#app #t-planner .pd-bento>#pv-card{grid-column:span 8}
+#app #t-planner .pd-bento>#id-card{grid-column:span 4;--hue:#3b82f6}
+/* off-view tiles stay rendered so dialogs inside them can still open */
+#app #t-planner .pd-bento>.pd-tile.desk-off{position:absolute!important;top:0;left:0;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}
+
+#app #t-planner .pd-tile>header h2{font-size:1.12rem;font-weight:750;letter-spacing:-.025em}
+#app #t-planner .pd-bento>#pd-plan>header h2{font-size:1.55rem}
+#app #t-planner .fc-rings{display:none}
+#app #t-planner #fc-time{font:800 clamp(3.2rem,6vw,4.8rem)/1 var(--serif);letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:#ffd45c}
+#app #t-planner #fc-time.fc-long{font-size:2.8rem}
+#app #t-planner :is(#pd-quick input,#pd-jot,#jr-form input){border:0;border-radius:var(--radius-item);padding:12px 14px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+#app #t-planner #pd-week button{border:0;border-radius:99px}
+#app #t-planner #pd-week button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+#app #t-planner #pd-week button[aria-pressed=true] *{color:inherit}
+#app #t-planner :is(#pd-list,#pd-current) .pd-row{border:0;border-radius:var(--radius-item);background:color-mix(in srgb,var(--ink) 4%,transparent);margin-bottom:6px;padding-inline:10px}
+#app #t-planner .pd-tile footer button{border-radius:99px}
+
+@media (min-width:901px){#app #t-planner .pd-bento>#pd-plan #pd-list{flex:1 1 0;min-height:280px;max-height:none}}
+@media (max-width:900px){#app #t-planner .pd-bento>.pd-tile{grid-column:1/-1!important;grid-row:auto!important}}
+@media (max-width:690px){#app #t-planner{--pad:18px;--radius-card:22px}}
+@media (prefers-reduced-motion:no-preference){#app #t-planner .pd-bento>.pd-tile:not(.desk-off){animation:desk-in .28s ease-out}}
+@keyframes desk-in{from{opacity:0;transform:scale(.98)}}
