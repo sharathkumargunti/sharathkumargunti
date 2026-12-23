@@ -12,9 +12,13 @@ Choose **Edit** on the Shortcuts card. Paste a website or document link, leave t
 
 ## My vault
 
-Paste a link or type a note on the card and choose **Save** to review the item. To start a blank entry, use **Save** with the field empty. Choose its type and optionally type a category. Books and notes can have just a title. Documents link to files you store elsewhere. Saving an article keeps the link, any requested preview and your notes. It does not archive the full page.
+Paste a link, a paper’s DOI or a note on the card and choose **Save** to review the item. To start a blank entry, use **Save** with the field empty. Choose its type and optionally enter a collection name. Books and notes can have just a title. Documents link to files you store elsewhere. Saving an article keeps the link, any requested preview and your notes. It does not archive the full page.
 
-- Star an item to feature it. Select its title or image to open it. Use the pencil to edit, add notes or remove it. **View all** searches links, categories, titles and notes and filters by type, star or status. Use the check button on an article, book or video to mark it finished.
+The shelf shows three items, with starred items first. Select a star to pin or unpin an item. Select a title or cover to open it. Use the pencil to edit, add notes or remove it.
+
+Choose **View all** to open the full library. Pick a format or one of your **Collections**. Saved categories appear here automatically. On a phone, swipe the row of formats sideways to reach collections. Choose **Starred**, **In progress** or **Finished** and search within the selection. Check an article, book or video to mark it finished.
+
+- **Markdown** downloads the matching items as `my-vault.md`, grouped by category, for Obsidian, Logseq and other Markdown editors. The file includes your private notes, full links and saved descriptions in plain text. It excludes tasks, IDs, messages and writing drafts. Treat the file as private.
 - Choose **Focus** inside a saved item to start working on it. **Create task** keeps a reference to the item and follows changes to its URL. Removing the item leaves the task intact.
 - Choose **QR code** on a saved link to open it with your phone's camera. [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) creates the code on your device. Anyone who can see the code can read the full link.
 - Choose **View all → Import bookmarks** and select a browser bookmarks HTML export up to 4 MB. [parse5](https://parse5.js.org/) reads the file locally. The importer skips duplicates and unsupported links, shows the first 1,000 new links and saves up to 100 checked entries at a time. Folder names become optional categories. Reopen the file to select another batch.
@@ -23,8 +27,9 @@ Paste a link or type a note on the card and choose **Save** to review the item. 
 
 A plain link starts with an icon, a title based on its address and the site name. You can type a better title at any time.
 
-- Paste a YouTube watch, share, Shorts, live or embed link to select **Video** and see its thumbnail. This requests the video ID from `i.ytimg.com`. No API key is needed.
-- For a book, enter an ISBN to request a cover from [Open Library](https://openlibrary.org/dev/docs/api/covers).
+- Paste a YouTube watch, share, Shorts, live or embed link to select **Video** and see its thumbnail. This sends the video ID to `i.ytimg.com`. Choose **Get preview** to request the title and channel from YouTube using that same ID. Playlist and tracking parameters stay out of the request. No API key is needed.
+- For a book, select **Save** with an empty field, change **Type** to **Book**, then choose **Find a book**. Search [Open Library](https://openlibrary.org/) by title, author or ISBN. Select a match to fill the title, author and year when available, along with a cover and a link to the work. A pre-existing custom link stays in place. Only the search field goes to the search service. Entering an ISBN directly requests a cover by ISBN.
+- Paste a DOI or a `doi.org` link and choose **Get preview**. The vault asks [Crossref](https://www.crossref.org/) for the title, first author, publication and year using the DOI. If Crossref does not list the paper, you can still save the article manually.
 - Choose **Get preview** for a public page to request a title, summary and image. GitHub repository and Wikipedia article links go directly to their respective APIs. For other eligible pages, the dialog shows the exact address that will be sent to [Microlink](https://microlink.io/) before you choose it. Query strings and fragments are omitted. Skip this action if the address or path itself is private. The app excludes common document shares and local names, but it cannot detect every private address.
 - The browser requests icons, covers and preview images without a referrer. Image hosts and preview providers can see your IP address. A site can block previews or omit images. You can still save and open the link. Full saved URLs and metadata sync to your account, so avoid links containing secrets.
 
@@ -40,7 +45,7 @@ Write a thought and choose **Save note** to keep it in the vault or **Make task*
 
 ## Private IDs
 
-Choose **Add ID** in **Private IDs**. Choose one separate passphrase of at least 12 characters when adding your first ID. Once unlocked, you can add, reveal, edit and copy IDs that use this passphrase without retyping it. Each number stays hidden until you select its label. It hides again after 30 seconds, when you press Hide or when the window loses focus. Copying a number places it on your device clipboard.
+Select **Add ID** in **Private IDs**. Choose one separate passphrase of at least 12 characters when adding your first ID. Once unlocked, you can add, reveal, edit and copy IDs that use this passphrase without retyping it. Each number stays hidden until you select its label. It hides again after 30 seconds, when you press Hide or when the window loses focus. Copying a number places it on your device clipboard.
 
 - On a shared device, leave **Remember on this device** off. The unlock key stays in memory until you lock, reload, leave the page or sign out. **Hide** conceals the displayed number. **Lock** also clears the key.
 - On a private device you can choose **Remember on this device** when setting up or unlocking. With browser support, this stores a non-extractable Web Crypto key in IndexedDB for your account. Your browser can reuse it after a refresh or restart once signed in. **Lock** or signing out removes the saved key. Clearing site data removes it as well. This option is specific to a browser profile and origin. If the browser blocks storage, the unlock applies only to the open page.
@@ -51,7 +56,7 @@ Only the number is encrypted by the browser. Labels remain searchable. Keep sens
 
 ## My day and Writing & inbox
 
-- **My day** shows tasks, events, reminders and notes for the selected day. Use the arrows to step through weeks. Star a task or note to keep it visible. Check off a task to move it to **Completed**, where you can reopen it.
+- **My day** shows tasks, events, reminders and notes for the selected day. Use the arrows to step through weeks. Star a task or note to keep it visible. Checking a task opens **Completed** for that day. Uncheck it to reopen it. To permanently remove it, choose **Delete** on the completed row and confirm **Delete task**. This keeps other occurrences and linked vault items. For a task from another day, choose **Full plan → Completed** or visit that date.
 - **Coming up** shows the next three commitments. Choose **Full plan** to open a larger view. The **Overview** menu can narrow the list to starred items, open tasks, overdue tasks, private notes or completed items.
 - **Writing & inbox** brings together your open writing or latest draft and up to two unread messages, with access to the rest.
 - **Search everything** at the bottom (Ctrl+K or Command+K) finds personal items, vault entries, ID labels, shortcuts, messages and writing titles across dates and categories. It uses the admin page's existing writing list and most recent 100 messages. It does not index published writing bodies.

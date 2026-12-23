@@ -124,6 +124,7 @@ function shell() {
             ${button('next','right','Next week')}
           </div>
           <div id="pd-list" tabindex="0" aria-label="Your plans"></div>
+          <p id="pd-plan-error" class="pd-error" role="alert" hidden></p>
           <form id="pd-quick" aria-label="Quick add">
             <select name="type" aria-label="What to add"><option value="task">Task</option><option value="note">Note</option><option value="event">Event</option><option value="reminder">Reminder</option></select>
             <input name="quick" aria-label="Quick entry" autocomplete="off" maxlength="160" placeholder="Add a task…">
@@ -184,7 +185,7 @@ export function mountPlanner(root, store, resume) {
   const field = key => form.elements.namedItem(key);
   const dialog = get('edit');
   let selected = today(), lastDay = selected, month = monthStart(selected);
-  let studio = [], source, messageId, showFinished = false, fromQuick = false;
+  let studio = [], source, messageId, showFinished = true, fromQuick = false;
   let rows = [], editing, alive = true, ready = false, writing = false;
   let lastDue = '', lastTick = '', pending = 0, connected = true;
   const find = id => rows.find(item => item.id === id);
@@ -305,7 +306,10 @@ export function mountPlanner(root, store, resume) {
     const marker = task ? `<button class="pd-check" data-pd="check" ${attrs(i)} role="checkbox" aria-checked="${!!done}" aria-label="${esc(i.title)}"><span>${done?icon('check'):''}</span></button>`
       : `<span class="pd-mark" aria-hidden="true">${icon(kindIcon[i.kind])}</span>`;
     let option = '';
-    if (task || i.kind==='note') {
+    if (task && done) {
+      option = `<button class="pd-remove-task" data-pd="remove-task" ${attrs(i)}
+        aria-label="Delete completed task ${esc(i.title)}">Delete</button>`;
+    } else if (task || i.kind==='note') {
       option = `<button class="pd-star ${i.important?'pd-starred':''}" data-pd="star" ${attrs(i)}
         title="${i.important?'Remove star':'Keep in view'}" aria-label="${i.important?'Unstar':'Star'} ${esc(i.title)}">${icon('star')}</button>`;
     }
@@ -694,6 +698,24 @@ export function mountPlanner(root, store, resume) {
         }
         return;
       }
+      case 'remove-task': {
+        if (item?.kind!=='task' || !item.done) return;
+        const description=`“${item.title}” · ${longDate(item.date)}\nOnly this task will be removed.`;
+        const approved=store.confirmTaskDelete ? await store.confirmTaskDelete(description)
+          : window.confirm('Delete completed task?\n'+description);
+        if (!approved || !alive) return;
+        const current=find(item.id);
+        const message=get('plan-error');
+        if (!current?.done || current.kind!=='task' || current.title!==item.title || current.date!==item.date)
+          return error('This task changed. Review it before deleting.',message);
+        b.disabled=true;
+        const ok=await save(()=>store.remove(item.id),message);
+        if (ok) {
+          store.notify?.('Completed task deleted.');
+          (get('list').querySelector('.pd-remove-task') || get('list')).focus({preventScroll:true});
+        } else b.disabled=false;
+        return;
+      }
       case 'delete': commit(true); return;
       case 'export': {
         if (!form.reportValidity()) return;
@@ -746,7 +768,17 @@ export function mountPlanner(root, store, resume) {
     }[action];
     if (patch) {
       b.disabled=true;
-      await save(()=>store.change(item.id,patch));
+      if (patch.done) showFinished=true;
+      const success=await save(()=>store.change(item.id,patch),get('plan-error'));
+      if(success && patch.done) {
+        const list=get('list');
+        const row=[...list.querySelectorAll('.pd-done .pd-check')].find(el=>el.dataset.id===item.id);
+        if(row) {
+          const bounds=list.getBoundingClientRect(),rect=row.getBoundingClientRect();
+          if (rect.bottom>bounds.bottom) list.scrollTop+=rect.bottom-bounds.bottom+5;
+          else if (rect.top<bounds.top) list.scrollTop-=bounds.top-rect.top+5;
+        }
+      }
       b.disabled=false;
     }
   });
@@ -787,7 +819,7 @@ export function mountPlanner(root, store, resume) {
       if (validDay(resume.day)) selected = resume.day;
       if (Object.hasOwn(views,resume.mode)) get('mode').value = resume.mode;
       if (Object.hasOwn(kinds,resume.quickType)) get('quick').elements.type.value = resume.quickType;
-      showFinished = !!resume.showFinished;
+      showFinished = resume.showFinished !== false;
       configureQuick();
       get('quick').elements.quick.value = resume.quick || '';
       jot.value=resume.jot||'';

@@ -1171,6 +1171,7 @@ function openPlanner(uid, mountPlanner, linkTools) {
   return mountPlanner($('t-planner'), {
     owner: uid, linkTools, firstName:SITE.name?.trim().split(/\s+/)[0],
     notify: message=>toast(message),
+    confirmTaskDelete: text=>ask({title:'Delete completed task?',text,ok:'Delete task',danger:true}),
     clock(value) {
       const tab=document.querySelector('[data-tab="planner"]');
       const time = tab.querySelector('.nav-time');

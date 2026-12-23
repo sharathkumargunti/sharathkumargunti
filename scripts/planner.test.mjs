@@ -156,11 +156,11 @@ test('overview combines writing, inbox, notes and plans without repeating items'
   const draft = {kind:'draft'}, editor = {kind:'editor'}, message = {kind:'message',read:false};
   const result = overview({rows:[alarm,star,done,event,next,note],studio:[draft,editor,message],selected,now});
   assert.deepEqual(result.due,[alarm]);
-  assert.deepEqual(result.sections.map(s=>s.key),['focus','day','next','finished']);
+  assert.deepEqual(result.sections.map(s=>s.key),['focus','day','finished','next']);
   assert.deepEqual(result.sections[0].items,[editor,star,note,message]);
   const flat = [...result.due,...result.sections.flatMap(s=>s.items)];
   assert.equal(flat.length,new Set(flat).size);
-  assert.deepEqual(result.sections[2].items,[next]);
+  assert.deepEqual(result.sections[3].items,[next]);
 });
 
 test('filters honor private categories, and urgent alerts remain visible', async () => {
@@ -201,5 +201,59 @@ test('a repeating task uses one overview slot while each date remains actionable
   assert.deepEqual(list('day'),[repeat[0],next]);
   assert.equal(list('open').length,8);
   repeat[0].done=true;
-  assert.deepEqual(list('day'),[repeat[1],next,repeat[0]]);
+  assert.deepEqual(list('day'),[repeat[0],repeat[1],next]);
 });
+
+test('completed tasks offer a named Delete action without deleting the linked book or other occurrences',async t=>{
+  const {window}=new JSDOM('<main></main>',{url:'https://example.test/adminwithpassword'});
+  window.scrollTo=()=>{};
+  window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+  window.HTMLDialogElement.prototype.close=function(){this.open=false;};
+  t.after(()=>window.close());
+  for(const name of ['window','document','Option','AbortController']) {
+    const original=Object.getOwnPropertyDescriptor(globalThis,name);
+    Object.defineProperty(globalThis,name,{value:window[name],configurable:true});
+    t.after(()=>original?Object.defineProperty(globalThis,name,original):delete globalThis[name]);
+  }
+  const today=keyOf(new Date());
+  const task={kind:'task',date:today,time:'',end:'',series:'week',lead:-1,done:false,source:{kind:'vault',id:'book'}};
+  let data=[{...task,id:'one',title:'Read chapter one'},
+    {...task,id:'two',date:addDays(today,1),title:'Read chapter two'},
+    {kind:'vault',type:'book',id:'book',title:'My book',group:'Library'}];
+  let update,approved=false,request;
+  const store={
+    listen(cb){update=cb;cb(data);},
+    change(id,patch){Object.assign(data.find(i=>i.id===id),patch);update(data);},
+    confirmTaskDelete(text){request=text;return approved;},
+    remove(id){data=data.filter(i=>i.id!==id);update(data);}
+  };
+  const $=sel=>document.querySelector(sel);
+  const app=mountPlanner($('main'),store);
+  t.after(()=>app.dispose());
+  const click=async sel=>{$(sel).click();await new Promise(r=>setTimeout(r,1));};
+  assert.equal($('.pd-remove-task'),null);
+  await click('.pd-check[data-id=one]');
+  assert.equal($('#pd-finished').open,true);
+  assert.equal($('.pd-remove-task').textContent,'Delete');
+  await click('.pd-remove-task');
+  assert.match(request,/Read chapter one/);
+  assert.equal(data.length,3);
+  await click('.pd-check[data-id=one]');
+  assert.equal($('.pd-remove-task'),null);
+  await click('.pd-check[data-id=one]');
+  approved=true;
+  await click('.pd-remove-task');
+  assert.deepEqual(data.map(i=>i.id),['two','book']);
+  assert.equal($('.pd-remove-task'),null);
+  assert.match($('#pv-shelf').textContent,/My book/);
+  await click('#pv-shelf .pv-pin');
+  assert.equal(data[1].favorite,true);
+  await click('#pv-card [data-v=browse]');
+  await click('#pv-nav [data-v=category]');
+  await click('#pv-state [data-value=favorite]');
+  const view=app.snapshot().vault.library;
+  assert.equal(view.category,'Library');
+  assert.equal(view.stage,'favorite');
+  assert.equal($('#pv-collection strong').textContent,'My book');
+});
+

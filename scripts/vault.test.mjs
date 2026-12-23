@@ -111,12 +111,12 @@ test('one dashboard handles category creation, lecture preview, reading, IDs and
   await until(()=>!$('#pv-edit').open);
   assert.equal(rows[0].group,'Courses');
   assert.equal($('#pv-form [name=group]').hasAttribute('list'),false);
-  assert.equal($('.pv-feature strong').textContent,'Math & logic');
+  assert.equal($('#pv-shelf strong').textContent,'Math & logic');
   click('[data-v=browse]');
   click('#pv-collection .pv-mark');
   await until(()=>rows[0].stage==='finished');
   click('#pv-library [data-pd=cancel]');
-  click('.pv-feature .pv-edit');
+  click('#pv-shelf .pv-edit');
   click('#pv-tools [data-v=timer]');
   assert.equal($('#fc-target').value,rows[0].id);
   assert.equal($('#fc-link').href,rows[0].url);
@@ -169,7 +169,7 @@ test('a planned lecture follows the saved URL on edits and keeps the task if the
     async create(items){rows.push({...items[0],id:'plan'});sync(rows);},
   });
   t.after(()=>{mounted.dispose();window.close();});
-  $('.pv-feature .pv-edit').click();
+  $('#pv-shelf .pv-edit').click();
   $('#pv-tools [data-v=plan]').click();
   assert.ok(!$('#pv-edit').open && $('#pd-edit').open);
   assert.equal($('#pd-source a').href,lecture.url);
@@ -369,3 +369,61 @@ test('saved previews stay tied to their original link and failed requests leave 
   await assert.rejects(fetchPreview(url));
   assert.equal(resourceFrom({type:'article',url}).title,'How cities change');
 });
+
+import {doiLink,searchBooks} from '../assets/link-preview.js';
+import {vaultMarkdown} from '../assets/vault-library.js';
+
+test('YouTube and Crossref lookups send only public identifiers, preserving the original destination',async t=>{
+  const media='https://youtu.be/abcdefgh_01?list=secret&t=10';
+  const article='https://doi.org/10.12345/data.22?token=private#results';
+  assert.equal(doiLink('DOI: 10.12345/data.22'),'https://doi.org/10.12345/data.22');
+  assert.equal(doiLink('10.12345/or-not?secret=a'),'');
+  assert.equal(previewRequest('https://doi.org/unknown'),null);
+  assert.equal(previewRequest(media).source,'YouTube');
+  assert.equal(previewRequest(article).source,'Crossref');
+  t.mock.method(globalThis,'fetch',async (address,opts)=>{
+    assert.doesNotMatch(address,/secret|private|results|token|list=/);
+    assert.equal(opts.credentials,'omit');
+    return {ok:true,json:async()=>address.includes('youtube.com') ?
+      {title:'Course title',author_name:'Teaching channel'} :
+      {message:{title:['Urban form'],author:[{family:'Example'}],'container-title':['City journal'],issued:{'date-parts':[[2020]]}}}};
+  });
+  const video=await fetchPreview(media);
+  assert.equal(video.url,media);
+  assert.equal(video.summary,'Teaching channel');
+  const paper=await fetchPreview(article);
+  assert.equal(paper.title,'Urban form');
+  assert.match(paper.summary,/Example · City journal · 2020/);
+});
+
+test('Open Library lookup limits results to valid works and uses a dedicated ISBN query',async t=>{
+  t.mock.method(globalThis,'fetch',async (address,opts)=>{
+    const url=new URL(address);
+    assert.equal(url.origin,'https://openlibrary.org');
+    assert.equal(url.searchParams.get('isbn'),'9780141439518');
+    assert.equal(opts.referrerPolicy,'no-referrer');
+    return {ok:true,json:async()=>({docs:[{key:'/works/OL12W',title:'Pride and Prejudice',
+      cover_i:123,author_name:['Jane Austen'],first_publish_year:1813},{title:'Other',key:'https://invalid.example/'}]})};
+  });
+  const results=await searchBooks('978-0-14-143951-8');
+  assert.equal(results.length,1);
+  const book=results[0];
+  assert.equal(book.summary,'Jane Austen · 1813');
+  assert.equal(book.url,'https://openlibrary.org/works/OL12W');
+  assert.equal(book.image,'https://covers.openlibrary.org/b/id/123-M.jpg?default=false');
+  assert.equal(resourceFrom({...book,type:'book',preview:book}).preview.title,book.title);
+});
+
+test('Markdown includes the filtered collection, escapes notes and skips ID and task records',()=>{
+  const items=[
+    resourceFrom({type:'note',title:'Remember',details:'<script>text\n[custom]',group:'Study'}),
+    resourceFrom({type:'article',title:'Example',url:'https://example.org/reading',group:'Study'}),
+    resourceFrom({type:'note',title:'Other',group:'Home'})
+  ];
+  const md=vaultMarkdown([...filterVault(items,{category:'Study'}),{kind:'identifier',title:'Hidden ID'},{kind:'task',title:'Secret task'}]);
+  assert.match(md,/## Study/);
+  assert.match(md,/https:\/\/example.org\/reading/);
+  assert.match(md,/Remember/);
+  assert.doesNotMatch(md,/<script>|Hidden ID|Secret task|Other/);
+});
+

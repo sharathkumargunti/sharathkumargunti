@@ -1,4 +1,4 @@
-import { cleanPreview,linkTitle } from './link-preview.js';
+import { cleanPreview,linkTitle,youtubeId } from './link-preview.js';
 import { safeLink } from './planner-settings.js';
 
 export const types = {
@@ -6,20 +6,7 @@ export const types = {
 };
 export const stages = {saved:'Saved', active:'In progress', finished:'Finished'};
 
-export function youtubeId(value) {
-  const clean = safeLink(value);
-  if (!clean) return '';
-  const url = new URL(clean);
-  const host = url.hostname.toLowerCase().replace(/^www\./,'');
-  const [part, path] = url.pathname.slice(1).split('/');
-  let id;
-  if (host==='youtu.be') id=part;
-  else if (['youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com'].includes(host)) {
-    if (part==='watch') id=url.searchParams.get('v');
-    else if (['embed','shorts','live','v'].includes(part)) id=path;
-  }
-  return /^[A-Za-z0-9_-]{11}$/.test(id || '') ? id : '';
-}
+export {youtubeId};
 
 export function thumbnail(value) {
   const id = youtubeId(value);

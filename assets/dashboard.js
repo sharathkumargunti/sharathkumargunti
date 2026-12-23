@@ -43,10 +43,11 @@ export function overview({rows, studio, selected, scope='', mode='day', now=Date
   include('focus',work,{messages:unread.length-2, late:late.length-3});
   const day = available.filter(i=>i.date===selected && !finished(i));
   include('day',day.sort((a,b)=>Number(!a.time)-Number(!b.time) || byDate(a,b)));
+  include('finished',available.filter(i=>i.date===selected && finished(i)));
   if (here) {
     const next = available.filter(i=>!seen.has(i) && !finished(i) && i.kind!=='note' && i.date>today).sort(byDate);
     // Keep a run of repeats from occupying every upcoming slot. The full list keeps all copies.
-    const series = new Set([...seen].map(i=>i.series).filter(Boolean));
+    const series = new Set([...seen].filter(i=>!finished(i)).map(i=>i.series).filter(Boolean));
     const upcoming = [];
     for (const item of next) {
       if (item.series && series.has(item.series)) continue;
@@ -56,7 +57,6 @@ export function overview({rows, studio, selected, scope='', mode='day', now=Date
     }
     include('next',upcoming);
   }
-  include('finished',available.filter(i=>i.date===selected && finished(i)));
   return {due, sections};
 }
 
