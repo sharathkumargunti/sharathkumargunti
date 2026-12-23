@@ -109,7 +109,7 @@ export function createSoundscape() {
 /* ============================================================================
    2. PURE DATA MODELS & COMPUTATIONS (TESTABLE IN NODE WITHOUT DOM)
    ============================================================================ */
-export const HABIT_COLORS = ['#3b5bdb', '#0f766e', '#c26a1b', '#be185d', '#7c3aed', '#15803d'];
+export const HABIT_COLORS = ['#3d5284', '#2f6f5e', '#a66828', '#8f475e', '#65508f', '#3d7047'];
 export const MOODS = [
   { value: 5, label: 'Energized', symbol: '✦' },
   { value: 4, label: 'Focused', symbol: '◉' },

@@ -547,7 +547,8 @@ export function setupVault({ root, listen, icon, esc, store, save, error, onNote
       case 'shelf-tab': shelf.setShelfTab(b.dataset.tab); return;
       case 'view-mode': shelf.toggleViewMode(); return;
       case 'export': shelf.exportVisible(); return;
-      case 'cloud': transfer.openCloud(); return;
+      case 'drive': transfer.openCloud('drive'); return;
+      case 'cloud': transfer.openCloud('drive'); return;
       case 'book': open(null, { type: 'book' }); findBook(); return;
       case 'search-books': findBook(); return;
       case 'pick-book': useBook(results[Number(b.dataset.index)]); return;

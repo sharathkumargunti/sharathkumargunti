@@ -20,8 +20,8 @@ export function transferHTML(button) {
   <dialog id="pv-cloud" aria-labelledby="pv-cloud-title">
     <header><h2 id="pv-cloud-title">Cloud &amp; Batch Import</h2>${button('cancel', 'x', 'Close')}</header>
     <div class="pv-cloud-tabs" role="tablist" aria-label="Import sources">
-      <button type="button" role="tab" data-vc="tab" data-panel="batch" aria-selected="true">Batch URLs</button>
-      <button type="button" role="tab" data-vc="tab" data-panel="drive" aria-selected="false">Google Drive</button>
+      <button type="button" role="tab" data-vc="tab" data-panel="drive" aria-selected="true">Google Drive</button>
+      <button type="button" role="tab" data-vc="tab" data-panel="batch" aria-selected="false">Batch URLs</button>
       <button type="button" role="tab" data-vc="tab" data-panel="files" aria-selected="false">Markdown / JSON</button>
     </div>
 
@@ -41,7 +41,7 @@ export function transferHTML(button) {
     </div>
 
     <div id="pv-cloud-drive" class="pv-cloud-pane" hidden>
-      <p class="pd-small">Connect a free Google Drive folder directly from your browser (read-only). Only file links &amp; titles are stored in your vault; your actual PDFs and Docs stay in Drive.</p>
+      <p class="pd-small">Connect a free Google Drive folder directly from your browser (read-only). Only file links &amp; titles are stored in your vault; your actual PDFs and Docs stay safely in Drive. (Tip: for single files without setup, just paste any Drive link straight into the Vault bar.)</p>
       <div class="pd-fields">
         <label class="pd-span">Google OAuth Client ID (saved in this browser only)
           <input id="pv-drive-client" autocomplete="off" spellcheck="false" placeholder="123456789-xxxx.apps.googleusercontent.com">
@@ -195,7 +195,7 @@ export function setupTransfer({ get, listen, tools, items, store, save, error, e
     }
   }
 
-  function openCloud(tab = 'batch') {
+  function openCloud(tab = 'drive') {
     if (!cloudDlg) return;
     setCloudTab(tab);
     error('', get('batch-error'));

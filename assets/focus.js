@@ -33,16 +33,11 @@ export function stepClock(state,action,now=Date.now()) {
 }
 
 export function focusHTML(icon,button) {
-  return `<section id="fc-card" class="pd-tile" data-modes="all focus" aria-labelledby="fc-title">
-    <div class="fc-rings" aria-hidden="true">${Array.from({length:18},(_,n)=>`<i style="--ring:${n}"></i>`).join('')}</div>
-    <div class="fc-display">
+  return `<section id="fc-card" class="pd-tile" aria-labelledby="fc-title">
+    <div class="fc-rings" aria-hidden="true">${Array.from({length:6},(_,n)=>`<i style="--ring:${n}"></i>`).join('')}</div>
+    <div class="fc-head">
       <button type="button" data-pd="timer-config" aria-label="Timer options" title="Change duration, task or mode">
         <span id="fc-title">Focus timer</span>${icon('chevron')}</button>
-      <div id="fc-time" role="timer" aria-live="off">25:00</div>
-      <div id="fc-status" role="status" hidden></div>
-      <div id="fc-subject" hidden><span id="fc-selected"></span>
-        <a hidden id="fc-link" aria-label="Open selected resource" title="Open selected resource" target="_blank" rel="noopener noreferrer">${icon('external')}</a>
-      </div>
       <div class="fc-audio" aria-label="Ambient focus soundscape">
         ${icon('headphones')}
         <select id="fc-sound" aria-label="Ambient soundscape">
@@ -50,11 +45,20 @@ export function focusHTML(icon,button) {
         </select>
       </div>
     </div>
-    <div id="fc-track"><i></i></div>
-    <div class="fc-actions">
-      <button data-clock="reset" title="Reset timer" aria-label="Reset timer" hidden>${icon('reset')}</button>
-      <button id="fc-toggle" data-clock="toggle" aria-label="Start focus"></button>
+    <div class="fc-body">
+      <div class="fc-display">
+        <div id="fc-time" role="timer" aria-live="off">25:00</div>
+        <div id="fc-status" role="status" hidden></div>
+        <div id="fc-subject" hidden><span id="fc-selected"></span>
+          <a hidden id="fc-link" aria-label="Open selected resource" title="Open selected resource" target="_blank" rel="noopener noreferrer">${icon('external')}</a>
+        </div>
+      </div>
+      <div class="fc-actions">
+        <button data-clock="reset" title="Reset timer" aria-label="Reset timer" hidden>${icon('reset')}</button>
+        <button id="fc-toggle" data-clock="toggle" aria-label="Start focus"></button>
+      </div>
     </div>
+    <div id="fc-track"><i></i></div>
     <dialog id="fc-settings" aria-labelledby="fc-settings-title">
       <form><header><h2 id="fc-settings-title">Timer options</h2>${button('cancel','x','Close')}</header>
       <div class="pd-fields">

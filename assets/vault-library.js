@@ -11,7 +11,8 @@ export function libraryHTML(icon, button) {
       <h2>My vault <span id="pv-count"></span></h2>
       <div class="pv-head-acts">
         <button type="button" id="pv-due-pill" class="pv-due-pill" data-v="shelf-tab" data-tab="review" hidden></button>
-        <button data-v="browse" class="desk-action">View all ${icon('right')}</button>
+        <button type="button" class="desk-action pv-drive-btn" data-v="drive" title="Connect Google Drive folder or batch import">${icon('cloud')} Drive</button>
+        <button type="button" data-v="browse" class="desk-action">View all ${icon('right')}</button>
       </div>
     </header>
     <div id="pv-tabs" class="pv-tabs" role="tablist" aria-label="Vault quick views" hidden>
@@ -50,7 +51,7 @@ export function libraryHTML(icon, button) {
       </section>
     </div>
     <footer>
-      <button type="button" data-v="cloud" title="Sync Google Drive folder, batch paste URLs, or import Markdown">${icon('cloud')} <span>Cloud &amp; Batch</span></button>
+      <button type="button" data-v="cloud" title="Sync Google Drive folder, batch paste URLs, or import Markdown">${icon('cloud')} <span>Google Drive &amp; Batch</span></button>
       <button type="button" data-v="import">Import bookmarks</button>
       <button type="button" data-v="export" aria-label="Export matching items as Markdown" title="Download the visible items as a Markdown file">${icon('down')}<span><span class="pv-export-verb">Export </span>Markdown</span></button>
       <button type="button" data-v="new" class="pd-primary">Save item</button>
@@ -195,7 +196,7 @@ export function setupLibrary({ get, icon, esc, tools, items, listen }) {
         <strong>Your knowledge vault</strong><p>Save links, Drive PDFs, books, YouTube lectures, DOIs, or #tagged notes.</p>
         <div class="pv-empty-acts">
           <button type="button" class="desk-action" data-v="book">Find a book</button>
-          <button type="button" class="desk-action" data-v="cloud">Connect Drive / Batch</button>
+          <button type="button" class="desk-action" data-v="drive">Sync Google Drive</button>
           ${tools?.bookmarks ? '<button type="button" class="desk-action" data-v="import">Import bookmarks</button>' : ''}
         </div>
       </div>`;
