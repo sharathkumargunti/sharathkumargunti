@@ -105,3 +105,12 @@ The dashboard renders as a balanced **5-row, 12-column Bento Grid** with all pri
 - **Row 4 — Reflection & Life Admin:** **Daily Reflection** (5-level mood/energy tracker, 3 daily prompts synced to the selected date, Markdown archive), **Quick Note** scratchpad, and **Renewals & Bills** (₹/INR monthly burn rollup, direct portal link button, and 1-tap settle & auto-advance).
 - **Row 5 — Studio & Launchpad:** **Shortcuts** (4×2 dock), **Writing & Inbox**, and **Private IDs** (AES-256-GCM encrypted locker).
 - **Backup:** tucked quietly in the bottom footer bar alongside **Search everything** (`⌘K` / `Ctrl+K`). Exports portable JSON or Markdown while strictly excluding encrypted Private IDs.
+
+
+### Vault Studio 2.0 Upgrades
+
+- **Smart Omnibar Capture:** Paste a YouTube link, Google Drive/Docs/Sheets/Slides file, PDF, DOI, ISBN, or note with inline `#tags` (e.g. `https://... #polity #gs2`) to auto-classify and tag it in one step.
+- **Quick Shelf Tabs on the Bento Card:** Switch the 3-card dashboard shelf directly between **Featured**, **Reading**, **Docs & Drive**, and **Review** without opening the full library.
+- **Inline Reader, Highlights & Spaced Recall:** Click the eye icon on any item (or tap any Vault Note) to open the full reader with Markdown formatting, opt-in privacy-first inline embeds (YouTube `youtube-nocookie.com` & Google Drive/Docs/Sheets/Slides `/preview`), a **Key Highlights & Takeaways** box, and 1-tap **Spaced Recall** scheduling (`+1d`, `+3d`, `+7d`, `+30d`).
+- **Cloud & Batch Import Hub:** Open **View all → Cloud & Batch** to paste up to 50 URLs at once, connect a free read-only **Google Drive** folder directly from your browser using your own Google Cloud OAuth Client ID (stored in `localStorage` only), import local `.md`/`.txt` notes, or export a full Vault JSON backup.
+- **Tags, Sorting & Compact List View:** Filter the full library by `#tags`, sort by Starred/Newest/Title/Due for review, and toggle between visual cards and a dense list view.

@@ -757,3 +757,231 @@ html.dark-mode body:has(#app:not([hidden]) #t-planner:not([hidden])) { backgroun
   #t-planner #fc-time { font-size: 2.3rem; }
   .hb-dots { display: none; }
 }
+
+
+/* ============================================================================
+   VAULT STUDIO 2.0 (QUICK TABS, PROVIDER BADGES, LIST VIEW, INLINE READER, CLOUD HUB)
+   ============================================================================ */
+.pv-head-acts { display: flex; align-items: center; gap: 10px; }
+#t-planner .pv-due-pill {
+  height: 24px; padding: 0 9px; border-radius: 99px; border: 0;
+  background: var(--warn); color: var(--warn-text); font-size: .71rem; font-weight: 650;
+}
+#t-planner .pv-due-pill:hover { filter: brightness(.96); }
+
+/* Mini shelf tabs inside Bento card */
+.pv-tabs {
+  display: flex; gap: 4px; margin: 10px 0 0; padding: 3px;
+  background: var(--pd-card-sub); border-radius: 11px; width: fit-content; max-width: 100%;
+  overflow-x: auto; scrollbar-width: none;
+}
+.pv-tabs::-webkit-scrollbar { display: none; }
+#t-planner .pv-tabs button {
+  height: 27px; padding: 0 11px; border: 0; border-radius: 8px; flex: none;
+  background: transparent; color: var(--pd-muted); font-size: .75rem; font-weight: 560;
+}
+#t-planner .pv-tabs button:hover { color: var(--ink); }
+#t-planner .pv-tabs button[aria-selected="true"] {
+  background: var(--surface); color: var(--ink); font-weight: 640;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .08);
+}
+
+/* Provider badge on Vault covers */
+.pv-prov-badge {
+  position: absolute; left: 8px; bottom: 8px; z-index: 2;
+  padding: 2px 7px; border-radius: 6px; font-size: .64rem; font-weight: 680;
+  letter-spacing: .01em; background: rgba(15, 23, 42, .74); color: #fff;
+  backdrop-filter: blur(4px);
+}
+.pv-prov-gdrive, .pv-prov-gdocs { background: rgba(26, 115, 232, .88); }
+.pv-prov-gsheets { background: rgba(15, 157, 88, .88); }
+.pv-prov-gslides { background: rgba(217, 119, 6, .9); }
+.pv-prov-pdf { background: rgba(185, 28, 28, .88); }
+
+/* Tag & highlight micro-chips on Vault tiles */
+.pv-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.pv-chips span {
+  font-size: .66rem; font-weight: 560; padding: 1px 6px; border-radius: 5px;
+  background: var(--pd-card-sub); color: var(--pd-muted);
+}
+.pv-chips .pv-hl-chip { background: var(--pale); color: var(--blue); }
+.pv-format span.is-due { color: var(--warn-text); font-weight: 650; }
+.pv-row.is-review-due .pv-cover { box-shadow: inset 0 0 0 2px #f59e0b; }
+
+/* Read button alongside edit/finish on Vault rows */
+#t-planner .pv-row .pv-read {
+  width: 28px; height: 32px; padding: 0; border: 0; background: none; color: var(--pd-muted); flex: none;
+}
+#t-planner .pv-row .pv-read:hover { background: var(--soft); color: var(--blue); }
+.pv-read .pd-icon { width: 15px; height: 15px; }
+.pv-row:has(.pv-read) .pv-format { padding-right: 54px; }
+.pv-row:has(.pv-read):has(.pv-mark) .pv-format { padding-right: 84px; }
+
+.pv-empty-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 4px; }
+.pv-empty-compact { min-height: 140px; }
+
+/* Full library toolbar controls + compact List View */
+.pv-lib-ctrls { display: flex; align-items: center; gap: 6px; }
+#t-planner #pv-sort {
+  height: 36px; padding: 0 10px; font-size: .78rem; border-radius: 10px;
+  border: 1px solid var(--pd-line); background: var(--bg); color: var(--ink); width: auto;
+}
+#pv-collection.is-list {
+  display: flex; flex-direction: column; gap: 0; padding: 8px 22px 20px;
+}
+#pv-collection.is-list .pv-row { padding: 11px 0; }
+#pv-collection.is-list .pv-row + .pv-row { border-top: 1px solid var(--pd-line); }
+#t-planner #pv-collection.is-list .pv-main {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; align-items: center;
+}
+#t-planner #pv-collection.is-list .pv-cover { aspect-ratio: 1.35; border-radius: 9px; }
+#t-planner #pv-collection.is-list .pv-pin { left: 4px; top: 15px; right: auto; width: 24px; height: 24px; }
+#t-planner #pv-collection.is-list .pv-controls { top: 50%; transform: translateY(-50%); right: 0; }
+#t-planner #pv-collection.is-list .pv-format { margin: 0 0 2px; padding-right: 90px; }
+#t-planner #pv-collection.is-list .pv-summary { -webkit-line-clamp: 1; margin-top: 2px; }
+#t-planner #pv-collection.is-list .pv-prov-badge { display: none; }
+
+/* Inline Vault Reader & Study Drawer */
+#t-planner #pv-reader {
+  width: min(720px, calc(100vw - 24px));
+  max-height: 90dvh;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 22px;
+}
+#pv-reader[open] { display: flex; flex-direction: column; }
+#t-planner #pv-reader > header {
+  padding: 16px 22px; border-bottom: 1px solid var(--pd-line); margin: 0; gap: 10px;
+}
+.pv-reader-meta { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.pv-reader-badge {
+  font-size: .72rem; font-weight: 680; padding: 3px 9px; border-radius: 99px;
+  background: var(--pale); color: var(--blue);
+}
+.pv-reader-group { font-size: .78rem; color: var(--pd-muted); font-weight: 540; }
+.pv-reader-head-acts { display: flex; align-items: center; gap: 6px; flex: none; }
+#t-planner #pv-reader-stage {
+  height: 30px; padding: 0 11px; font-size: .75rem; font-weight: 620; border-radius: 99px;
+  border: 1px solid var(--pd-line); background: var(--pd-card-sub); color: var(--ink);
+}
+#t-planner #pv-reader-stage[data-stage="active"] { background: var(--pale); color: var(--blue); border-color: transparent; }
+#t-planner #pv-reader-stage[data-stage="finished"] { background: #dcfce7; color: #166534; border-color: transparent; }
+.dark-mode #t-planner #pv-reader-stage[data-stage="finished"] { background: rgba(34,197,94,.2); color: #86efac; }
+
+.pv-reader-body {
+  flex: 1; overflow-y: auto; padding: 20px 24px; display: grid; gap: 14px; align-content: start;
+  scrollbar-width: thin;
+}
+#t-planner #pv-reader-title {
+  font: 600 1.4rem/1.3 var(--serif); letter-spacing: -.03em; color: var(--ink); margin: 0;
+}
+.pv-reader-sub { font-size: .84rem; color: var(--pd-muted); line-height: 1.5; }
+.pv-reader-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.pv-rtag {
+  font-size: .72rem; font-weight: 600; padding: 3px 9px; border-radius: 99px;
+  background: var(--pd-card-sub); color: var(--blue);
+}
+.pv-reader-embed {
+  border-radius: 14px; overflow: hidden; background: var(--pd-card-sub); border: 1px solid var(--pd-line);
+}
+.pv-reader-embed iframe { width: 100%; height: min(380px, 48dvh); border: 0; display: block; }
+.pv-reader-embed img { width: 100%; max-height: 45dvh; object-fit: contain; display: block; }
+#t-planner .pv-load-embed {
+  width: 100%; height: 52px; border: 0; background: transparent; color: var(--blue);
+  font-size: .86rem; font-weight: 620; gap: 8px;
+}
+#t-planner .pv-load-embed:hover { background: var(--pale); }
+
+.pv-reader-notes {
+  font: 430 .96rem/1.68 var(--serif); color: var(--text);
+  padding: 14px 16px; border-radius: 14px; background: var(--pd-card-sub);
+  overflow-wrap: anywhere;
+}
+.pv-reader-notes p + p { margin-top: .75em; }
+.pv-reader-notes ul, .pv-reader-notes ol { margin: .5em 0 .5em 1.3em; }
+.pv-reader-notes blockquote { border-left: 3px solid var(--blue); padding-left: 12px; color: var(--pd-muted); margin: .6em 0; }
+.pv-reader-empty { font-family: Inter, system-ui, sans-serif; font-size: .84rem; color: var(--pd-muted); }
+
+/* Highlights section */
+.pv-reader-hl { display: grid; gap: 8px; }
+.pv-reader-hl h3 { font-size: .82rem; font-weight: 680; text-transform: uppercase; letter-spacing: .05em; color: var(--pd-muted); }
+#pv-hl-list { display: grid; gap: 7px; }
+.pv-hl-item {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+  border-radius: 11px; background: var(--surface); border: 1px solid var(--pd-line);
+  border-left: 3px solid var(--blue); font-size: .86rem; line-height: 1.5;
+}
+.pv-hl-item p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pv-hl-acts { display: flex; gap: 2px; flex: none; }
+#t-planner .pv-hl-acts button { width: 26px; height: 26px; padding: 0; border: 0; background: none; color: var(--pd-muted); }
+#t-planner .pv-hl-acts button:hover { background: var(--soft); color: var(--ink); }
+.pv-hl-acts .pd-icon { width: 13px; height: 13px; }
+#pv-hl-form { display: flex; gap: 7px; }
+#t-planner #pv-hl-form input { flex: 1; padding: 9px 12px; font-size: .86rem; border-radius: 10px; }
+#t-planner #pv-hl-form button { height: 38px; padding: 0 14px; font-size: .82rem; }
+
+/* Spaced recall strip */
+.pv-recall-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 14px; border-radius: 12px; background: var(--pd-card-sub);
+}
+#pv-recall-label { font-size: .8rem; font-weight: 600; color: var(--pd-muted); }
+#pv-recall-label.is-due { color: var(--warn-text); }
+.pv-recall-btns { display: flex; flex-wrap: wrap; gap: 5px; }
+#t-planner .pv-recall-btns button {
+  height: 28px; padding: 0 10px; font-size: .74rem; border-radius: 99px;
+  background: var(--surface); border: 1px solid var(--pd-line);
+}
+#t-planner .pv-recall-btns button:hover { border-color: var(--blue); color: var(--blue); }
+
+#t-planner #pv-reader > footer {
+  padding: 13px 22px; border-top: 1px solid var(--pd-line); margin: 0; gap: 7px; flex-wrap: wrap;
+}
+#t-planner #pv-reader > footer :is(a, button) {
+  height: 36px; padding: 0 12px; font-size: .8rem; border-radius: 10px;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+#pv-reader-open {
+  background: var(--soft); color: var(--ink); font-weight: 580; margin-right: auto;
+}
+#pv-reader > footer .pd-icon { width: 15px; height: 15px; }
+
+/* Cloud & Batch Import Hub Dialog */
+#t-planner #pv-cloud { width: min(620px, calc(100vw - 24px)); }
+.pv-cloud-tabs {
+  display: flex; gap: 4px; padding: 4px; border-radius: 12px;
+  background: var(--pd-card-sub); margin: 2px 0 14px;
+}
+#t-planner .pv-cloud-tabs button {
+  flex: 1; height: 34px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--pd-muted); font-size: .8rem; font-weight: 580;
+}
+#t-planner .pv-cloud-tabs button[aria-selected="true"] {
+  background: var(--surface); color: var(--ink); font-weight: 650;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .08);
+}
+.pv-cloud-pane textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .82rem; }
+.pv-drive-help {
+  margin: 10px 0; padding: 10px 12px; border-radius: 11px;
+  background: var(--pd-card-sub); font-size: .79rem; color: var(--pd-muted);
+}
+.pv-drive-help summary { cursor: pointer; font-weight: 620; color: var(--ink); }
+.pv-drive-help ol { margin: 8px 0 0 18px; display: grid; gap: 4px; }
+.pv-drive-bar { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+#pv-drive-list { max-height: 34dvh; overflow-y: auto; margin-top: 8px; }
+#pv-drive-list label {
+  display: flex; align-items: center; gap: 10px; padding: 8px 2px;
+  border-bottom: 1px solid var(--pd-line); cursor: pointer;
+}
+.pv-file-actions { display: grid; gap: 12px; margin: 12px 0; }
+.pv-file-pick {
+  display: grid; gap: 6px; padding: 14px; border-radius: 12px;
+  border: 1px dashed var(--border); background: var(--pd-card-sub); font-size: .84rem; font-weight: 580;
+}
+
+@media (max-width: 735px) {
+  .pv-lib-ctrls { display: none; }
+  #t-planner #pv-reader { width: calc(100vw - 14px); max-height: 94dvh; border-radius: 17px; }
+  .pv-reader-body { padding: 14px 15px; }
+  #t-planner #pv-reader > header, #t-planner #pv-reader > footer { padding: 12px 14px; }
+}
