@@ -109,7 +109,7 @@ export function createSoundscape() {
 /* ============================================================================
    2. PURE DATA MODELS & COMPUTATIONS (TESTABLE IN NODE WITHOUT DOM)
    ============================================================================ */
-export const HABIT_COLORS = ['#3e54a1', '#0f766e', '#b45309', '#9f1239', '#6d28d9', '#15803d'];
+export const HABIT_COLORS = ['#3b5bdb', '#0f766e', '#c26a1b', '#be185d', '#7c3aed', '#15803d'];
 export const MOODS = [
   { value: 5, label: 'Energized', symbol: '✦' },
   { value: 4, label: 'Focused', symbol: '◉' },
@@ -161,11 +161,12 @@ export function habitFrom(data = {}) {
   const title = String(data.title || '').trim().slice(0, 80);
   if (!title) throw new Error('Enter a habit name.');
   const completions = [...new Set((Array.isArray(data.completions) ? data.completions : []).filter(validDay))].sort();
+  const color = typeof data.color === 'string' && /^#[0-9a-f]{6}$/i.test(data.color) ? data.color : HABIT_COLORS[0];
   return {
     kind: 'habit',
     title,
     category: String(data.category || '').trim().slice(0, 32),
-    color: HABIT_COLORS.includes(data.color) ? data.color : HABIT_COLORS[0],
+    color,
     completions,
     archived: data.archived === true,
   };
@@ -258,6 +259,8 @@ const WMO_TEXT = {
 };
 export const wmoLabel = code => WMO_TEXT[code] || 'Fair';
 
+const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
 export function computePulse({ rows = [], habits = [], goals = [], focusLogs = [], today = todayKey() }) {
   const todayTasks = rows.filter(r => r.kind === 'task' && r.date === today);
   const doneTasks = todayTasks.filter(r => r.done).length;
@@ -275,7 +278,7 @@ export function computePulse({ rows = [], habits = [], goals = [], focusLogs = [
     const tDone = rows.filter(r => r.kind === 'task' && r.date === day && r.done).length;
     const hDone = habits.filter(h => h.completions.includes(day)).length;
     const fMin = focusLogs.filter(f => f.date === day).reduce((s, f) => s + (Number(f.minutes) || 0), 0);
-    return { day, value: tDone * 15 + hDone * 20 + fMin };
+    return { day, label: DAY_LETTERS[dateOf(day).getDay()], value: tDone * 15 + hDone * 20 + fMin };
   });
 
   return {
@@ -313,42 +316,31 @@ export function journalMarkdown(entries = []) {
 }
 
 /* ============================================================================
-   3. BENTO MARKUP FOR WORKSPACE MODES, NEW TILES & DIALOGS
+   3. BENTO MARKUP FOR CLEAN TILES & DIALOGS (NO TOP FILTERS)
    ============================================================================ */
-export function workspaceBarHTML(icon) {
-  return `<div class="bento-bar" role="region" aria-label="Workspace modes and display tools">
-    <div class="bento-modes" role="group" aria-label="Workspace mode">
-      <button type="button" data-bmode="all" aria-pressed="true" title="Show everything (Alt+1)">All</button>
-      <button type="button" data-bmode="focus" aria-pressed="false" title="Deep Work view (Alt+2)">Deep Work</button>
-      <button type="button" data-bmode="knowledge" aria-pressed="false" title="Knowledge & Vault view (Alt+3)">Knowledge</button>
-      <button type="button" data-bmode="life" aria-pressed="false" title="Habits, Goals & Life Admin (Alt+4)">Life</button>
-      <button type="button" data-bmode="studio" aria-pressed="false" title="Writing & Inbox view (Alt+5)">Studio</button>
-    </div>
-    <div class="bento-utils">
-      <button type="button" data-bk="a11y" title="Text scale, high contrast & density">${icon('sliders')}<span>Display</span></button>
-      <button type="button" data-bk="open" title="Export portable JSON or Markdown backup">${icon('down')}<span>Backup</span></button>
-    </div>
-  </div>`;
-}
-
 export function pulseTileHTML() {
-  return `<section id="ps-card" class="pd-tile" data-modes="all focus life" aria-labelledby="ps-heading">
+  return `<section id="ps-card" class="pd-tile" aria-labelledby="ps-heading">
     <header><h2 id="ps-heading">Life pulse</h2><span id="ps-badge" class="bento-pill">Today</span></header>
     <div id="ps-body"></div>
   </section>`;
 }
 
 export function weatherTileHTML() {
-  return `<section id="wx-card" class="pd-tile" data-modes="all life" aria-labelledby="wx-heading">
+  return `<section id="wx-card" class="pd-tile" aria-labelledby="wx-heading">
     <header><h2 id="wx-heading">Local pulse</h2><button type="button" class="desk-action" data-wx="config">Set city</button></header>
     <div id="wx-body"></div>
   </section>`;
 }
 
 export function habitsTileHTML() {
-  return `<section id="hb-card" class="pd-tile" data-modes="all life focus" aria-labelledby="hb-heading">
-    <header><h2 id="hb-heading">Habits &amp; consistency <span id="hb-summary"></span></h2>
-      <button type="button" class="desk-action" data-hb="new">Add habit</button></header>
+  return `<section id="hb-card" class="pd-tile" aria-labelledby="hb-heading">
+    <header>
+      <h2 id="hb-heading">Habits &amp; consistency <span id="hb-summary"></span></h2>
+      <div class="desk-tools">
+        <span id="hb-rate" class="bento-pill" hidden></span>
+        <button type="button" class="desk-action" data-hb="new">Add habit</button>
+      </div>
+    </header>
     <div id="hb-list"></div>
     <div id="hb-heatmap" aria-label="12-week habit consistency heatmap"></div>
     <p id="hb-error" class="pd-error" role="alert" hidden></p>
@@ -356,7 +348,7 @@ export function habitsTileHTML() {
 }
 
 export function goalsTileHTML() {
-  return `<section id="gl-card" class="pd-tile" data-modes="all focus life" aria-labelledby="gl-heading">
+  return `<section id="gl-card" class="pd-tile" aria-labelledby="gl-heading">
     <header><h2 id="gl-heading">Goals &amp; countdowns <span id="gl-count"></span></h2>
       <button type="button" class="desk-action" data-gl="new">Add goal</button></header>
     <div id="gl-list"></div>
@@ -365,17 +357,16 @@ export function goalsTileHTML() {
 }
 
 export function journalTileHTML() {
-  return `<section id="jr-card" class="pd-tile" data-modes="all life" aria-labelledby="jr-heading">
-    <header><h2 id="jr-heading">Daily reflection <span id="jr-day-label"></span></h2>
-      <div class="desk-tools">
-        <button type="button" class="desk-action" data-jr="history">History</button>
-      </div>
+  return `<section id="jr-card" class="pd-tile" aria-labelledby="jr-heading">
+    <header>
+      <h2 id="jr-heading">Daily reflection <span id="jr-day-label"></span></h2>
+      <button type="button" class="desk-action" data-jr="history">History</button>
     </header>
     <div class="jr-moods" role="group" aria-label="Mood and energy">
       ${MOODS.map(m => `<button type="button" class="jr-mood" data-jr="mood" data-value="${m.value}" aria-pressed="false" title="${m.label}"><span aria-hidden="true">${m.symbol}</span><small>${m.label}</small></button>`).join('')}
     </div>
     <form id="jr-form" autocomplete="off">
-      <input name="highlight" maxlength="600" placeholder="Win / highlight of the day…" aria-label="Highlight">
+      <input name="highlight" maxlength="600" placeholder="Win or highlight of the day…" aria-label="Highlight">
       <input name="learning" maxlength="600" placeholder="Key learning or gratitude…" aria-label="Learning">
       <input name="tomorrow" maxlength="300" placeholder="Tomorrow's #1 priority…" aria-label="Tomorrow priority">
       <div class="jr-foot">
@@ -388,7 +379,7 @@ export function journalTileHTML() {
 }
 
 export function radarTileHTML() {
-  return `<section id="ad-card" class="pd-tile" data-modes="all life" aria-labelledby="ad-heading">
+  return `<section id="ad-card" class="pd-tile" aria-labelledby="ad-heading">
     <header><h2 id="ad-heading">Renewals &amp; bills <span id="ad-burn"></span></h2>
       <button type="button" class="desk-action" data-ad="new">Add item</button></header>
     <div id="ad-list"></div>
@@ -473,7 +464,7 @@ export function extraDialogsHTML(icon, button) {
   <dialog id="wx-dialog" aria-labelledby="wx-dialog-title">
     <form id="wx-form" autocomplete="off">
       <header><h2 id="wx-dialog-title">Local weather (Open-Meteo)</h2>${button('cancel', 'x', 'Close')}</header>
-      <p class="pd-small">Search your city via Open-Meteo's open-source geocoder. No API key or GPS permission required. Stored in this browser only.</p>
+      <p class="pd-small">Search your city via Open-Meteo's open-source geocoder. No API key or GPS permission required. Saved in this browser only.</p>
       <div class="wx-search-row">
         <input name="city" placeholder="e.g. Hyderabad, Bengaluru, Pune" maxlength="80" required>
         <button type="submit" class="pd-primary">Search</button>
@@ -487,83 +478,39 @@ export function extraDialogsHTML(icon, button) {
     </form>
   </dialog>
 
-  <dialog id="a11y-dialog" aria-labelledby="a11y-title">
-    <form id="a11y-form">
-      <header><h2 id="a11y-title">Display &amp; accessibility</h2>${button('cancel', 'x', 'Close')}</header>
-      <p class="pd-small">Saved on this device only. Adjust readability, contrast, and visual density.</p>
-      <div class="pd-fields">
-        <label>Text scale<select name="scale"><option value="normal">Standard (100%)</option><option value="large">Comfortable (112%)</option><option value="xlarge">Large (124%)</option></select></label>
-        <label>Card density<select name="density"><option value="cozy">Cozy</option><option value="compact">Compact</option></select></label>
-        <label class="pd-span pv-favorite"><input type="checkbox" name="contrast">High contrast (WCAG AAA borders &amp; focus)</label>
-        <label class="pd-span pv-favorite"><input type="checkbox" name="motion">Reduce motion on dashboard</label>
-      </div>
-      <footer>
-        <button type="button" data-pd="cancel">Cancel</button>
-        <button type="submit" class="pd-primary">Apply</button>
-      </footer>
-    </form>
-  </dialog>
-
   <dialog id="bk-dialog" aria-labelledby="bk-title">
-    <header><h2 id="bk-title">Backup &amp; portability</h2>${button('cancel', 'x', 'Close')}</header>
-    <p class="pd-small">Export your personal workspace to portable JSON or Obsidian-ready Markdown. Encrypted Private IDs are always excluded.</p>
+    <header><h2 id="bk-title">Export backup</h2>${button('cancel', 'x', 'Close')}</header>
+    <p class="pd-small">Download a portable copy of your personal workspace as JSON or Markdown. Encrypted Private IDs are always excluded.</p>
     <div class="bk-actions">
-      <button type="button" data-bk="json" class="pd-primary">${icon('down')} Export JSON backup</button>
-      <button type="button" data-bk="md">${icon('down')} Export Markdown digest</button>
+      <button type="button" data-bk="json" class="pd-primary">${icon('down')} Export JSON</button>
+      <button type="button" data-bk="md">${icon('down')} Export Markdown</button>
     </div>
     <footer><button type="button" data-pd="cancel">Close</button></footer>
   </dialog>`;
 }
 
 /* ============================================================================
-   4. CONTROLLER MOUNTING THE FULL INCLUSIVE BENTO SUITE
+   4. CONTROLLER MOUNTING ALL PERSONAL BENTO TILES
    ============================================================================ */
 export function setupBentoSuite({ root, listen, store, save, error, esc, icon, onFocus }) {
   const $ = s => root.querySelector(s);
   let allRecords = [], rows = [], goals = [], habits = [], journals = [], radar = [], focusLogs = [];
-  let selectedDay = todayKey(), activeMode = 'all';
+  let selectedDay = todayKey();
   let editingGoal = null, editingHabit = null, editingRadar = null;
   let journalMood = 0, journalDirty = false, wxAbort = null;
 
-  const PREF_KEY = 'bento-display-prefs';
   const WX_KEY = 'bento-weather-city';
-  const MODE_KEY = 'bento-workspace-mode';
-
   const safeGet = k => { try { return window.localStorage.getItem(k); } catch { return null; } };
   const safeSet = (k, v) => { try { if (v === null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); } catch {} };
-
-  function applyDisplayPrefs() {
-    let p = { scale: 'normal', density: 'cozy', contrast: false, motion: false };
-    try { p = { ...p, ...JSON.parse(safeGet(PREF_KEY) || '{}') }; } catch {}
-    root.dataset.scale = p.scale;
-    root.dataset.density = p.density;
-    root.dataset.contrast = p.contrast ? 'high' : 'normal';
-    root.dataset.motion = p.motion ? 'reduce' : 'normal';
-    return p;
-  }
-  applyDisplayPrefs();
-
-  function setMode(mode) {
-    const valid = ['all', 'focus', 'knowledge', 'life', 'studio'].includes(mode) ? mode : 'all';
-    activeMode = valid;
-    safeSet(MODE_KEY, valid);
-    for (const btn of root.querySelectorAll('[data-bmode]')) {
-      btn.setAttribute('aria-pressed', String(btn.dataset.bmode === valid));
-    }
-    for (const tile of root.querySelectorAll('.pd-bento > .pd-tile')) {
-      const modes = (tile.dataset.modes || 'all').split(/\s+/);
-      tile.classList.toggle('is-filtered', valid !== 'all' && !modes.includes(valid));
-    }
-  }
-  setMode(safeGet(MODE_KEY) || 'all');
 
   function paintPulse() {
     const p = computePulse({ rows, habits, goals, focusLogs });
     const r = 34, circ = 2 * Math.PI * r, dash = circ * (1 - p.score / 100);
     const maxV = Math.max(30, ...p.spark.map(s => s.value));
     const bars = p.spark.map((s, i) => {
-      const h = Math.max(4, Math.round((s.value / maxV) * 32));
-      return `<rect x="${i * 15}" y="${34 - h}" width="10" height="${h}" rx="3" class="${i === 6 ? 'ps-bar-today' : 'ps-bar'}"><title>${s.day}</title></rect>`;
+      const h = Math.max(4, Math.round((s.value / maxV) * 26));
+      return `<g><rect x="${i * 15}" y="${28 - h}" width="10" height="${h}" rx="3" class="${i === 6 ? 'ps-bar-today' : 'ps-bar'}"><title>${s.day}</title></rect>
+        <text x="${i * 15 + 5}" y="39" text-anchor="middle" class="ps-day-lbl">${s.label}</text></g>`;
     }).join('');
     $('#ps-badge').textContent = p.score >= 80 ? 'Strong pace' : p.score >= 40 ? 'In motion' : 'Fresh start';
     $('#ps-body').innerHTML = `<div class="ps-grid">
@@ -581,7 +528,7 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
         <div class="ps-stat"><b>${p.activeGoals}</b><span>Goals</span></div>
       </div>
     </div>
-    <div class="ps-spark-row"><span>7-day rhythm</span><svg viewBox="0 0 100 36" class="ps-spark" aria-hidden="true">${bars}</svg></div>`;
+    <div class="ps-spark-row"><span>7-day rhythm</span><svg viewBox="0 0 100 42" class="ps-spark" aria-hidden="true">${bars}</svg></div>`;
   }
 
   function paintGoals() {
@@ -600,12 +547,15 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
       const steps = g.milestones.slice(0, 4).map((m, idx) =>
         `<button type="button" class="gl-step ${m.done ? 'is-done' : ''}" data-gl="step" data-id="${id}" data-idx="${idx}" aria-pressed="${m.done}"><span>${m.done ? '✓' : '○'}</span> ${esc(m.text)}</button>`
       ).join('');
+      const nudge = !g.milestones.length && !g.completed
+        ? `<button type="button" class="gl-nudge" data-gl="nudge" data-id="${id}" title="Add +10% progress" aria-label="Increase ${esc(g.title)} progress by 10%">+10%</button>`
+        : '';
       return `<article class="gl-item ${g.completed ? 'is-completed' : ''}">
         <div class="gl-head">
           <button type="button" class="gl-title-btn" data-gl="edit" data-id="${id}"><strong>${esc(g.title)}</strong>${g.category ? `<span class="gl-cat">${esc(g.category)}</span>` : ''}</button>
           <div class="gl-meta">${pill}<button type="button" class="gl-play" data-gl="focus" data-id="${id}" title="Start focus timer" aria-label="Focus on ${esc(g.title)}">${icon('play')}</button></div>
         </div>
-        <div class="gl-bar-row"><div class="gl-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><span class="gl-pct">${pct}%</span></div>
+        <div class="gl-bar-row"><div class="gl-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><span class="gl-pct">${pct}%</span>${nudge}</div>
         ${steps ? `<div class="gl-steps">${steps}</div>` : ''}
       </article>`;
     }).join('');
@@ -613,33 +563,59 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
 
   function paintHabits() {
     const doneCount = habits.filter(h => h.completions.includes(selectedDay)).length;
-    $('#hb-summary').textContent = habits.length ? `${doneCount}/${habits.length} done` : '';
+    $('#hb-summary').textContent = habits.length ? `${doneCount}/${habits.length}` : '';
+
+    // Calculate 7-day consistency rate across all habits
+    const rateEl = $('#hb-rate');
+    const last7 = Array.from({ length: 7 }, (_, i) => addDays(selectedDay, i - 6));
+    if (habits.length) {
+      const hits7 = habits.reduce((sum, h) => sum + last7.filter(d => h.completions.includes(d)).length, 0);
+      const rate = Math.round((hits7 / (habits.length * 7)) * 100);
+      rateEl.textContent = `${rate}% · 7d`;
+      rateEl.hidden = false;
+    } else {
+      rateEl.hidden = true;
+    }
+
     const el = $('#hb-list');
     if (!habits.length) {
       el.innerHTML = `<div class="bento-empty"><p>Check in daily to build streaks and a 12-week consistency heatmap.</p><button type="button" class="desk-action" data-hb="new">Add your first habit</button></div>`;
       $('#hb-heatmap').replaceChildren();
       return;
     }
+
     el.innerHTML = habits.map(h => {
       const done = h.completions.includes(selectedDay);
       const streak = currentStreak(h.completions, selectedDay);
       const best = bestStreak(h.completions);
       const id = esc(h.id);
+      const dots = last7.map(d => {
+        const hit = h.completions.includes(d);
+        return `<i class="hb-dot ${hit ? 'is-hit' : ''} ${d === selectedDay ? 'is-cur' : ''}" title="${d}: ${hit ? 'Done' : 'Missed'}"></i>`;
+      }).join('');
       return `<div class="hb-row ${done ? 'is-done' : ''}" style="--hb-accent:${esc(h.color)}">
         <button type="button" class="hb-toggle" data-hb="toggle" data-id="${id}" aria-pressed="${done}" aria-label="Mark ${esc(h.title)} ${done ? 'incomplete' : 'complete'}">
           <span class="hb-box">${done ? icon('check') : ''}</span>
           <span class="hb-name"><strong>${esc(h.title)}</strong>${h.category ? `<small>${esc(h.category)}</small>` : ''}</span>
         </button>
+        <span class="hb-dots" aria-hidden="true">${dots}</span>
         <span class="hb-streak" title="Current streak: ${streak}d · Best: ${best}d">${streak ? `${streak}d` : '—'}</span>
         <button type="button" class="hb-edit" data-hb="edit" data-id="${id}" aria-label="Edit ${esc(h.title)}">${icon('pen')}</button>
       </div>`;
     }).join('');
 
     const cells = heatmapMatrix(habits, 12, todayKey());
+    const totalCheckins = cells.reduce((s, c) => s + c.done, 0);
     const rects = cells.map(c =>
-      `<rect x="${c.col * 14}" y="${c.row * 14}" width="11" height="11" rx="2.5" class="hm-l${c.level}"><title>${c.day}: ${c.done}/${c.total} habits</title></rect>`
+      `<rect x="${18 + c.col * 14}" y="${c.row * 14}" width="11" height="11" rx="2.5" class="hm-l${c.level}"><title>${c.day}: ${c.done}/${c.total} habits</title></rect>`
     ).join('');
-    $('#hb-heatmap').innerHTML = `<div class="hm-wrap"><div class="hm-head"><span>Last 12 weeks</span><span class="hm-legend">Less <i class="hm-l0"></i><i class="hm-l1"></i><i class="hm-l2"></i><i class="hm-l3"></i><i class="hm-l4"></i> More</span></div><svg class="hm-svg" viewBox="0 0 165 95" role="img" aria-label="12-week consistency heatmap">${rects}</svg></div>`;
+    const labels = [
+      { y: 9, t: 'M' }, { y: 37, t: 'W' }, { y: 65, t: 'F' },
+    ].map(l => `<text x="0" y="${l.y}" class="hm-lbl">${l.t}</text>`).join('');
+    $('#hb-heatmap').innerHTML = `<div class="hm-wrap">
+      <div class="hm-head"><span>12 weeks · ${totalCheckins} check-ins</span><span class="hm-legend">Less <i class="hm-l0"></i><i class="hm-l1"></i><i class="hm-l2"></i><i class="hm-l3"></i><i class="hm-l4"></i> More</span></div>
+      <svg class="hm-svg" viewBox="0 0 185 95" role="img" aria-label="12-week consistency heatmap">${labels}${rects}</svg>
+    </div>`;
   }
 
   function paintJournal(force = false) {
@@ -691,9 +667,12 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
         : d === null ? '' : d < 0 ? `<span class="gl-badge gl-late">${Math.abs(d)}d late</span>`
         : d <= 7 ? `<span class="gl-badge gl-urgent">${d === 0 ? 'Due today' : `In ${d}d`}</span>`
         : `<span class="gl-badge">${item.dueDate}</span>`;
+      const linkBtn = item.url
+        ? `<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" class="ad-link" title="Open portal" aria-label="Open ${esc(item.title)} portal">${icon('external')}</a>`
+        : '';
       return `<div class="ad-row ${item.paid ? 'is-paid' : ''}">
         <button type="button" class="ad-main" data-ad="edit" data-id="${id}"><strong>${esc(item.title)}</strong><small>${esc([amt, item.cycle].filter(Boolean).join(' · '))}</small></button>
-        ${tag}
+        ${tag}${linkBtn}
         ${!item.paid ? `<button type="button" class="ad-tick" data-ad="settle" data-id="${id}" title="${item.cycle === 'once' ? 'Mark paid' : 'Mark paid & advance due date'}" aria-label="Mark ${esc(item.title)} paid">${icon('check')}</button>` : ''}
       </div>`;
     }).join('');
@@ -709,9 +688,9 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
     try { city = JSON.parse(safeGet(WX_KEY) || 'null'); } catch {}
 
     if (!city || !Number.isFinite(city.lat)) {
-      box.innerHTML = `<div class="wx-clock"><strong>${timeStr}</strong><small>Waking day: ${dayPct}%</small></div>
+      box.innerHTML = `<div class="wx-clock"><strong>${timeStr}</strong><small>Day: ${dayPct}%</small></div>
         <div class="gl-track"><i style="width:${dayPct}%"></i></div>
-        <p class="pd-small" style="margin-top:8px">Tap <b>Set city</b> for live Open-Meteo weather (zero API key).</p>`;
+        <p class="pd-small" style="margin-top:10px">Set your city for live Open-Meteo weather.</p>`;
       return;
     }
 
@@ -729,7 +708,7 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
       ).join('');
       box.innerHTML = `<div class="wx-now">
           <div><div class="wx-temp">${Math.round(cur.temperature_2m)}°C</div><div class="wx-city">${esc(city.name)} · ${wmoLabel(cur.weather_code)}</div></div>
-          <div class="wx-meta"><span>Feels ${Math.round(cur.apparent_temperature)}°</span><span>Humidity ${cur.relative_humidity_2m}%</span><span>${timeStr}</span></div>
+          <div class="wx-meta"><span>Feels ${Math.round(cur.apparent_temperature)}°</span><span>RH ${cur.relative_humidity_2m}%</span><span>${timeStr}</span></div>
         </div>
         <div class="wx-days">${days}</div>`;
     } catch {
@@ -845,6 +824,12 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
     journalDirty = true;
     $('#jr-state').textContent = 'Unsaved';
   });
+  listen($('#jr-form'), 'keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      $('#jr-form').requestSubmit();
+    }
+  });
   listen($('#jr-form'), 'submit', async e => {
     e.preventDefault();
     const f = e.target;
@@ -881,37 +866,17 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
     } catch { $('#wx-status').textContent = 'Could not reach Open-Meteo.'; }
   });
 
-  listen($('#a11y-form'), 'submit', e => {
-    e.preventDefault();
-    const f = e.target;
-    const prefs = { scale: f.elements.scale.value, density: f.elements.density.value, contrast: f.elements.contrast.checked, motion: f.elements.motion.checked };
-    safeSet(PREF_KEY, JSON.stringify(prefs));
-    applyDisplayPrefs();
-    $('#a11y-dialog').close();
-  });
-
-  // Keyboard shortcuts Alt+1..5 for Workspace Modes
-  listen(document, 'keydown', e => {
-    if (root.hidden || !e.altKey || e.ctrlKey || e.metaKey || $('dialog[open]')) return;
-    const modes = ['all', 'focus', 'knowledge', 'life', 'studio'];
-    const idx = Number(e.key) - 1;
-    if (idx >= 0 && idx < modes.length) {
-      e.preventDefault();
-      setMode(modes[idx]);
-    }
-  });
-
   listen(root, 'click', async e => {
-    const modeBtn = e.target.closest('[data-bmode]');
-    if (modeBtn) { setMode(modeBtn.dataset.bmode); return; }
-
     const gl = e.target.closest('[data-gl]');
     if (gl) {
       const act = gl.dataset.gl, g = goals.find(x => x.id === gl.dataset.id);
       if (act === 'new') openGoal(null);
       else if (act === 'edit' && g) openGoal(g);
       else if (act === 'focus' && g) onFocus?.(g);
-      else if (act === 'step' && g) {
+      else if (act === 'nudge' && g) {
+        const nextPct = Math.min(100, goalProgress(g) + 10);
+        await save(() => store.change(g.id, { progress: nextPct, completed: nextPct >= 100, updatedAt: Date.now() }), $('#gl-error'));
+      } else if (act === 'step' && g) {
         const idx = Number(gl.dataset.idx);
         const next = g.milestones.map((m, i) => i === idx ? { ...m, done: !m.done } : m);
         const pct = Math.round((next.filter(m => m.done).length / next.length) * 100);
@@ -993,12 +958,7 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
     const bk = e.target.closest('[data-bk]');
     if (bk) {
       if (bk.dataset.bk === 'open') $('#bk-dialog').showModal();
-      else if (bk.dataset.bk === 'a11y') {
-        const p = applyDisplayPrefs(), f = $('#a11y-form');
-        f.elements.scale.value = p.scale; f.elements.density.value = p.density;
-        f.elements.contrast.checked = p.contrast; f.elements.motion.checked = p.motion;
-        $('#a11y-dialog').showModal();
-      } else if (bk.dataset.bk === 'json') {
+      else if (bk.dataset.bk === 'json') {
         const clean = sanitizeBackup(allRecords);
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), records: clean }, null, 2)], { type: 'application/json;charset=utf-8' }));
@@ -1064,8 +1024,6 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
       ...radar.map(r => ({ kind: 'admin_item', id: r.id, title: r.title, group: r.category, date: r.dueDate, details: r.notes })),
     ],
     focusTargets: () => goals.filter(g => !g.completed),
-    mode: () => activeMode,
-    setMode,
     dispose() {
       wxAbort?.abort();
     },

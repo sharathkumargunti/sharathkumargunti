@@ -8,7 +8,7 @@ import { safeLink, preferencesFrom, settingsHTML, setupSettings } from './planne
 import { downloadCalendar, importHTML, setupImport } from './planner-transfer.js';
 import { keyOf, dateOf, addDays, monday, monthStart, alarmAt, stamp, occurrences } from './planner-dates.js';
 import {
-  workspaceBarHTML, pulseTileHTML, weatherTileHTML, habitsTileHTML,
+  pulseTileHTML, weatherTileHTML, habitsTileHTML,
   goalsTileHTML, journalTileHTML, radarTileHTML, extraDialogsHTML, setupBentoSuite,
 } from './bento-modules.js';
 
@@ -100,8 +100,8 @@ function editorHTML() {
 }
 
 function shell() {
-  const vaultMarkup = vaultHTML(icon, button).replace('id="pv-card" class="pd-tile"', 'id="pv-card" class="pd-tile" data-modes="all knowledge"');
-  const idsMarkup = idsHTML(icon, button).replace('id="id-card"', 'id="id-card" data-modes="all life"');
+  const vaultMarkup = vaultHTML(icon, button);
+  const idsMarkup = idsHTML(icon, button);
   return `<div id="pd-wait" role="status">Loading your dashboard…</div>
     <p class="pd-error" id="pd-error" role="alert" hidden></p>
     <div id="pd-body" hidden>
@@ -112,13 +112,12 @@ function shell() {
           <button data-pd="today" id="pd-today" hidden>Today</button>
         </div>
       </header>
-      ${workspaceBarHTML(icon)}
       <div id="pd-due" role="status"></div>
       <div class="pd-bento">
-        ${pulseTileHTML()}
         ${focusHTML(icon,button)}
+        ${pulseTileHTML()}
         ${weatherTileHTML()}
-        <section class="pd-tile" id="pd-plan" data-modes="all focus life">
+        <section class="pd-tile" id="pd-plan">
           <header><h2>My day</h2>
             <div class="pd-filters">
               <select id="pd-mode" aria-label="Plan view">${Object.entries(views).map(([value,name])=>`<option value="${value}">${name}</option>`).join('')}</select>
@@ -143,25 +142,29 @@ function shell() {
         ${vaultMarkup}
         ${goalsTileHTML()}
         ${journalTileHTML()}
-        <section class="pd-tile" id="desk-jot" data-modes="all knowledge studio">
+        <section class="pd-tile" id="desk-jot">
           <header><h2>Quick note</h2><button class="desk-action" data-pd="notes">Saved notes</button></header>
           <textarea id="pd-jot" rows="3" maxlength="5000" placeholder="What’s on your mind?" aria-label="Quick note"></textarea>
           <footer><button data-pd="jot-task">Make task</button>
             <button id="pd-jot-save" data-pd="jot-save">Save note</button></footer>
         </section>
         ${radarTileHTML()}
-        <section id="desk-shortcuts" class="pd-tile" data-modes="all knowledge studio">
+        <section id="desk-shortcuts" class="pd-tile">
           <header><h2>Shortcuts</h2><button class="desk-action" data-pd="links-edit" aria-label="Edit shortcuts">Edit</button></header>
           <nav id="pd-links" aria-label="Shortcuts"></nav>
         </section>
-        <section id="pd-carry" class="pd-tile" data-modes="all studio">
+        <section id="pd-carry" class="pd-tile">
           <header><h2>Writing &amp; inbox</h2></header>
           <div id="pd-current"></div>
         </section>
         ${idsMarkup}
       </div>
       <div class="pd-bottom"><span id="pd-status">Private</span>
-        <button data-pd="browse" aria-label="Search everything" aria-keyshortcuts="Control+k Meta+k">Search everything <kbd>⌘ K</kbd></button>
+        <div class="pd-bottom-acts">
+          <button type="button" data-bk="open" title="Export JSON or Markdown backup">Backup</button>
+          <span aria-hidden="true">·</span>
+          <button data-pd="browse" aria-label="Search everything" aria-keyshortcuts="Control+k Meta+k">Search everything <kbd>⌘ K</kbd></button>
+        </div>
       </div>
     </div>
     <dialog id="pd-expanded" aria-label="Expanded plan"><header><h2>My day</h2>${button('cancel','x','Close')}</header></dialog>
@@ -861,7 +864,6 @@ export function mountPlanner(root, store, resume) {
       if (validDay(resume.day)) selected = resume.day;
       if (Object.hasOwn(views,resume.mode)) get('mode').value = resume.mode;
       if (Object.hasOwn(kinds,resume.quickType)) get('quick').elements.type.value = resume.quickType;
-      if (resume.bentoMode) suite.setMode(resume.bentoMode);
       showFinished = resume.showFinished !== false;
       configureQuick();
       get('quick').elements.quick.value = resume.quick || '';
@@ -906,7 +908,7 @@ export function mountPlanner(root, store, resume) {
     const panel = $('dialog[open]:not(#pd-expanded)') || $('dialog[open]');
     const view = {
       expanded:expanded.open,vault:vault.snapshot(),jot:jot.value,planScroll:get('list').scrollTop,
-      day:selected, month, mode:get('mode').value, bentoMode:suite.mode(),
+      day:selected, month, mode:get('mode').value,
       quick:get('quick').elements.quick.value, quickType:get('quick').elements.type.value, showFinished,
       panel:panel?.id, scroll:window.scrollY, panelScroll:panel?.scrollTop,
     };

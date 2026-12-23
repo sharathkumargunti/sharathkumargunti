@@ -97,16 +97,11 @@ For a fork, configure your own Firebase project, hosting target and public site 
 
 ## Reimagined All-in-One Bento OS Additions
 
-The dashboard now renders as a responsive **12-column Bento Grid** with context filtering, inclusive display settings, and new personal modules stored privately under your existing `admins/{uid}/planner` Firestore subcollection (no rule changes required):
+The dashboard renders as a balanced **5-row, 12-column Bento Grid** with all private records stored under your existing `admins/{uid}/planner` Firestore subcollection (no rule changes required):
 
-- **Workspace Modes** (`All`, `Deep Work`, `Knowledge`, `Life`, `Studio`, keyboard shortcuts `Alt+1` through `Alt+5`): filter the bento grid to only the cards needed for your current mode.
-- **Display & Accessibility**: device-local controls for text scale (`100%`, `112%`, `124%`), cozy vs. compact card density, WCAG AAA high-contrast borders, and reduced motion.
-- **Life Pulse**: daily momentum SVG ring combining today's completed tasks, habits, and logged focus minutes alongside a 7-day activity sparkline.
-- **Focus Studio Soundscapes**: offline procedural Web Audio generator (Brown noise, Soft rain, Warm drone) built directly into the Focus timer card, plus automatic `focus_log` tracking when a focus session finishes.
-- **Local Pulse (Open-Meteo)**: opt-in city weather and 3-day outlook powered by open-source Open-Meteo (zero API key, zero GPS, no requests until you set a city).
-- **Habits & Consistency**: 1-tap daily check-ins, live current/best streaks, and a 12-week GitHub-style SVG heatmap.
-- **Goals & Countdowns**: track major exams, projects, and milestones with live `D-XX` countdown pills, interactive milestone checklists, and 1-tap Focus timer launch.
-- **Daily Reflection**: 5-level mood/energy tracker and 3 daily reflection prompts synced to the selected calendar day, with archive viewer and Markdown export.
-- **Renewals & Bills Radar**: track recurring bills, rent, subscriptions, and renewals in INR (or USD/EUR/GBP), with monthly burn rollup and 1-click due-date advancement.
-- **Portable Full Backup**: export your entire personal dashboard as JSON or an Obsidian-ready Markdown digest (strictly excluding encrypted Private IDs).
-- **Local Preview**: run `python3 -m http.server 8000` and open `/dashboard-preview.html` to test the full Bento dashboard locally with sample data before deploying.
+- **Row 1 — Command & Telemetry:** **Focus Studio** (Pomodoro/Stopwatch + offline Web Audio ambient soundscapes + automatic focus logging), **Life Pulse** (daily momentum ring + 7-day rhythm sparkline), and **Local Pulse** (opt-in Open-Meteo city weather & waking-day bar).
+- **Row 2 — Daily Execution:** **My Day** (week strip, tasks, events, reminders, `.ics` import/export) alongside **Habits & Consistency** (1-tap check-ins, per-habit 7-day mini-dot trail, live streaks, 7-day completion rate, and a labeled 12-week SVG heatmap).
+- **Row 3 — Knowledge & Direction:** **My Vault** (visual library, Open Library, Crossref DOI, QR codes, Markdown export) paired with **Goals & Countdowns** (live `D-XX` countdown pills, interactive milestone chips, 1-tap `+10%` progress nudges, and Focus timer launch).
+- **Row 4 — Reflection & Life Admin:** **Daily Reflection** (5-level mood/energy tracker, 3 daily prompts synced to the selected date, Markdown archive), **Quick Note** scratchpad, and **Renewals & Bills** (₹/INR monthly burn rollup, direct portal link button, and 1-tap settle & auto-advance).
+- **Row 5 — Studio & Launchpad:** **Shortcuts** (4×2 dock), **Writing & Inbox**, and **Private IDs** (AES-256-GCM encrypted locker).
+- **Backup:** tucked quietly in the bottom footer bar alongside **Search everything** (`⌘K` / `Ctrl+K`). Exports portable JSON or Markdown while strictly excluding encrypted Private IDs.
