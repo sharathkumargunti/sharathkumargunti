@@ -1030,16 +1030,14 @@ export function setupBentoSuite({ root, listen, store, save, error, esc, icon, o
       rows = planRows || [];
       const dayChanged = Boolean(day && day !== selectedDay);
       if (day) selectedDay = day;
-      goals = allRecords.filter(r => r?.kind === 'goal' && typeof r.title === 'string')
-        .map(r => ({ ...goalFrom(r), id: r.id }))
+      const safeMap = (list, fn) => list.flatMap(r => { try { return [{ ...fn(r), id: r.id }]; } catch { return []; } });
+      goals = safeMap(allRecords.filter(r => r?.kind === 'goal' && typeof r.title === 'string'), goalFrom)
         .sort((a, b) => Number(a.completed) - Number(b.completed) || Number(b.pinned) - Number(a.pinned) || (a.targetDate || '9999').localeCompare(b.targetDate || '9999'));
-      habits = allRecords.filter(r => r?.kind === 'habit' && typeof r.title === 'string' && !r.archived)
-        .map(r => ({ ...habitFrom(r), id: r.id }))
+      habits = safeMap(allRecords.filter(r => r?.kind === 'habit' && typeof r.title === 'string' && !r.archived), habitFrom)
         .sort((a, b) => a.title.localeCompare(b.title));
       journals = allRecords.filter(r => r?.kind === 'journal' && validDay(r.date))
         .sort((a, b) => b.date.localeCompare(a.date));
-      radar = allRecords.filter(r => r?.kind === 'admin_item' && typeof r.title === 'string')
-        .map(r => ({ ...radarFrom(r), id: r.id }))
+      radar = safeMap(allRecords.filter(r => r?.kind === 'admin_item' && typeof r.title === 'string'), radarFrom)
         .sort((a, b) => Number(a.paid) - Number(b.paid) || (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
       focusLogs = allRecords.filter(r => r?.kind === 'focus_log' && validDay(r.date));
 

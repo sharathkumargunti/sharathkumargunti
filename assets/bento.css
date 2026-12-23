@@ -29,14 +29,6 @@ html:not(.dark-mode) body:has(#app:not([hidden]) #t-planner:not([hidden])) {back
 #t-planner h1 {font:520 clamp(1.8rem,2.7vw,2.32rem)/1.3 var(--serif);letter-spacing:-.052em;color:var(--ink)}
 #t-planner .pd-when button {font-size:.9rem;font-weight:480;height:30px}
 #t-planner .pd-when button:hover {text-decoration:underline;text-underline-offset:4px}
-.pd-bento {display:grid;gap:var(--gap);grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"links links focus" "vault vault plan" "note ids studio"}
-#desk-shortcuts {grid-area:links}
-#fc-card {grid-area:focus}
-#pv-card {grid-area:vault}
-#pd-plan {grid-area:plan}
-#desk-jot {grid-area:note}
-#id-card {grid-area:ids}
-#pd-carry {grid-area:studio}
 .pd-tile {min-width:0;min-height:0;padding:var(--pad);border-radius:21px;background:var(--surface);border:1px solid var(--pd-line);box-shadow:0 3px 6px #22274803,0 8px 20px #22274802}
 #t-planner .pd-tile>header {gap:8px;min-height:27px}
 #t-planner .pd-tile>header h2 {font-size:1.04rem;letter-spacing:-.034em;gap:8px;font-weight:665;color:var(--ink)}
@@ -47,7 +39,7 @@ html:not(.dark-mode) body:has(#app:not([hidden]) #t-planner:not([hidden])) {back
 .pd-bottom kbd {font:inherit;font-size:.68rem;border:1px solid var(--border);border-radius:5px;padding:2px 5px}
 
 /* A shelf of pinned sites. The edit dialog uses the same icon as the dashboard. */
-#t-planner #pd-links {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:9px;margin:11px -7px 0}
+#t-planner #pd-links {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px -4px 0}
 #t-planner #pd-links p {grid-column:1/-1;font-size:.87rem;align-content:center;text-align:center;color:var(--pd-muted);height:74px;background:var(--bg);border-radius:12px;margin:0 7px}
 #t-planner #pd-links a {display:flex;flex-direction:column;justify-content:center;gap:8px;height:74px;font-size:.78rem;font-weight:510;letter-spacing:-.01em;border-radius:12px;text-decoration:none}
 #pd-links a>span:last-child {max-width:100%}
@@ -74,7 +66,7 @@ html:not(.dark-mode) body:has(#app:not([hidden]) #t-planner:not([hidden])) {back
 .fc-display {min-width:0}
 #t-planner #fc-card [data-pd=timer-config] {background:none;border:0;height:26px;letter-spacing:-.01em;font-size:.86rem;font-weight:555;padding:0;gap:6px;color:#edf0ff}
 #fc-title+.pd-icon {width:14px}
-#fc-time {font-variant-numeric:tabular-nums;font-size:clamp(3.1rem,4.5vw,3.72rem);font-weight:480;line-height:1.18;letter-spacing:-.055em}
+#fc-time {font-variant-numeric:tabular-nums;font-size:clamp(2.35rem,3.2vw,3.2rem);font-weight:480;line-height:1.15;letter-spacing:-.05em}
 #fc-time.fc-long {font-size:clamp(1.9rem,3.16vw,2.65rem)}
 .fc-actions {display:flex;align-items:center;gap:8px;flex:none}
 #t-planner .fc-actions button {padding:0;border-radius:50%;color:#1c2e56;background:white;border:0;width:58px;height:58px}
@@ -249,7 +241,7 @@ html:not(.dark-mode) body:has(#app:not([hidden]) #t-planner:not([hidden])) {back
 
 .desk-tools,#pv-tools,#pv-preview,#pv-enrich {display:flex;align-items:center;gap:10px}
 #t-planner .pd-bento #pd-mode:has(option:first-child:checked) {display:none}
-.pd-bento #pd-list {contain:size;flex:1 1 177px;min-height:160px}
+.pd-bento #pd-list {flex:1 1 200px;min-height:180px;max-height:330px}
 @media(min-width:691px) {
   .pd-bento #pd-list:has(#pd-finished[open]) {min-height:212px}
 }
@@ -306,7 +298,6 @@ html:not(.dark-mode) body:has(#app:not([hidden]) #t-planner:not([hidden])) {back
   #t-planner #pd-quick {gap:4px}
 }
 @media(max-width:960px){
-  .pd-bento {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"links links" "vault vault" "plan focus" "plan note" "ids studio"}
   #t-planner .pd-top {margin:20px 0}
   #t-planner #pd-links {margin-top:8px}
   #t-planner #fc-card {min-height:132px}
@@ -324,7 +315,6 @@ html:not(.dark-mode) body:has(#app:not([hidden]) #t-planner:not([hidden])) {back
 @media(max-width:690px){
   body:has(#t-planner:not([hidden])) #main-wrap {padding:0 12px 40px;max-width:595px}
   #t-planner {--pad:16px;--gap:13px}
-  .pd-bento {grid-template-columns:minmax(0,1fr);grid-template-areas:"links" "focus" "vault" "plan" "note" "ids" "studio"}
   #t-planner .pd-top {display:block;margin:17px 3px 14px}
   #t-planner h1 {font-size:clamp(1.45rem,6.65vw,1.87rem);letter-spacing:-.042em}
   #t-planner .pd-when button {font-size:.81rem;height:28px}
@@ -459,8 +449,10 @@ html:not(.dark-mode) body:has(#app:not([hidden]) #t-planner:not([hidden])) {back
   .pv-format .pd-icon {display:none}
 }
 
+
+
 /* ============================================================================
-   REIMAGINED ALL-IN-ONE INCLUSIVE 12-COLUMN BENTO OS OVERRIDES
+   REIMAGINED ALL-IN-ONE INCLUSIVE 12-COLUMN BENTO OS (CLEAN GRID — NO LEGACY AREAS)
    ============================================================================ */
 body:has(#t-planner:not([hidden])) #main-wrap { max-width: 1320px; padding: 0 24px 48px; }
 #t-planner { --gap: 16px; --pad: 20px; }
@@ -473,6 +465,16 @@ body:has(#t-planner:not([hidden])) #main-wrap { max-width: 1320px; padding: 0 24
 #t-planner[data-contrast="high"] :is(button, a, input, select, textarea):focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 #t-planner[data-motion="reduce"] * { transition: none !important; animation: none !important; }
 
+/* Fix adminwithpassword.html global input rules for radio & range inputs */
+#t-planner input[type="radio"] {
+  width: 16px; height: 16px; padding: 0; margin: 0; border: 0;
+  box-shadow: none; accent-color: var(--blue); flex: none; cursor: pointer;
+}
+#t-planner input[type="range"] {
+  width: 100%; padding: 6px 0; border: 0; background: transparent;
+  box-shadow: none; accent-color: var(--blue); cursor: pointer;
+}
+
 /* Workspace Mode Bar */
 .bento-bar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -481,14 +483,16 @@ body:has(#t-planner:not([hidden])) #main-wrap { max-width: 1320px; padding: 0 24
 .bento-modes {
   display: flex; flex-wrap: wrap; gap: 4px; padding: 4px;
   background: var(--surface); border: 1px solid var(--pd-line); border-radius: 99px;
-  box-shadow: 0 2px 8px #22274805;
+  box-shadow: 0 2px 8px #22274805; max-width: 100%;
 }
 #t-planner .bento-modes button {
-  height: 32px; padding: 0 14px; border: 0; border-radius: 99px;
+  height: 32px; padding: 0 14px; border: 0; border-radius: 99px; flex: none;
   background: transparent; color: var(--pd-muted); font-size: .82rem; font-weight: 560;
 }
 #t-planner .bento-modes button:hover { color: var(--ink); background: var(--soft); }
-#t-planner .bento-modes button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+#t-planner .bento-modes button[aria-pressed="true"] {
+  background: var(--ink); color: var(--surface); border-color: transparent;
+}
 .bento-utils { display: flex; align-items: center; gap: 8px; }
 #t-planner .bento-utils button {
   height: 34px; padding: 0 13px; font-size: .8rem; font-weight: 560;
@@ -498,30 +502,29 @@ body:has(#t-planner:not([hidden])) #main-wrap { max-width: 1320px; padding: 0 24
 .bento-utils .pd-icon { width: 15px; height: 15px; }
 
 /* 12-Column Responsive Bento Grid */
-.pd-bento {
-  display: grid; gap: var(--gap);
+#t-planner .pd-bento {
+  display: grid;
+  gap: var(--gap);
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-areas: none;
   grid-auto-flow: dense;
+  align-items: stretch;
 }
-.pd-bento > .pd-tile { grid-area: auto; }
-#ps-card { grid-column: span 4; }
-#fc-card { grid-column: span 4; }
-#wx-card { grid-column: span 4; }
-#pd-plan { grid-column: span 6; }
-#hb-card { grid-column: span 6; }
-#pv-card { grid-column: span 7; }
-#gl-card { grid-column: span 5; }
-#jr-card { grid-column: span 4; }
-#desk-jot { grid-column: span 4; }
-#ad-card { grid-column: span 4; }
-#desk-shortcuts { grid-column: span 4; }
-#pd-carry { grid-column: span 4; }
-#id-card { grid-column: span 4; }
+#t-planner .pd-bento > .pd-tile { min-width: 0; }
+#t-planner #ps-card { grid-column: span 4; }
+#t-planner #fc-card { grid-column: span 4; }
+#t-planner #wx-card { grid-column: span 4; }
+#t-planner #pd-plan { grid-column: span 6; }
+#t-planner #hb-card { grid-column: span 6; }
+#t-planner #pv-card { grid-column: span 7; }
+#t-planner #gl-card { grid-column: span 5; }
+#t-planner #jr-card { grid-column: span 4; }
+#t-planner #desk-jot { grid-column: span 4; }
+#t-planner #ad-card { grid-column: span 4; }
+#t-planner #desk-shortcuts { grid-column: span 4; }
+#t-planner #pd-carry { grid-column: span 4; }
+#t-planner #id-card { grid-column: span 4; }
 
-/* Keep Shortcuts tidy inside 4 columns (4x2 dock) */
-#t-planner #pd-links { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px -4px 0; }
-.pd-tile.is-filtered { display: none !important; }
+#t-planner .pd-tile.is-filtered { display: none !important; }
 .bento-empty {
   padding: 18px 14px; border-radius: 13px; background: var(--bg);
   text-align: center; color: var(--pd-muted); font-size: .84rem;
@@ -536,7 +539,7 @@ body:has(#t-planner:not([hidden])) #main-wrap { max-width: 1320px; padding: 0 24
 .fc-audio {
   display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
   padding: 3px 9px; border-radius: 99px; background: rgba(255,255,255,.14);
-  color: #eef3ff; font-size: .74rem;
+  color: #eef3ff; font-size: .74rem; max-width: 100%;
 }
 .fc-audio .pd-icon { width: 14px; height: 14px; opacity: .9; }
 #t-planner #fc-sound {
@@ -554,7 +557,7 @@ body:has(#t-planner:not([hidden])) #main-wrap { max-width: 1320px; padding: 0 24
 .ps-ring-val { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
 .ps-ring-val strong { font-size: 1.05rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .ps-ring-val small { font-size: .64rem; margin: 0; color: var(--pd-muted); }
-.ps-metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; flex: 1; }
+.ps-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: 1; min-width: 0; }
 .ps-stat { padding: 8px 10px; border-radius: 11px; background: var(--bg); display: grid; gap: 1px; }
 .ps-stat b { font-size: .92rem; font-variant-numeric: tabular-nums; color: var(--ink); }
 .ps-stat span { font-size: .71rem; color: var(--pd-muted); }
@@ -571,7 +574,7 @@ body:has(#t-planner:not([hidden])) #main-wrap { max-width: 1320px; padding: 0 24
 .wx-temp { font: 550 2.05rem/1.1 var(--serif); letter-spacing: -.04em; color: var(--ink); }
 .wx-city { font-size: .8rem; color: var(--pd-muted); margin-top: 3px; }
 .wx-meta { display: grid; text-align: right; font-size: .75rem; color: var(--pd-muted); gap: 2px; }
-.wx-days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.wx-days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .wx-day { background: var(--bg); border-radius: 11px; padding: 8px; display: grid; justify-items: center; font-size: .75rem; gap: 2px; }
 .wx-day b { font-size: .88rem; color: var(--ink); }
 .wx-clock { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0 8px; }
@@ -583,9 +586,10 @@ body:has(#t-planner:not([hidden])) #main-wrap { max-width: 1320px; padding: 0 24
 /* Habits & 12-Week Consistency Heatmap */
 #hb-list { display: grid; gap: 6px; margin: 10px 0 12px; max-height: 220px; overflow-y: auto; scrollbar-width: thin; }
 .hb-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 11px; background: var(--bg); }
-#t-planner .hb-toggle {
+#t-planner .hb-toggle,
+#t-planner .hb-toggle[aria-pressed="true"] {
   flex: 1; display: flex; align-items: center; gap: 10px; border: 0; background: none;
-  height: auto; padding: 4px 0; text-align: left; justify-content: flex-start; min-width: 0;
+  color: var(--text); height: auto; padding: 4px 0; text-align: left; justify-content: flex-start; min-width: 0;
 }
 .hb-box {
   width: 20px; height: 20px; border-radius: 6px;
@@ -610,8 +614,8 @@ body:has(#t-planner:not([hidden])) #main-wrap { max-width: 1320px; padding: 0 24
 .hm-l2 { fill: color-mix(in srgb, var(--blue) 52%, var(--soft)); background: color-mix(in srgb, var(--blue) 52%, var(--soft)); }
 .hm-l3 { fill: color-mix(in srgb, var(--blue) 78%, var(--soft)); background: color-mix(in srgb, var(--blue) 78%, var(--soft)); }
 .hm-l4 { fill: var(--blue); background: var(--blue); }
-.hb-colors { display: flex; gap: 12px; align-items: center; padding-top: 4px; }
-.hb-swatch { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.hb-colors { display: flex; gap: 14px; align-items: center; padding-top: 6px; flex-wrap: wrap; }
+.hb-swatch { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .hb-swatch i { width: 20px; height: 20px; border-radius: 50%; display: block; }
 
 /* Goals & Countdowns */
@@ -641,19 +645,21 @@ body:has(#t-planner:not([hidden])) #main-wrap { max-width: 1320px; padding: 0 24
 .gl-steps { display: flex; flex-wrap: wrap; gap: 5px; }
 #t-planner .gl-step {
   height: 24px; padding: 0 8px; font-size: .72rem; border-radius: 99px;
-  background: var(--surface); border: 1px solid var(--pd-line); max-width: 100%;
-  overflow: hidden; text-overflow: ellipsis;
+  background: var(--surface); color: var(--text); border: 1px solid var(--pd-line);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis;
 }
-#t-planner .gl-step.is-done { text-decoration: line-through; opacity: .62; }
+#t-planner .gl-step[aria-pressed="true"] {
+  background: var(--pale); color: var(--blue); border-color: transparent; text-decoration: line-through; opacity: .78;
+}
 #t-planner .gl-play { width: 26px; height: 26px; padding: 0; border: 0; background: none; color: var(--pd-muted); }
 #t-planner .gl-play:hover { color: var(--blue); background: var(--soft); }
 .gl-play .pd-icon { width: 14px; height: 14px; }
 
 /* Daily Reflection & Mood */
-.jr-moods { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 10px 0; }
+.jr-moods { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 10px 0; }
 #t-planner .jr-mood {
   height: auto; padding: 7px 2px; flex-direction: column; gap: 2px;
-  border: 1px solid var(--pd-line); border-radius: 10px; background: var(--bg);
+  border: 1px solid var(--pd-line); border-radius: 10px; background: var(--bg); color: var(--text);
 }
 #t-planner .jr-mood[aria-pressed="true"] { border-color: var(--blue); background: var(--pale); color: var(--blue); }
 .jr-mood small { font-size: .64rem; margin: 0; color: inherit; }
@@ -678,14 +684,17 @@ body:has(#t-planner:not([hidden])) #main-wrap { max-width: 1320px; padding: 0 24
 
 /* Responsive Bento Breakpoints (Tablet & Android Mobile) */
 @media (max-width: 1080px) {
-  .pd-bento { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  #ps-card, #fc-card, #wx-card, #jr-card, #desk-jot, #ad-card, #desk-shortcuts, #pd-carry, #id-card { grid-column: span 3; }
-  #pd-plan, #hb-card, #pv-card, #gl-card { grid-column: span 6; }
+  #t-planner .pd-bento { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #t-planner #ps-card, #t-planner #fc-card, #t-planner #wx-card,
+  #t-planner #jr-card, #t-planner #desk-jot, #t-planner #ad-card,
+  #t-planner #desk-shortcuts, #t-planner #pd-carry, #t-planner #id-card { grid-column: span 3; }
+  #t-planner #pd-plan, #t-planner #hb-card, #t-planner #pv-card, #t-planner #gl-card { grid-column: span 6; }
 }
 @media (max-width: 690px) {
   body:has(#t-planner:not([hidden])) #main-wrap { padding: 0 12px 48px; max-width: 620px; }
-  .pd-bento { grid-template-columns: minmax(0, 1fr); }
-  .pd-bento > .pd-tile { grid-column: span 1 !important; }
+  #t-planner .pd-bento { grid-template-columns: minmax(0, 1fr); }
+  #t-planner .pd-bento > .pd-tile { grid-column: 1 / -1 !important; }
+  #t-planner #fc-time { font-size: 2.35rem; }
   .bento-bar { margin-top: 4px; gap: 8px; }
   .bento-modes { width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
   .bento-modes::-webkit-scrollbar { display: none; }
