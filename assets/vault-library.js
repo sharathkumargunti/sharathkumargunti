@@ -70,13 +70,16 @@ export function vaultMarkdown(items) {
     const label = literal(i.title).replace(/\s+/g, ' ');
     const url = i.url?.replace(/</g, '%3C').replace(/>/g, '%3E');
     const title = url ? `[${label}](<${url}>)` : label;
-    const tagStr = Array.isArray(i.tags) && i.tags.length ? i.tags.map(t => '#' + t).join(' ') : '';
-    const info = [types[i.type], i.favorite ? 'Starred' : '', hasProgress(i) ? stages[i.stage] : '', i.isbn ? 'ISBN ' + i.isbn : '', i.date, tagStr].filter(Boolean);
+    const tagStr = Array.isArray(i.tags) && i.tags.length
+      ? i.tags.map(t => '#' + String(t).replace(/[^a-z0-9_-]/gi, '')).filter(t => t.length > 1).join(' ')
+      : '';
+    const info = [types[i.type], i.favorite ? 'Starred' : '', hasProgress(i) ? stages[i.stage] : '', i.isbn ? 'ISBN ' + i.isbn : '', i.date].filter(Boolean);
+    const metaLine = [literal(info.join(' · ')), tagStr].filter(Boolean).join(' · ');
     const note = i.details?.split(/\r?\n/).map(line => '> ' + literal(line)).join('\n');
     const highlights = Array.isArray(i.highlights) && i.highlights.length
       ? i.highlights.map(h => '- ' + literal(h.text).replace(/\s+/g, ' ')).join('\n')
       : '';
-    groups.get(group).push(['### ' + title, literal(info.join(' · ')), literal(i.preview?.summary), note, highlights].filter(Boolean).join('\n\n'));
+    groups.get(group).push(['### ' + title, metaLine, literal(i.preview?.summary), note, highlights].filter(Boolean).join('\n\n'));
   }
   return ['# My vault', ...[...groups].flatMap(([label, sections]) => ['## ' + literal(label).replace(/\s+/g, ' '), ...sections])].join('\n\n') + '\n';
 }
