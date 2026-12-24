@@ -34,27 +34,28 @@ export function stepClock(state,action,now=Date.now()) {
 
 export function focusHTML(icon,button) {
   return `<section id="fc-card" class="pd-tile" aria-labelledby="fc-title">
-    <header class="fc-head">
-      <h2><button type="button" data-pd="timer-config" aria-label="Timer options" title="Change duration, task or mode">
-        ${icon('timer')}<span id="fc-title">Focus timer</span>${icon('chevron')}</button></h2>
-      <label class="fc-audio">
+    <div class="fc-head">
+      <button type="button" data-pd="timer-config" aria-label="Timer options" title="Change duration, task or mode">
+        <span id="fc-title">Focus timer</span>${icon('chevron')}</button>
+      <div class="fc-audio" aria-label="Ambient focus soundscape">
         ${icon('headphones')}
         <select id="fc-sound" aria-label="Ambient soundscape">
           ${Object.entries(SOUNDSCAPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
         </select>
-        ${icon('chevron')}
-      </label>
-    </header>
-    <div class="fc-display">
-      <div id="fc-time" role="timer" aria-live="off">25:00</div>
-      <div id="fc-status" role="status" hidden></div>
-      <div id="fc-subject" hidden><span id="fc-selected"></span>
-        <a hidden id="fc-link" aria-label="Open selected resource" title="Open selected resource" target="_blank" rel="noopener noreferrer">${icon('external')}</a>
       </div>
     </div>
-    <div class="fc-actions">
-      <button id="fc-toggle" data-clock="toggle" aria-label="Start focus"></button>
-      <button data-clock="reset" title="Reset timer" aria-label="Reset timer">${icon('reset')}</button>
+    <div class="fc-body">
+      <div class="fc-display">
+        <div id="fc-time" role="timer" aria-live="off">25:00</div>
+        <div id="fc-status" role="status" hidden></div>
+        <div id="fc-subject" hidden><span id="fc-selected"></span>
+          <a hidden id="fc-link" aria-label="Open selected resource" title="Open selected resource" target="_blank" rel="noopener noreferrer">${icon('external')}</a>
+        </div>
+      </div>
+      <div class="fc-actions">
+        <button data-clock="reset" title="Reset timer" aria-label="Reset timer" hidden>${icon('reset')}</button>
+        <button id="fc-toggle" data-clock="toggle" aria-label="Start focus"></button>
+      </div>
     </div>
     <div id="fc-track"><i></i></div>
     <dialog id="fc-settings" aria-labelledby="fc-settings-title">
@@ -105,16 +106,16 @@ export function setupFocus({root,listen,store,icon}) {
     get('time').textContent=view.label;
     get('time').classList.toggle('fc-long',view.label.length>5);
     get('track').firstElementChild.style.width=(view.progress*100)+'%';
-    get('track').hidden=watch||!view.progress;
+    get('track').style.visibility = watch?'hidden':'';
     get('title').textContent=watch?'Stopwatch':rest?'Break':'Focus timer';
     const title = state.since?'Pause':state.elapsed?'Resume':watch?'Start stopwatch':rest?'Start break':'Start focus';
     const toggle=get('toggle');
     if(toggle.title!==title){
       toggle.title=title;
       toggle.setAttribute('aria-label',title);
-      toggle.innerHTML=icon(state.since?'pause':'play')+title;
+      toggle.innerHTML=icon(state.since?'pause':'play');
     }
-    get('card').querySelector('[data-clock=reset]').disabled=!state.since&&!state.elapsed&&!rest&&!state.finished;
+    get('card').querySelector('[data-clock=reset]').hidden=!!state.since||(!state.elapsed&&!rest&&!state.finished);
     const status=get('status');
     status.hidden=!state.finished;
     status.textContent=state.finished?(rest?'Focus complete. Time for a break.':'Break complete. Ready to focus.'):'Break';

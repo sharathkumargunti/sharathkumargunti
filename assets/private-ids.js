@@ -23,9 +23,9 @@ function deviceKey(owner, operation, key) {
 
 export function idsHTML(icon,button) {
   return `<section class="pd-tile" id="id-card">
-    <header><h2>${icon('shield')}Private IDs</h2>
+    <header><h2>Private IDs</h2>
       <div class="desk-tools"><button type="button" id="id-lock" data-pd="id-lock" hidden>${icon('lock')} Lock</button>
-      <button class="desk-action" data-pd="id-add">${icon('plus')}Add ID</button></div></header>
+      <button class="desk-action" data-pd="id-add">Add ID</button></div></header>
     <div id="id-list"></div>
     <p id="id-status" role="status" class="pd-small" hidden></p>
   </section>

@@ -1,4 +1,5 @@
 import { siteIcon } from './link-preview.js';
+import { daySummary, duration, minutesOf, nextUp, ribbonLayout } from './today.js';
 import { focusHTML, setupFocus } from './focus.js';
 import { vaultHTML, setupVault } from './vault.js';
 import { idsHTML, setupIds } from './private-ids.js';
@@ -13,19 +14,6 @@ import {
 } from './bento-modules.js';
 
 const paths = {
-  activity: 'M2 12h5l3.2-9 4.6 18 3-9H22',
-  pin: 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
-  habit: 'M20 8V3l-2.4 2.4a9 9 0 1 0 3.1 9M20 8h-5M8 12l3 3 5-5',
-  chart: 'M5 19v-5m7 5V5m7 14V9',
-  leaf: 'M20 3c0 7 0 17-10 17a7 7 0 0 1-1-14c5-1 8-1 11-3ZM3 21l12-12',
-  bolt: 'm13 2-10 12h8l-1 8 11-13h-9z',
-  wallet: 'M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1M21 12h-5v4h5',
-  arrow: 'M4 12h16m-6-6 6 6-6 6',
-  sunrise: 'M2 18h20M5 21h14M6 15a6 6 0 1 1 12 0M12 2v3M2 7l2 2m18-2-2 2M2 14h1m18 0h1',
-  moon: 'M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z',
-  sun: 'M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0ZM12 1v2M12 21v2M1 12h2m18 0h2M4 4l1.5 1.5M18.5 18.5 20 20M4 20l1.5-1.5M18.5 5.5 20 4',
-  tray: 'M3 12h5l2 3h4l2-3h5M3 12l3-8h12l3 8v7H3z',
-  checkCircle: 'M21 12a9 9 0 1 1-9-9q2.1 0 3.7.8M8 11l4 4 9-10',
   cloud:'M7 19a5 5 0 1 1-.6-10 6 6 0 0 1 11.8.5A4.8 4.8 0 0 1 18 19Z',
   headphones:'M4 15v-3a8 8 0 0 1 16 0v3M4 13h4v7H6q-2 0-2-2ZM20 13h-4v7h2q2 0 2-2Z',
   code:'M8 6l-6 6 6 6M16 6l6 6-6 6M14 4 10 20',
@@ -121,38 +109,27 @@ function shell() {
   return `<div id="pd-wait" role="status">Loading your dashboard…</div>
     <p class="pd-error" id="pd-error" role="alert" hidden></p>
     <div id="pd-body" hidden>
-      <header class="pd-top">
-        <div class="pd-intro">
-          <h1><span id="pd-title"></span><span id="pd-greeting-icon" aria-hidden="true"></span></h1>
-          <div class="pd-when">
-            <button data-pd="month" title="Open calendar">${icon('calendar')}<span id="pd-date" aria-live="polite"></span>${icon('chevron')}</button>
-            <button data-pd="today" id="pd-today" hidden>Today</button>
-          </div>
-        </div>
-        <div class="pd-commands">
-          <button data-pd="browse" aria-label="Search everything" aria-keyshortcuts="Control+k Meta+k">${icon('search')}<span>Search everything</span><kbd>⌘ K</kbd></button>
-          <details id="pd-create">
-            <summary>${icon('plus')}Quick add</summary>
-            <div class="pd-menu">
-              ${Object.entries(kinds).map(([kind, label])=>`<button data-pd="create" data-kind="${kind}">${icon(kind==='event'?'calendar':kind==='reminder'?'bell':kind)}${label}</button>`).join('')}
-              <button data-hb="new">${icon('habit')}Habit</button>
-              <button data-gl="new">${icon('target')}Goal</button>
-              <button data-v="new">${icon('vault')}Vault item</button>
-              <button data-ad="new">${icon('wallet')}Renewal or bill</button>
-            </div>
-          </details>
-        </div>
-      </header>
       <div id="pd-due" role="status"></div>
       <div class="pd-bento">
-        ${focusHTML(icon,button)}
-        ${pulseTileHTML(icon)}
-        ${weatherTileHTML(icon)}
+        <section id="pd-hero" class="pd-tile pd-top" aria-labelledby="pd-title">
+          <div class="hero-head">
+            <div class="hero-greet">
+              <h1 id="pd-title"></h1>
+              <p id="pd-summary"></p>
+            </div>
+            <div class="pd-when">
+              <button type="button" data-pd="month" title="Open calendar">${icon('calendar')}<span id="pd-date" aria-live="polite"></span></button>
+              <button type="button" data-pd="today" id="pd-today" hidden>Back to today</button>
+            </div>
+          </div>
+          <div id="pd-ribbon"></div>
+          <div id="pd-next"></div>
+        </section>
         <section class="pd-tile" id="pd-plan">
-          <header><h2>${icon('calendar')}My day</h2>
+          <header><h2>My day</h2>
             <div class="pd-filters">
-              <label class="pd-select"><select id="pd-mode" aria-label="Plan view">${Object.entries(views).map(([value,name])=>`<option value="${value}">${name}</option>`).join('')}</select>${icon('chevron')}</label>
-              ${button('expand-plan','expand','Expand full plan')}
+              <select id="pd-mode" aria-label="Plan view">${Object.entries(views).map(([value,name])=>`<option value="${value}">${name}</option>`).join('')}</select>
+              <button class="desk-action" data-pd="expand-plan">Full plan</button>
             </div>
           </header>
           <div class="desk-week">
@@ -165,33 +142,39 @@ function shell() {
           <form id="pd-quick" aria-label="Quick add">
             <select name="type" aria-label="What to add"><option value="task">Task</option><option value="note">Note</option><option value="event">Event</option><option value="reminder">Reminder</option></select>
             <input name="quick" aria-label="Quick entry" autocomplete="off" maxlength="160" placeholder="Add a task…">
-            <button type="button" data-pd="details" title="Add details, a date or an alert" aria-label="Add details, a date or an alert">${icon('sliders')}</button>
+            <button type="button" data-pd="details" title="Add details, a date or an alert">Details</button>
             <button class="pd-primary" type="submit" aria-label="Add">${icon('plus')}</button>
           </form>
         </section>
-        ${habitsTileHTML(icon)}
+        ${focusHTML(icon,button)}
+        ${pulseTileHTML()}
+        ${weatherTileHTML()}
+        ${habitsTileHTML()}
+        ${goalsTileHTML()}
+        ${journalTileHTML()}
         <section class="pd-tile" id="desk-jot">
-          <header><h2>${icon('note')}Quick note</h2><button class="desk-action" data-pd="notes">Saved notes ${icon('external')}</button></header>
+          <header><h2>Quick note</h2><button class="desk-action" data-pd="notes">Saved notes</button></header>
           <textarea id="pd-jot" rows="3" maxlength="5000" placeholder="What’s on your mind?" aria-label="Quick note"></textarea>
-          <footer><button data-pd="jot-task">${icon('checkCircle')}Make task</button>
-            <button id="pd-jot-save" data-pd="jot-save"><span>Save note</span>${icon('arrow')}</button></footer>
-        </section>
-        <section id="desk-shortcuts" class="pd-tile">
-          <header><h2>${icon('bolt')}Shortcuts</h2><button class="desk-action" data-pd="links-edit" aria-label="Edit shortcuts">${icon('pen')}Edit</button></header>
-          <nav id="pd-links" aria-label="Shortcuts"></nav>
+          <footer><button data-pd="jot-task">Make task</button>
+            <button id="pd-jot-save" data-pd="jot-save">Save note</button></footer>
         </section>
         ${vaultMarkup}
-        ${goalsTileHTML(icon)}
-        ${journalTileHTML(icon)}
-        ${radarTileHTML(icon)}
+        ${radarTileHTML()}
+        <section id="desk-shortcuts" class="pd-tile">
+          <header><h2>Shortcuts</h2><button class="desk-action" data-pd="links-edit" aria-label="Edit shortcuts">Edit</button></header>
+          <nav id="pd-links" aria-label="Shortcuts"></nav>
+        </section>
         <section id="pd-carry" class="pd-tile">
-          <header><h2>${icon('tray')}Writing &amp; inbox</h2></header>
+          <header><h2>Writing &amp; inbox</h2></header>
           <div id="pd-current"></div>
         </section>
         ${idsMarkup}
       </div>
-      <div class="pd-bottom"><span>${icon('shield')}<span id="pd-status">Private</span></span>
-        <button type="button" data-bk="open" title="Export JSON or Markdown backup">${icon('down')}Backup</button>
+      <div class="pd-bottom"><span id="pd-status">Private</span>
+        <div class="pd-bottom-acts">
+          <button type="button" data-bk="open" title="Export JSON or Markdown backup">Backup</button>
+          <button data-pd="browse" aria-label="Search everything" aria-keyshortcuts="Control+k Meta+k">Search everything <kbd>⌘ K</kbd></button>
+        </div>
       </div>
     </div>
     <dialog id="pd-expanded" aria-label="Expanded plan"><header><h2>My day</h2>${button('cancel','x','Close')}</header></dialog>
@@ -246,7 +229,7 @@ export function mountPlanner(root, store, resume) {
     shortcutSignature=signature;
     links.innerHTML=preferences.links.map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label)}">
       ${siteIcon(l.url,esc,store.linkTools)}<span>${esc(l.label)}</span></a>`).join('')
-      || `<button type="button" data-pd="pin-link">${icon('plus')}Pin a shortcut</button>`;
+      || '<p>Pin the sites you open most. Choose Edit to add one.</p>';
   }
   const minute = () => Math.floor(Date.now()/60000);
   const listeners = new AbortController();
@@ -371,7 +354,7 @@ export function mountPlanner(root, store, resume) {
       if (i.group) meta.push(i.group);
       if (!done && (i.kind==='note'||i.kind==='event')) preview=i.details;
     }
-    const description = [...meta,preview].filter(Boolean).join(' · ');
+    const description = [...meta,preview].filter(Boolean).map(part=>`<span>${esc(part)}</span>`).join(' ');
     const marker = task ? `<button class="pd-check" data-pd="check" ${attrs(i)} role="checkbox" aria-checked="${!!done}" aria-label="${esc(i.title)}"><span>${done?icon('check'):''}</span></button>`
       : `<span class="pd-mark" aria-hidden="true">${icon(kindIcon[i.kind])}</span>`;
     let option = '';
@@ -386,7 +369,7 @@ export function mountPlanner(root, store, resume) {
       ${marker}
       <button class="pd-main" data-pd="${action}" ${attrs(i)}>
         <span class="pd-copy"><strong>${esc(i.title)}</strong>${current?'<em>Now</em>':''}
-        ${description?`<small class="${late?'pd-late':''}">${esc(description)}</small>`:''}</span>
+        ${description?`<small class="${late?'pd-late':''}">${description}</small>`:''}</span>
         ${action==='write'?`<span class="pd-go">Continue ${icon('right')}</span>`:action==='message'?`<span class="pd-go">Read ${icon('right')}</span>`:''}
       </button>
       ${task && !done?`<button data-pd="start-focus" ${attrs(i)} class="pd-start-focus" aria-label="Focus on ${esc(i.title)}" title="Start focus timer">${icon('play')}</button>`:''}
@@ -408,7 +391,7 @@ export function mountPlanner(root, store, resume) {
     const names = {...views, focus:'Starred & overdue', day:dayLabel(selected), next:'Coming up', finished:'Completed'};
     get('list').innerHTML = sections.map(({key,items,more})=>{
       const contents = items.map(item=>rowHTML(item,key)).join('');
-      if (key==='finished') return `<details id="pd-finished" ${showFinished?'open':''}><summary>Completed · ${items.length}</summary>${contents}</details>`;
+      if (key==='finished') return `<details id="pd-finished" ${showFinished?'open':''}><summary>Completed (${items.length})</summary>${contents}</details>`;
       const extra = [];
       if (more?.late>0) extra.push(`<button data-pd="late">View all overdue</button>`);
       const minutes = items.filter(i=>i.kind==='event' && i.time).reduce((n,i)=>n+(stamp(i.date,i.end)-stamp(i.date,i.time))/60000,0);
@@ -416,11 +399,11 @@ export function mountPlanner(root, store, resume) {
       return `<section class="pd-section"><h2>${esc(names[key])}${duration?`<span id="pd-hours">${duration} scheduled</span>`:''}</h2>
         ${contents}${extra.length?`<div class="pd-more">${extra.join('')}</div>`:''}</section>`;
     }).join('');
-    if (!sections.length) {
+    if (!sections.length && !due.length) {
       const empty = mode!=='day' ? 'Nothing in this view.'
         : selected!==today() ? 'Nothing planned for this day.' : 'Your day is clear.';
-      get('list').innerHTML = `<div class="pd-empty"><div class="pd-clear-art">${icon('checkCircle')}</div><strong>${empty}</strong>
-        ${mode==='day' && selected===today()?'<button class="desk-action" data-pd="create" data-kind="task">Plan a task</button>':'<button data-pd="reset">Back to today</button>'}</div>`;
+      get('list').innerHTML = `<div class="pd-empty"><strong>${empty}</strong>
+        ${mode==='day' && selected===today()?'':'<button data-pd="reset">Back to today</button>'}</div>`;
     }
   }
 
@@ -432,7 +415,7 @@ export function mountPlanner(root, store, resume) {
     }
     get('due').innerHTML = due.map(i=>{
       const d = new Date(alarmAt(i));
-      const when = dayLabel(keyOf(d))+' · '+clock(d.toTimeString().slice(0,5));
+      const when = dayLabel(keyOf(d))+' at '+clock(d.toTimeString().slice(0,5));
       return `<div class="pd-alert">
         ${icon('bell')}<button data-pd="edit" ${attrs(i)}><strong>${esc(i.title)}</strong><small>${when}</small></button>
         <button data-pd="snooze" ${attrs(i)}>Snooze 10 min</button>
@@ -441,13 +424,64 @@ export function mountPlanner(root, store, resume) {
     }).join('');
   }
 
+  const hourLabel = minutes => `${Math.floor(minutes/60)%12 || 12} ${minutes%1440<720?'am':'pm'}`;
+  const timeText = minutes => clock(`${String(Math.floor(minutes/60)%24).padStart(2,'0')}:${String(minutes%60).padStart(2,'0')}`);
+  function paintHero() {
+    const isToday = selected===today();
+    const current = new Date();
+    const now = isToday ? current.getHours()*60+current.getMinutes() : null;
+    const day = rows.filter(i=>i.date===selected);
+    const open = day.filter(i=>!finished(i));
+    const upcoming = i => !isToday || !i.time || minutesOf(i.end && i.kind==='event' ? i.end : i.time) >= now;
+    const habit = suite.summary();
+    get('summary').textContent = daySummary({
+      tasks: open.filter(i=>i.kind==='task').length,
+      events: open.filter(i=>i.kind==='event' && upcoming(i)).length,
+      reminders: open.filter(i=>i.kind==='reminder').length,
+      done: day.filter(finished).length,
+      late: isToday ? rows.filter(i=>i.kind==='task' && !i.done && i.date<selected).length : 0,
+      habitsDone: habit.habitsDone, habitsTotal: habit.habitsTotal, focus: habit.focusToday,
+      isToday, when: dayLabel(selected)==='Tomorrow' ? 'tomorrow' : `on ${format(selected,{weekday:'long'})}, ${format(selected,{day:'numeric',month:'long'})}`,
+    });
+
+    const plan = ribbonLayout(day.filter(i=>!(i.kind==='reminder' && i.dismissed))
+      .map(i=>({id:i.id,kind:i.kind,title:i.title,time:i.time,end:i.end,done:!!finished(i)})), now);
+    const describe = i => `${kinds[i.kind]}: ${i.title}, ${timeText(i.start)}${i.span?' to '+timeText(i.stop):''}${i.done?', done':''}`;
+    const marks = plan.items.map(i=>`<button type="button" class="rb-item rb-${i.kind} ${i.span?'rb-span':'rb-point'} ${i.past?'is-past':''} ${i.done?'is-done':''}"
+      data-pd="peek" data-id="${esc(i.id)}" data-kind="${i.kind}" style="--x:${i.left.toFixed(3)}%;--w:${i.width.toFixed(3)}%;--lane:${i.lane}"
+      title="${esc(describe(i))}" aria-label="${esc(describe(i))}">${i.span?`<span>${esc(i.title)}</span>`:''}</button>`).join('');
+    get('ribbon').innerHTML = `<div class="rb" role="group" aria-label="Timeline for ${isToday?'today':esc(longDate(selected))}">
+      <div class="rb-track" style="--lanes:${plan.lanes}">
+        ${plan.ticks.map(t=>`<i class="rb-grid" style="--x:${t.left.toFixed(3)}%" aria-hidden="true"></i>`).join('')}
+        ${plan.now===null?'':`<i class="rb-elapsed" style="--x:${plan.now.toFixed(3)}%" aria-hidden="true"></i>`}
+        ${marks}
+        ${plan.now===null?'':`<i class="rb-now" style="--x:${plan.now.toFixed(3)}%" aria-hidden="true"></i>`}
+      </div>
+      <div class="rb-scale" aria-hidden="true">${plan.ticks.map(t=>`<span class="${t.left<4?'is-start':t.left>96?'is-end':''}" style="--x:${t.left.toFixed(3)}%">${hourLabel(t.at)}</span>`).join('')}</div>
+    </div>`;
+
+    const next = isToday ? nextUp(plan.items, now) : plan.items.find(i=>!i.done);
+    const after = next ? plan.items.filter(i=>i!==next && !i.done && i.start>=next.start && (!isToday || i.start>=now)).slice(0,2) : [];
+    const untimed = open.filter(i=>!i.time && i.kind!=='note').length;
+    const chip = (i, lead) => {
+      const running = isToday && i.span && i.start<=now && now<i.stop;
+      const note = !lead ? '' : running ? `ends in ${duration(i.stop-now)}` : !isToday ? '' : i.start-now<1 ? 'now' : `in ${duration(i.start-now)}`;
+      return `<button type="button" class="rb-chip rb-${i.kind} ${lead?'is-lead':''}" data-pd="peek" data-id="${esc(i.id)}" data-kind="${i.kind}">
+        <b>${running?'Now':timeText(i.start)}</b><span>${esc(i.title)}</span>${note?`<small>${note}</small>`:''}</button>`;
+    };
+    const anytime = untimed ? `<span class="rb-anytime">${untimed} ${next?'more ':''}without a time</span>` : '';
+    get('next').innerHTML = next
+      ? chip(next,true) + after.map(i=>chip(i)).join('') + anytime
+      : `${plan.items.length ? '<p class="rb-empty">Nothing else is timed.</p>' : ''}
+         <button type="button" class="rb-add" data-pd="add-event">${icon('plus')} Add an event</button>${anytime}`;
+  }
+
   function paint() {
     const focus = document.activeElement;
     const restore = focus && root.contains(focus) && focus.dataset.pd ? focus.dataset : null;
     const hour = new Date().getHours();
     const greeting = hour<12?'morning':hour<17?'afternoon':'evening';
     get('title').textContent='Good '+greeting+(store.firstName?', '+store.firstName:'');
-    get('greeting-icon').innerHTML=icon(hour<6 || hour>=19?'moon':hour>=17?'sunrise':'sun');
     get('date').textContent = longDate(selected);
     get('today').hidden = selected===today();
     studio = store.studio?.() || [];
@@ -460,13 +494,14 @@ export function mountPlanner(root, store, resume) {
         aria-label="${longDate(key)}, ${count} items"><span>${name}</span><b>${dateOf(key).getDate()}</b><i data-busy="${!!count}"></i></button>`;
     }).join('');
     paintList();
+    paintHero();
     if (get('search').open) paintSearch();
     if (get('calendar').open) paintMonth();
     if (get('message').open) paintMessage();
     if (dialog.open) paintSource();
     if (restore && !focus.isConnected) {
-      const match = [...root.querySelectorAll('[data-pd]')].find(b=>['pd','id','kind','day'].every(k=>b.dataset[k]===restore[k]));
-      match?.focus({preventScroll:true});
+      const same = [...root.querySelectorAll('[data-pd]')].filter(b=>['pd','id','kind','day'].every(k=>b.dataset[k]===restore[k]));
+      (same.find(b=>b.classList[0]===focus.classList[0]) || same[0])?.focus({preventScroll:true});
     }
   }
 
@@ -627,13 +662,13 @@ export function mountPlanner(root, store, resume) {
       }
     }
   }
-  if(!/Mac|iPhone|iPad/.test(window.navigator.platform||'')) $('.pd-commands kbd').textContent='Ctrl K';
+  if(!/Mac|iPhone|iPad/.test(window.navigator.platform||'')) $('.pd-bottom kbd').textContent='Ctrl K';
   const expanded=get('expanded'),plan=get('plan'),grid=$('.pd-bento');
   function expandPlan() {
     expanded.append(plan);
     expanded.showModal();
   }
-  listen(expanded,'close',()=>grid.insertBefore(plan,$('#hb-card')));
+  listen(expanded,'close',()=>grid.insertBefore(plan,$('#fc-card')));
   const jot=get('jot'), jotKey='studio-jot:'+store.owner;
   function persistJot(){
     if(!store.owner || store.demo) return;
@@ -644,7 +679,7 @@ export function mountPlanner(root, store, resume) {
   }
   function updateJot() {
     const text=jot.value.trim(), link=!!safeLink(text) && !/\s/.test(text);
-    get('jot-save').querySelector('span').textContent=link?'Save link':'Save note';
+    get('jot-save').textContent=link?'Save link':'Save note';
     get('jot-save').disabled=!text;
     $('[data-pd=jot-task]').disabled=!text;
   }
@@ -666,30 +701,12 @@ export function mountPlanner(root, store, resume) {
     }
   }
   function clearJot(){jot.value='';persistJot();updateJot();}
-  const create = get('create');
-  function dismissCreate(event) {
-    if (create.open && !create.contains(event.target)) create.open = false;
-  }
-  listen(document,'click',dismissCreate);
-  listen(document,'focusin',dismissCreate);
-  listen(create,'click',event=>{
-    if (event.target.closest('button')) {
-      create.open=false;
-      create.querySelector('summary').focus({preventScroll:true});
-    }
-  });
-  listen(create,'keydown',event=>{
-    if (event.key==='Escape' && create.open) {
-      create.open=false;
-      create.querySelector('summary').focus();
-    }
-  });
   listen(jot,'input',()=>{persistJot();updateJot();});
   listen(jot,'keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();captureJot(false);}});
   listen(document,'keydown',e=>{
     if(root.hidden || !ready || $('dialog[open]') || !(e.metaKey||e.ctrlKey) || e.key.toLowerCase()!=='k') return;
     e.preventDefault();
-    $('[data-pd=browse]').click();
+    $('.pd-bottom [data-pd=browse]').click();
   });
   updateJot();
 
@@ -742,12 +759,12 @@ export function mountPlanner(root, store, resume) {
       case 'lookup': get('search').close(); ids.open(b.dataset.id); return;
       case 'bento-item': get('search').close(); suite.openById(b.dataset.kind, b.dataset.id); return;
       case 'expand-plan': expandPlan(); return;
-      case 'create': openEditor(b.dataset.kind); return;
-      case 'pin-link': case 'links-edit': settings.open(preferences); if(!preferences.links.length)get('settings').querySelector('[data-pd=add-link]').click(); return;
+      case 'links-edit': settings.open(preferences); if(!preferences.links.length)get('settings').querySelector('[data-pd=add-link]').click(); return;
       case 'notes': vault.browseNotes(); return;
       case 'jot-save': case 'jot-task': captureJot(action==='jot-task'); return;
       case 'start-write': store.openWriting?.({kind:'editor'}); return;
       case 'details': captureDetails(); return;
+      case 'add-event': openEditor('event',null,{},null); return;
       case 'unread': store.openInbox?.(); return;
       case 'late': get('mode').value='past'; paint(); return;
       case 'reset': selectDay(today()); return;
@@ -846,7 +863,7 @@ export function mountPlanner(root, store, resume) {
         selectDay(action==='pick'?b.dataset.day:today());
         get('week').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
         return;
-      case 'edit':
+      case 'edit': case 'peek':
         if (!item) return;
         get('search').close();
         openEditor(item.kind,item);
@@ -885,7 +902,6 @@ export function mountPlanner(root, store, resume) {
     lastTick=minute();
     const day = today();
     if (selected===lastDay) selected=day;
-    suite.tick(selected,day!==lastDay);
     lastDay=day;
     paint();
   }
@@ -901,6 +917,7 @@ export function mountPlanner(root, store, resume) {
       .map(i=>({...i,group:String(i.paper || i.group || '')})).sort(byTime);
     ids.update(next);
     vault.update(next,rows.filter(i=>i.kind==='note'));
+    suite.update(next, rows, selected);
     paintPreferences();
     focusTimer.update([...rows.filter(i=>i.kind==='task' && !i.done),...suite.focusTargets(),...vault.resources()]);
     if(first && !resume) {
@@ -909,7 +926,6 @@ export function mountPlanner(root, store, resume) {
     }
     if (first && resume) {
       if (validDay(resume.day)) selected = resume.day;
-      if (resume.period==='week') $('#ps-period').value='week';
       if (Object.hasOwn(views,resume.mode)) get('mode').value = resume.mode;
       if (Object.hasOwn(kinds,resume.quickType)) get('quick').elements.type.value = resume.quickType;
       showFinished = resume.showFinished !== false;
@@ -918,7 +934,6 @@ export function mountPlanner(root, store, resume) {
       jot.value=resume.jot||'';
       updateJot();
     }
-    suite.update(next, rows, selected);
     vault.paintCard();
     ready=true;
     lastTick=minute();
@@ -957,7 +972,7 @@ export function mountPlanner(root, store, resume) {
     const panel = $('dialog[open]:not(#pd-expanded)') || $('dialog[open]');
     const view = {
       expanded:expanded.open,vault:vault.snapshot(),jot:jot.value,planScroll:get('list').scrollTop,
-      day:selected, month, mode:get('mode').value, period:$('#ps-period').value,
+      day:selected, month, mode:get('mode').value,
       quick:get('quick').elements.quick.value, quickType:get('quick').elements.type.value, showFinished,
       panel:panel?.id, scroll:window.scrollY, panelScroll:panel?.scrollTop,
     };

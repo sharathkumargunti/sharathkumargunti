@@ -1,22 +1,8 @@
 # Writing Studio and Dashboard
 
-A new visit to `/adminwithpassword` starts in **Write**. Choose **Dashboard** to see your personal workspace. You can return to the editor without losing your draft. Use the moon or sun in the navigation bar to switch themes. Open the profile menu to view the public site or sign out.
+A new visit to `/adminwithpassword` starts in **Write**. Choose **Dashboard** to see your personal workspace. You can return to the editor without losing your draft. On the dashboard, the three dots hold the public site, theme and sign-out actions.
 
 The greeting uses the first name from the site's `SITE.name` setting. Change that setting when you fork the project. New accounts have no sample content, pinned sites or preset topics. Select the date by the greeting to open the month calendar.
-
-## Using the bento grid
-
-Use **Quick add** beside the search box to create a task, event, reminder, dated note, habit, goal, vault item, or bill. Dated entries start on the day selected in **My day**. To save an undated note, use **Quick note**.
-
-On a phone, the timer and **My day** come first. On wider screens, the task list and habits sit beside the quick note and shortcuts. All cards use the same account and records in either layout.
-
-- **Daily pulse** shows today's tasks, habits, focus minutes and active goal count. Momentum averages task completion, habit check-ins and progress toward 90 focus minutes. Empty task and habit lists are ignored. Focus contributes after the first session or when both lists are empty. Switch **Today** to **Last 7 days** to compare daily activity and see weekly totals.
-- **Local time** follows the device clock. The arc runs from 6 AM to 10 PM. Choose **Set city** for an optional Open-Meteo forecast in place of the arc. The city is saved in this browser. Clear it in the same dialog to return to the arc.
-- **Habits** shows check-ins for the selected day. Each row includes the last seven days, a streak and an edit button. The heatmap covers the 12 weeks ending on the selected date.
-- **Goals** tracks target dates and milestones. Use the play button to start a focus session. Goals without milestones can advance in 10% steps.
-- **Daily reflection** saves a mood and up to three notes for the selected day. **History** opens the archive and its Markdown export.
-- **Renewals & bills** shows the monthly estimate for recurring INR bills. Marking a recurring bill paid advances its due date.
-- **Backup** at the bottom exports JSON or Markdown. Both exclude encrypted Private IDs.
 
 ## Shortcuts
 
@@ -49,7 +35,7 @@ A plain link starts with an icon, a title based on its address and the site name
 
 ## Focus timer
 
-Choose **Start focus** for a 25-minute session. Pause and resume with the same button. The circular arrow resets the session. Open the headphones menu for optional ambient sounds. Select **Focus timer** to change work and break lengths, link a task or switch to the stopwatch. Breaks start manually. A play button on a task starts the timer for that task. A linked resource can be reopened from the timer.
+Press Play to start a 25-minute session. Pause and resume with the same button. Reset appears once you start. Select **Focus timer** to change work and break lengths, link a task or switch to the stopwatch. Breaks start manually. A play button on a task starts the timer for that task. A linked resource can be reopened from the timer.
 
 The timer keeps time when you switch to Write or reload the same tab. Timer state and durations use that tab's session storage. Signing out clears them. There is no cross-device timer or background notification after the admin page closes.
 
@@ -70,14 +56,14 @@ Only the number is encrypted by the browser. Labels remain searchable. Keep sens
 
 ## My day and Writing & inbox
 
-- **My day** shows tasks, events, reminders and notes for the selected day. Use the arrows to step through weeks. Star a task or note to keep it visible. Checking a task opens **Completed** for that day. Uncheck it to reopen it. To permanently remove it, choose **Delete** on the completed row and confirm **Delete task**. This keeps other occurrences and linked vault items. For a task from another day, choose **Overview → Completed** or visit that date.
-- **Coming up** shows the next three commitments. Use the diagonal arrows beside **Overview** to expand the plan. The **Overview** menu can narrow the list to starred items, open tasks, overdue tasks, private notes or completed items.
+- **My day** shows tasks, events, reminders and notes for the selected day. Use the arrows to step through weeks. Star a task or note to keep it visible. Checking a task opens **Completed** for that day. Uncheck it to reopen it. To permanently remove it, choose **Delete** on the completed row and confirm **Delete task**. This keeps other occurrences and linked vault items. For a task from another day, choose **Full plan → Completed** or visit that date.
+- **Coming up** shows the next three commitments. Choose **Full plan** to open a larger view. The **Overview** menu can narrow the list to starred items, open tasks, overdue tasks, private notes or completed items.
 - **Writing & inbox** brings together your open writing or latest draft and up to two unread messages, with access to the rest.
-- **Search everything** beside the greeting (Ctrl+K or Command+K) finds personal items, vault entries, ID labels, shortcuts, messages and writing titles across dates and categories. It uses the admin page's existing writing list and most recent 100 messages. It does not index published writing bodies.
+- **Search everything** at the bottom (Ctrl+K or Command+K) finds personal items, vault entries, ID labels, shortcuts, messages and writing titles across dates and categories. It uses the admin page's existing writing list and most recent 100 messages. It does not index published writing bodies.
 
 ## Move between work and personal plans
 
-Use the entry bar to save a task or note. Choose the sliders icon for categories, dates, repeats and alerts. Choosing Event or Reminder takes you to the time fields.
+Use the entry bar to save a task or note. Choose **Details** for categories, dates, repeats and alerts. Choosing Event or Reminder takes you to the time fields.
 
 Open an inbox message to read it, mark it read or unread, or create a **Follow up** task. Open a saved private note to **Create task**. When you revisit the task, you can see the original message or note even after marking the message read. The task stores a reference. If a source is deleted or falls outside the loaded inbox, the task remains usable without the preview.
 
@@ -109,7 +95,38 @@ The dashboard uses the site's Firebase Authentication and Firestore. Each author
 
 For a fork, configure your own Firebase project, hosting target and public site identity. The existing release workflow builds and deploys the rules and hosting files. For a manual upgrade, reconcile any live rule changes first and release the planner rule before the updated hosting files. The archive includes source, lockfiles and the local admin libraries. The build regenerates these libraries. Live database records stay in Firebase.
 
-## Vault tools
+## Dashboard layout
+
+The dashboard is a 12-column bento grid. Larger cards hold what you use most, and related cards share a row.
+
+| Row | Cards |
+| --- | --- |
+| 1 | **Today** and **Focus timer** |
+| 2 and 3 | **My day**, beside **Life pulse**, **Weather** and **Habits & consistency** |
+| 4 | **Goals & countdowns**, **Daily reflection** and **Quick note** |
+| 5 | **My vault** and **Renewals & bills** |
+| 6 | **Shortcuts**, **Writing & inbox** and **Private IDs** |
+
+On narrower screens the grid drops to six columns and then to one. On a phone the order is Today, My day, Focus timer, Life pulse, Weather, Habits, Goals, Reflection, Quick note, Vault, Bills, Shortcuts, Inbox and IDs, and saved vault items become compact rows.
+
+### Today card
+
+The card at the top sums up the selected day in one or two sentences: tasks, events and reminders left, overdue tasks, habits checked in and focus time logged. Under it, a timeline runs from 6 am to 11 pm, stretching when something falls outside those hours. Events with an end time show as blocks, other timed items as markers, and a red line marks the current time. The buttons below name what is running or coming next. Select a block or button to edit that item. Pick another day in **My day** and the card follows. **Back to today** returns.
+
+### Other cards
+
+- **My day** keeps the week strip, the task list and quick add. **Full plan** opens it in a larger view.
+- **Life pulse** shows today's momentum score and activity over the last seven days.
+- **Weather** shows the current conditions and a three-day forecast for the city you choose, from [Open-Meteo](https://open-meteo.com/).
+- **Habits & consistency** has one-tap check-ins, streaks, a seven-day trail and a 12-week heatmap whose rows run Monday to Sunday.
+- **Goals & countdowns** shows the days left to each target. It lists three goals, with **Show all** for the rest.
+- **Daily reflection** saves a mood and three short prompts for the selected date. **Enter** saves and **Shift+Enter** starts a new line. **History** lists past entries and exports them as Markdown.
+- **Renewals & bills** totals recurring costs per month and lists what is due next, five at a time until you choose **Show all**.
+- **Backup**, at the bottom beside **Search everything**, exports JSON or Markdown. Encrypted private IDs are left out.
+
+All records stay under `admins/{uid}/planner`. The layout needs no new rules, indexes or data changes.
+
+### Vault Studio 2.0 Upgrades
 
 - **Smart Omnibar Capture:** Paste a YouTube link, Google Drive/Docs/Sheets/Slides file, PDF, DOI, ISBN, or note with inline `#tags` (e.g. `https://... #polity #gs2`) to auto-classify and tag it in one step.
 - **Quick Shelf Tabs on the Bento Card:** Switch the 3-card dashboard shelf directly between **Featured**, **Reading**, **Docs & Drive**, and **Review** without opening the full library.
